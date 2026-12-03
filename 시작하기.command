@@ -30,6 +30,17 @@ if [ ! -d .git ] && [ -z "$NO_UPDATE" ]; then
   fi
 fi
 
+# 바탕화면 아이콘이 예전 방식(터미널을 띄움)이면 터미널 없이 뒤에서 켜는 방식으로 바꾼다
+L="$HOME/Desktop/Iterleaf.app/Contents/MacOS/Iterleaf"
+if [ -f "$L" ] && grep -q "open -a Terminal" "$L" && grep -qF "$APP/" "$L"; then
+  cat > "$L" <<LAUNCH
+#!/bin/bash
+cd "$APP" || exit 1
+open "$APP/assets/loading.html"
+curl -s -o /dev/null http://127.0.0.1:3000 || { mkdir -p .runtime; ITERLEAF_LAUNCHER=1 NO_OPEN=1 nohup bash "$APP/시작하기.command" > .runtime/server.log 2>&1 & }
+LAUNCH
+fi
+
 # 1) Node.js (앱을 돌리는 프로그램): 앱 폴더 안 .runtime 에만 받는다
 if [ ! -x "$RT/node/bin/node" ]; then
   say "1/4 앱 실행에 필요한 Node.js를 받는 중이에요"
@@ -58,6 +69,7 @@ if [ ! -f data/ai.json ] && ! command -v claude >/dev/null; then mkdir -p data &
 # 3) 앱 만들기 (처음 한 번, 또는 코드가 바뀌었을 때)
 if [ ! -f .next/BUILD_ID ] || [ -n "$(find app components lib package.json -newer .next/BUILD_ID -print -quit)" ]; then
   say "3/4 앱을 준비하는 중이에요 (1~2분)"
+  rm -rf .next/cache # 빌드 캐시가 옛 CSS를 남기는 일이 있어 새 버전은 처음부터 만든다
   npx next build || fail "앱을 준비하지 못했어요."
 fi
 

@@ -8,7 +8,7 @@
     "start": "next start -H 127.0.0.1",
     "test": "vitest run",
     "build:html": "node scripts/build-html.mjs",
-    "app:update": "next build && launchctl kickstart -k gui/$(id -u)/local.study-planner",
+    "app:update": "rm -rf .next/cache && next build && launchctl kickstart -k gui/$(id -u)/local.study-planner",
     "app:stop": "launchctl bootout gui/$(id -u)/local.study-planner",
     "app:start": "launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.study-planner.plist"
   },
