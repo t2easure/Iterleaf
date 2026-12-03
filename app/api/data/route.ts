@@ -36,6 +36,7 @@ export async function POST(req: Request) {
   if (id) {
     await mkdir(path.join(ROOT, "files"), { recursive: true });
     await writeFile(path.join(ROOT, "files", id), Buffer.from(await req.arrayBuffer()));
+    await rm(path.join(ROOT, "files", `${id}.txt`), { force: true }); // 질문하기용 글자 파일은 새 파일로 다시 만든다
     return Response.json({ ok: true });
   }
   const body = await req.text();
@@ -71,5 +72,5 @@ async function icloudCopy(out: string) {
   if (existsSync(today)) return; // 날짜별 사본은 하루 첫 저장 때만
   await writeFile(today, out);
   const src = path.join(ROOT, "files");
-  if (existsSync(src)) for (const f of await readdir(src)) if (!existsSync(path.join(dir, "files", f))) await copyFile(path.join(src, f), path.join(dir, "files", f));
+  if (existsSync(src)) for (const f of await readdir(src)) if (!f.endsWith(".txt") && !existsSync(path.join(dir, "files", f))) await copyFile(path.join(src, f), path.join(dir, "files", f));
 }

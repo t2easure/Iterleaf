@@ -1,4 +1,5 @@
 import { aiName, runAI } from "@/lib/server/ai";
+import { pdfToTextFile } from "@/lib/server/pdftext";
 import { existsSync } from "node:fs";
 import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -35,6 +36,12 @@ export async function POST(req: Request) {
       while (names.includes(n)) n = "_" + n;
       await copyFile(path.join(FILES, m.id), path.join(dir, n));
       names.push(n);
+      // PDF는 글자 파일(쪽 표시 포함)을 한 번만 만들어 data/files에 두고 재사용한다: 매 질문마다 PDF 전체를 다시 읽지 않게
+      if (/\.pdf$/i.test(n)) {
+        const cache = path.join(FILES, `${m.id}.txt`);
+        if (!existsSync(cache) && (await pdfToTextFile(path.join(dir, n)))) await copyFile(path.join(dir, `${n}.txt`), cache);
+        else if (existsSync(cache)) await copyFile(cache, path.join(dir, `${n}.txt`));
+      }
     }
     const imgs: string[] = [];
     for (const [i, d] of (b.images ?? []).slice(0, 6).entries()) {
@@ -66,7 +73,7 @@ export async function POST(req: Request) {
     const prompt = [
       `너는 대학생의 '${b.subject}' 시험공부를 돕는 튜터야. 한국어로 답해.`,
       names.length
-        ? `현재 폴더에 이 과목 자료가 있어: ${names.join(", ")}. PDF는 Read로 pages 인자 없이 파일 전체를 한 번에 읽어 (이 Mac에는 poppler가 없어 pages 지정 읽기는 실패한다). 자료 내용에 근거해 답해. 근거로 쓴 자료 이름과 쪽을 (자료명 p.N) 식으로 밝혀. 자료에 없는 내용은 '자료에는 없지만' 이라고 구분해.`
+        ? `현재 폴더에 이 과목 자료가 있어: ${names.join(", ")}. PDF마다 글자만 뽑아 둔 '파일명.txt'(쪽마다 '=== p.N ===' 표시)가 있어. 빠르게 답하도록 먼저 Grep으로 질문과 관련된 낱말을 .txt에서 찾고, 그 근처 쪽만 Read로 읽어. 그림·도표·수식 모양을 꼭 봐야 할 때만 PDF를 Read로 열어 (pages 인자 없이, 이 Mac에는 poppler가 없다). 앞 대화에서 이미 근거를 찾았으면 자료를 다시 읽지 말고 바로 답해. 근거로 쓴 자료 이름과 쪽을 (자료명 p.N) 식으로 밝혀 (PDF 이름 기준, .txt 이름 말고). 자료에 없는 내용은 '자료에는 없지만' 이라고 구분해.`
         : "이 과목에는 올린 자료가 없어. 일반 지식으로 답하되 그 점을 한 줄로 밝혀.",
       b.viewing ? `학생은 지금 '${b.viewing.name}'${b.viewing.page ? ` ${b.viewing.page}쪽` : ""}을 보고 있어. '이거', '여기'는 이 자료를 가리킬 가능성이 높아.` : "",
       imgs.length ? `학생이 캡처 이미지를 첨부했어: ${imgs.join(", ")}. 먼저 Read로 이미지를 보고 답해.` : "",
