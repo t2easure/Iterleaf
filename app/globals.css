@@ -270,8 +270,8 @@ input[type="range"] {
 .strike-on { background-size: 100% 1.5px; }
 
 /* 타이머 몰입 모드: 위쪽 색 번짐이 숨 쉰다 */
-.timing .aura { will-change: opacity; animation: aura-in .9s ease-out both, aura-breathe 4.5s ease-in-out infinite; } /* 투명도만 바뀌어 화면을 다시 그리지 않는다 */
-@keyframes aura-breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.timing .aura { animation: aura-in .9s ease-out both, aura-breathe 4.5s ease-in-out 3; } /* 화면 전체 층이라 계속 반복하면 GPU가 쉬지 못한다: 세 번만 숨 쉬고 멈춘다 */
+@keyframes aura-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .55; } } /* 끝나면 원래 밝기 그대로 (멈출 때 튀지 않게) */
 
 /* 종이 질감: 아주 옅은 노이즈 */
 .grain { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
