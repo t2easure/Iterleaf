@@ -105,6 +105,14 @@ export async function POST(req: Request) {
     await writeFile(path.join(base, "src", baseName), buf);
     try { basePages = (await PDFDocument.load(buf, { ignoreEncryption: true })).getPageCount(); } catch { /* 쪽 수를 모르면 AI가 직접 센다 */ }
   }
+  // 내 정리 스타일(참고용): 정리할 자료(src/)와 다른 폴더에 두어 내용으로 섞이지 않게 한다
+  const styleFile = form.get("style");
+  let styleName: string | undefined;
+  if (styleFile instanceof File && styleFile.size) {
+    await mkdir(path.join(base, "style"), { recursive: true });
+    styleName = `style/${safe(styleFile.name)}`;
+    await writeFile(path.join(base, styleName), Buffer.from(await styleFile.arrayBuffer()));
+  }
   if (transcript) {
     await writeFile(path.join(base, "src", "transcript.txt"), transcript);
     sources.push("transcript.txt");
@@ -127,6 +135,13 @@ export async function POST(req: Request) {
           ].join("\n")
         : "다 읽은 뒤 아래 양식대로 정리본 본문을 body.html에 써. 길면 Write로 처음 부분을 쓰고 Edit로 장마다 이어 붙여. 자료의 모든 절을 빠짐없이 다뤄.",
     NOTE_STYLE_GUIDE,
+    styleName && [
+      "# 내 정리 스타일 (위 기본 양식보다 우선)",
+      `${styleName}은 내가 예전에 직접 만든 정리야. 정리본을 쓰기 전에 먼저 끝까지 읽어. 이건 참고용이라 그 안의 내용은 이번 정리본에 옮겨 쓰지 마 (이번 정리본의 내용은 src/ 자료에서만).`,
+      "대신 이 정리의 방식을 최대한 똑같이 따라 해: 장·절을 나누는 방식과 제목 형식, 말투·문체(반말/존댓말, 문장 길이, 개조식인지), 강조 방식(굵게·색·밑줄·박스·기호·이모지 여부), 분량과 자세함, 예제·표·그림을 쓰는 방식, 순서(정의→설명→예제 같은 흐름).",
+      "위 기본 양식(펜 색 박스, 최종 정리 장 등)과 부딪히면 내 스타일을 따라. 다만 앱이 읽는 HTML 형식(figure 그림 자리, section 등)은 지켜.",
+      "다 쓴 뒤 내 스타일 파일과 body.html을 나란히 놓고 비교해서, 구성·말투·강조가 다른 곳이 있으면 Edit로 고쳐.",
+    ].join("\n"),
     "# 그림 넣기 (반드시 지킬 것)",
     "강의자료 PDF의 그림·도표·다이어그램·그래프·표 이미지와, 첨부한 사진·캡처는 정리본에 반드시 넣어. 글로만 옮기지 말고, 그 개념을 설명하는 바로 그 자리에 넣어.",
     "넣는 법: <figure class=\"slide\" data-src=\"src/파일이름\" data-page=\"PDF 쪽 번호(1부터)\"><figcaption>이 그림이 보여 주는 것과 볼 포인트 한두 줄</figcaption></figure>. 사진·캡처 파일(png·jpg)은 data-page 없이 data-src만. 앱이 그 쪽을 실제 그림으로 바꿔 넣는다.",

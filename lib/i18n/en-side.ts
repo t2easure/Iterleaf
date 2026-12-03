@@ -109,5 +109,10 @@ const en: Record<string, string> = {
   "{where}에 있는 부분이에요.": "This is from {where}.",
   "인용 빼기": "Remove quote",
   "이 부분에 대해 물어볼 것 (비워 두면 쉽게 설명해 줘요)": "Ask about this part (leave empty for a simple explanation)",
+  "내 정리 스타일": "My note style",
+  "선택 · 예전에 직접 만든 정리": "optional · notes you made before",
+  "기본 양식 (펜 색 박스)": "Default style (pen-color boxes)",
+  "이 정리의 구성·말투·강조 방식·분량만 따라 하고, 내용은 가져오지 않아요.": "Only its structure, tone, emphasis and length are copied, not its content.",
+  "다음 정리본에도 기억해 둬요.": "It's remembered for next time.",
 };
 export default en;

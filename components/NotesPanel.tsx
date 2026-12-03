@@ -46,6 +46,11 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
   const [baseId, setBaseId] = useState(""); // 기준 정리본: 자료함 자료 id
   const [drag, setDrag] = useState(false);
   const [loaded, setLoaded] = useState(false); // 정리본 목록을 받아 오기 전에는 자리 잡기
+  // 내 정리 스타일(참고용): 자료함 파일은 과목마다 기억하고, 새로 올린 파일은 이번만 쓴다
+  const STYLE_KEY = `iterleaf-note-style-${subject.id}`;
+  const [styleId, setStyleIdRaw] = useState(() => { try { return localStorage.getItem(STYLE_KEY) ?? ""; } catch { return ""; } });
+  const setStyleId = (id: string) => { setStyleIdRaw(id); try { if (id) localStorage.setItem(STYLE_KEY, id); else localStorage.removeItem(STYLE_KEY); } catch { /* 기억 못 해도 이번엔 쓴다 */ } };
+  const [styleFile, setStyleFile] = useState<File | null>(null);
   const OK = /\.(pdf|txt|md)$/i;
   const addFiles = (list: FileList | File[] | null) => {
     const ok = Array.from(list ?? []).filter((f) => OK.test(f.name));
@@ -55,7 +60,10 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
   // 기준이 될 수 있는 것: 앱이 만든 정리본, 또는 사용자가 올린 필기본 PDF
   const bases = materials.filter((m) => m.subjectId === subject.id && m.type === "file" && (m.noteId || m.mimeType === "application/pdf"));
   const base = mode === "update" ? materials.find((m) => m.id === baseId) : undefined;
-  const sources = materials.filter((m) => m.subjectId === subject.id && m.type === "file" && !m.noteId && m.id !== base?.id);
+  const styleOptions = materials.filter((m) => m.subjectId === subject.id && m.type === "file");
+  const styleMat = styleOptions.find((m) => m.id === styleId);
+  // 스타일로 고른 파일은 정리할 자료에서 뺀다 (내용으로 섞이지 않게)
+  const sources = materials.filter((m) => m.subjectId === subject.id && m.type === "file" && !m.noteId && m.id !== base?.id && m.id !== styleMat?.id);
   const mine = jobs.filter((j) => j.subjectId === subject.id);
   const existing = orderedTasks(tasks, subject.id);
 
@@ -103,6 +111,11 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
         if (b) fd.append("files", new File([b], m.fileName ?? `${m.title}.pdf`, { type: m.mimeType }));
       }
       for (const f of files) fd.append("files", f);
+      if (styleFile) fd.set("style", styleFile);
+      else if (styleMat) {
+        const sb = await loadBlob(styleMat.id);
+        if (sb) fd.set("style", new File([sb], styleMat.fileName ?? `${styleMat.title}.${styleMat.noteId ? "html" : "pdf"}`, { type: styleMat.mimeType }));
+      }
       trs.forEach((t, i) => t.text.trim() && fd.append("files", new File([t.text], `전사본-${t.title.trim() || i + 1}.txt`, { type: "text/plain" })));
       const r = await fetch("/api/notes", { method: "POST", body: fd });
       const j = await r.json();
@@ -111,6 +124,7 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
         ? base?.noteId ? t("업데이트를 시작했어요. 끝나면 같은 정리본이 새 내용으로 바뀌어요 (이전 버전은 notes 폴더에 남아요).") : t("시작했어요. 끝나면 원본 쪽 사이에 추가 쪽이 끼워진 새 PDF가 자료함에 들어가요. 원본 PDF는 그대로예요.")
         : t("만들기 시작했어요. 자료 분량에 따라 5~30분쯤 걸려요. 창을 닫아도 계속 만들어지고, 끝나면 자료함에 들어가요."));
       setFiles([]);
+      setStyleFile(null);
       setPicked([]);
       setBaseId("");
       setTrs([]);
@@ -229,6 +243,21 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
       <Step n={3} last title={t("마무리")}>
         <div className="space-y-2">
           <input aria-label={t("제목")} className={ui.input} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("제목")} />
+          <div>
+            <span className="mb-1 flex items-baseline gap-2 text-[12.5px] font-semibold text-neutral-600">{t("내 정리 스타일")}<span className="font-normal text-neutral-400">{t("선택 · 예전에 직접 만든 정리")}</span></span>
+            <div className="flex items-center gap-1.5">
+              <select aria-label={t("내 정리 스타일")} className={`${ui.input} flex-1`} value={styleFile ? "__file" : styleId}
+                onChange={(e) => { setStyleFile(null); setStyleId(e.target.value === "__file" ? "" : e.target.value); setPicked((p) => p.filter((x) => x !== e.target.value)); }}>
+                <option value="">{t("기본 양식 (펜 색 박스)")}</option>
+                {styleOptions.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+                {styleFile && <option value="__file">{styleFile.name}</option>}
+              </select>
+              <label className={`${ui.ghost} h-8 shrink-0 cursor-pointer text-[12.5px]`}>{t("파일 고르기")}
+                <input type="file" accept=".pdf,.txt,.md,.html" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setStyleFile(f); e.target.value = ""; }} />
+              </label>
+            </div>
+            {(styleMat || styleFile) && <p className="mt-1 text-[12px] text-neutral-500">{t("이 정리의 구성·말투·강조 방식·분량만 따라 하고, 내용은 가져오지 않아요.")}{styleMat && !styleFile ? ` ${t("다음 정리본에도 기억해 둬요.")}` : ""}</p>}
+          </div>
           <label className="block">
             <span className="mb-1 flex items-baseline gap-2 text-[12.5px] font-semibold text-neutral-600">{t("지시사항")}<span className="font-normal text-neutral-400">{t("기본 양식보다 우선해서 따라요")}</span></span>
             <textarea aria-label={t("지시사항")} className={`${ui.input} h-28 resize-y py-2 leading-relaxed`} value={scope} onChange={(e) => setScope(e.target.value)}
