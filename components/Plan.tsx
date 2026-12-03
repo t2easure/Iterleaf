@@ -148,8 +148,12 @@ function ListRow({ d, today, vis, onOpen }: { d: DayInfo; today: string; vis: (s
 function Calendar({ dates, info, today, range, vis, onOpen }: {
   dates: string[]; info: Map<string, DayInfo>; today: string; range: "exam" | "month"; vis: (s: string) => boolean; onOpen: (d: string) => void;
 }) {
-  const { subjects } = useStore();
+  const { subjects, movePin } = useStore();
   const sub = (id: string) => subjects.find((s) => s.id === id);
+  // 공부 블록을 끌어 다른 날짜에 놓으면 그날로 고정하고 나머지를 다시 짠다 (오늘~시험 전날만)
+  const [drag, setDrag] = useState<{ taskId: string; subjectId: string; from: string; hours: number } | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const canDrop = (d: string) => !!drag && d !== drag.from && d >= today && d < (sub(drag.subjectId)?.examDate ?? "");
   const first = dates[0], last = dates.at(-1)!;
   // 시험기간: 첫 주 일요일 ~ 마지막 시험 주 토요일 / 월 전체: 해당 월들
   const from = range === "exam" ? addDays(first, -weekday(first)) : `${first.slice(0, 7)}-01`;
@@ -179,15 +183,23 @@ function Calendar({ dates, info, today, range, vis, onOpen }: {
           const monthStart = d.endsWith("-01");
           return (
             <button key={d} onClick={() => v && onOpen(d)} disabled={!v}
+              onDragOver={(e) => { if (canDrop(d)) { e.preventDefault(); if (over !== d) setOver(d); } }}
+              onDragLeave={() => over === d && setOver(null)}
+              onDrop={(e) => { e.preventDefault(); if (drag && canDrop(d)) movePin(drag.taskId, drag.from, d, drag.hours); setDrag(null); setOver(null); }}
               aria-label={`${fmtDay(d)}${exams.length ? `, ${t("{name} 시험", { name: exams.map((s) => s.shortName).join(", ") })}` : ""}${total ? `, ${fmtH(total)}` : ""}`}
-              className={`@container flex min-w-0 flex-col gap-1 p-2 text-left transition-colors ${!v ? "bg-surface text-neutral-300" : isWeekend(d) ? "bg-[#fcfaf6] hover:bg-[#f6f3fd]" : "bg-paper hover:bg-[#f6f3fd]"} ${isToday ? "!bg-[var(--today-cell)]" : ""}`}>
+              className={`@container flex min-w-0 flex-col gap-1 p-2 text-left transition-colors ${!v ? "bg-surface text-neutral-300" : isWeekend(d) ? "bg-[#fcfaf6] hover:bg-[#f6f3fd]" : "bg-paper hover:bg-[#f6f3fd]"} ${isToday ? "!bg-[var(--today-cell)]" : ""} ${drag && !canDrop(d) && d !== drag.from ? "opacity-50" : ""} ${over === d ? "!bg-accent-soft ring-2 ring-inset ring-accent" : ""}`}>
               <span className="flex items-center gap-1.5">
                 <span className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[13.5px] tabular-nums ${isToday ? "bg-accent font-bold text-white" : v?.past ? "text-neutral-400" : "font-semibold text-neutral-800"}`}>{monthStart ? `${+d.slice(5, 7)}/${+d.slice(8)}` : +d.slice(8)}</span>
                 {total > 0 && <span className="ml-auto text-[11.5px] font-medium tabular-nums text-neutral-400">{v?.past ? t("{h} 함", { h: compactH(total) }) : compactH(total)}</span>}
               </span>
               {exams.map((s) => <span key={s.id} className="flex items-center gap-1.5 rounded-md bg-[#f6ddd6] px-2 py-1 text-[12px] font-bold leading-4 text-[#9c3d2b]"><span className="h-1.5 w-1.5 rounded-full bg-[#c4533e]" />{t("{name} 시험", { name: s.shortName })}</span>)}
               {lines.slice(0, 6).map((l) => (
-                <span key={(l.done ? "d" : "p") + l.taskId} data-flip={l.done ? undefined : (() => { const n = (seen.get(l.taskId) ?? 0) + 1; seen.set(l.taskId, n); return `${l.taskId}#${n}`; })()} data-flip-group={d} className={`flex min-w-0 items-center gap-1.5 rounded-md py-[3px] pl-1.5 pr-1.5 text-[12px] font-medium leading-4 ${l.done ? "text-neutral-400" : ""}`}
+                <span key={(l.done ? "d" : "p") + l.taskId} data-flip={l.done ? undefined : (() => { const n = (seen.get(l.taskId) ?? 0) + 1; seen.set(l.taskId, n); return `${l.taskId}#${n}`; })()} data-flip-group={d}
+                  draggable={!l.done && !v?.past}
+                  onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", l.title); setDrag({ taskId: l.taskId, subjectId: l.subjectId, from: d, hours: l.hours }); }}
+                  onDragEnd={() => { setDrag(null); setOver(null); }}
+                  title={!l.done && !v?.past ? t("끌어서 다른 날로 옮기기") : undefined}
+                  className={`flex min-w-0 items-center gap-1.5 rounded-md py-[3px] pl-1.5 pr-1.5 text-[12px] font-medium leading-4 ${l.done ? "text-neutral-400" : v?.past ? "" : "cursor-grab active:cursor-grabbing"} ${drag?.taskId === l.taskId && drag.from === d ? "opacity-40" : ""}`}
                   style={l.done ? undefined : tint(sub(l.subjectId)?.color ?? "#999", 14)}>
                   <span className="h-3 w-[3px] shrink-0 rounded-full" style={{ background: sub(l.subjectId)?.color }} />
                   <span className={`min-w-0 flex-1 truncate ${l.complete ? "line-through" : ""}`}>{l.done && <Icon name="check" className="mr-0.5 inline h-3 w-3 align-[-2px]" />}<span className="hidden @[84px]:inline">{sub(l.subjectId)?.shortName}</span><span className="hidden @[150px]:inline"> {l.title}</span></span>

@@ -288,5 +288,6 @@ const en: Record<string, string> = {
   "변경 보기": "View changes",
   "일정은 그대로예요.": "The schedule is unchanged.",
   "{n}일의 일정이 바뀌었어요. 빨강은 빠진 공부, 초록은 새로 들어간 공부, 노랑은 시간이 바뀐 공부예요.": "{n} days changed. Red was removed, green was added, yellow changed hours.",
+  "끌어서 다른 날로 옮기기": "Drag to move to another day",
 };
 export default en;
