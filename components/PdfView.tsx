@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 // 앱이 직접 그리는 PDF 보기: 쪽마다 그림(canvas) 위에 투명한 글자 층을 얹어, 드래그한 글을 앱이 읽을 수 있다.
@@ -20,6 +21,37 @@ export function PdfView({ url, page, title, onSelect, onPage, onLoad, onFail }: 
   const [sizes, setSizes] = useState<{ w: number; h: number }[]>([]);
   const [width, setWidth] = useState(0);
   const [cur, setCur] = useState(1);
+  // 확대: 1 = 폭 맞춤. 바꿀 때 보던 위치(비율)를 지킨다
+  const [zoom, setZoomRaw] = useState(1);
+  const zoomRef = useRef(1), keep = useRef<{ y: number; x: number } | null>(null);
+  const setZoom = (z: number) => {
+    const el = box.current, next = Math.min(3, Math.max(0.5, Math.round(z * 20) / 20));
+    if (!el || next === zoomRef.current) return;
+    keep.current = { y: (el.scrollTop + el.clientHeight / 2) / el.scrollHeight, x: (el.scrollLeft + el.clientWidth / 2) / el.scrollWidth };
+    zoomRef.current = next; setZoomRaw(next);
+  };
+  useLayoutEffect(() => {
+    const el = box.current, k = keep.current;
+    if (!el || !k) return;
+    el.scrollTop = k.y * el.scrollHeight - el.clientHeight / 2;
+    el.scrollLeft = k.x * el.scrollWidth - el.clientWidth / 2;
+    keep.current = null;
+  }, [zoom]);
+  // 트랙패드 집기·⌘+휠로 확대 (브라우저 전체 확대 대신)
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); setZoom(zoomRef.current * Math.exp(-Math.max(-50, Math.min(50, e.deltaY)) * 0.006)); };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const onKey = (e: React.KeyboardEvent) => {
+    if (!(e.metaKey || e.ctrlKey)) return;
+    if (e.key === "=" || e.key === "+") { e.preventDefault(); setZoom(zoomRef.current + 0.25); }
+    else if (e.key === "-") { e.preventDefault(); setZoom(zoomRef.current - 0.25); }
+    else if (e.key === "0") { e.preventDefault(); setZoom(1); }
+  };
 
   // 파일 열기
   useEffect(() => {
@@ -73,14 +105,26 @@ export function PdfView({ url, page, title, onSelect, onPage, onLoad, onFail }: 
     onSelect({ text: t, x: r.left - host.left + r.width / 2, y: r.top - host.top, page: Number(pageEl?.dataset.page ?? cur) });
   }, 0);
 
+  const zb = "grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40";
   return (
-    <div ref={box} onScroll={onScroll} onMouseUp={onMouseUp} onMouseDown={() => onSelect(null)} aria-label={`${title} PDF`}
-      className="absolute inset-0 overflow-y-auto rounded-xl bg-neutral-200/60 p-3 shadow-soft">
-      {doc && width > 0 && sizes.map((s, i) => (
-        <PdfPage key={i} doc={doc} n={i + 1} scale={width / s.w} w={s.w} h={s.h} />
-      ))}
+    <>
+    <div ref={box} tabIndex={0} onScroll={onScroll} onMouseUp={onMouseUp} onMouseDown={() => onSelect(null)} onKeyDown={onKey} aria-label={`${title} PDF`}
+      className="absolute inset-0 overflow-auto rounded-xl bg-neutral-200/60 p-3 shadow-soft outline-none">
+      <div className="w-max min-w-full">
+        {doc && width > 0 && sizes.map((s, i) => (
+          <PdfPage key={i} doc={doc} n={i + 1} scale={(width * zoom) / s.w} w={s.w} h={s.h} />
+        ))}
+      </div>
       {doc && <span className="pointer-events-none sticky bottom-1 left-full float-right rounded-full bg-neutral-900/75 px-2.5 py-1 text-[11.5px] font-semibold tabular-nums text-white">{cur} / {sizes.length}</span>}
     </div>
+    {doc && (
+      <div className="absolute bottom-3 left-3 z-10 flex items-center gap-0.5 rounded-full bg-neutral-900/75 p-0.5 shadow-pop backdrop-blur" role="group" aria-label={t("확대")}>
+        <button className={zb} onClick={() => setZoom(zoom - 0.25)} disabled={zoom <= 0.5} aria-label={t("축소")} title={t("축소 (⌘−)")}>−</button>
+        <button className={`${zb} w-12 tabular-nums`} onClick={() => setZoom(1)} title={t("폭 맞춤 (⌘0)")} aria-label={t("폭 맞춤")}>{Math.round(zoom * 100)}%</button>
+        <button className={zb} onClick={() => setZoom(zoom + 0.25)} disabled={zoom >= 3} aria-label={t("확대")} title={t("확대 (⌘+)")}>+</button>
+      </div>
+    )}
+    </>
   );
 }
 

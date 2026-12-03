@@ -100,5 +100,11 @@ const en: Record<string, string> = {
   "{name} 한 장 요약": "{name} one-page summary",
   "{name} · 시험 전 한 장 요약": "{name} · One-page exam summary",
   "{where}에 있는 이 부분을 시험공부하는 사람이 이해하기 쉽게 설명해 줘.": "Explain this part of {where} so it's easy to understand for exam prep.",
+  "확대": "Zoom in",
+  "축소": "Zoom out",
+  "축소 (⌘−)": "Zoom out (⌘−)",
+  "확대 (⌘+)": "Zoom in (⌘+)",
+  "폭 맞춤": "Fit width",
+  "폭 맞춤 (⌘0)": "Fit width (⌘0)",
 };
 export default en;
