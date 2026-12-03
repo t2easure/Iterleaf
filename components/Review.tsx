@@ -133,7 +133,7 @@ export function PatternHint({ today }: { today: string }) {
   return (
     <div className="animate-rise flex flex-wrap items-center gap-3 rounded-2xl bg-surface py-3 pl-4 pr-2.5 text-[13.5px]">
       <Icon name="clock" className="h-4 w-4 shrink-0 text-accent" />
-      <p className="min-w-0 flex-1">{t("최근 2주 기록을 보면 {list}이에요. 계획을 실제에 맞추면 덜 밀려요.", { list: parts.join(", ") })}</p>
+      <p className="min-w-[min(100%,280px)] flex-1">{t("최근 2주 기록을 보면 {list}이에요. 계획을 실제에 맞추면 덜 밀려요.", { list: parts.join(", ") })}</p>
       <button className={ui.primary} onClick={() => { commit(t("공부 시간을 실제에 맞췄어요"), { availability: { ...availability, ...(sg.weekday != null && { weekday: sg.weekday }), ...(sg.weekend != null && { weekend: sg.weekend }) } }); close(); }}>
         {t("{x}로 맞추기", { x: [sg.weekday != null && t("평일 {h}", { h: fmtH(sg.weekday) }), sg.weekend != null && t("주말 {h}", { h: fmtH(sg.weekend) })].filter(Boolean).join(" · ") })}
       </button>

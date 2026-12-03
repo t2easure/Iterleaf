@@ -87,7 +87,7 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
 
   return (
     <div className="mx-auto max-w-[1160px]">
-      <div className="grid gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid gap-x-14 gap-y-10 @4xl:grid-cols-[minmax(0,1fr)_300px]">
         {/* 왼쪽: 지금 할 것 */}
         <div className="min-w-0 space-y-9">
           <header className="hero-recede min-w-0">
@@ -248,7 +248,7 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
         </div>
 
         {/* 오른쪽: 오늘의 상황판 (공부한 시간 → 시험 레일 → 오늘의 복습) */}
-        <aside className="space-y-9 xl:sticky xl:top-8 xl:self-start">
+        <aside className="space-y-9 @4xl:sticky @4xl:top-8 @4xl:self-start">
           <div className="space-y-4">
           <h2 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-neutral-400">{t("오늘 공부한 시간")}</h2>
           <div className="whitespace-nowrap">
