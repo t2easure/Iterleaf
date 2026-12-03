@@ -8,9 +8,9 @@
 
 <p align="center">계획부터 이해, 기록, 복습까지.<br>당신의 배움과 함께 성장하는 하나의 공간.</p>
 
-<p align="center"><a href="#시작하기-mac"><img src="docs/brand/start.svg" height="60" alt="Iterleaf 시작하기"></a></p>
+<p align="center"><a href="#시작하기-mac"><img src="docs/brand/start.svg" height="60" alt="Iterleaf 시작하기"></a> <a href="https://t2easure.github.io/Iterleaf/"><img src="docs/brand/demo.svg" height="60" alt="설치 없이 체험하기"></a></p>
 
-<p align="center"><img src="docs/screenshots/hero.jpg" width="900" alt="Iterleaf"></p>
+<p align="center"><a href="https://t2easure.github.io/Iterleaf/"><img src="docs/screenshots/tour.gif" width="880" alt="Iterleaf 둘러보기: 오늘, 시험 레일, 전체 일정, 과목, 공부 기록, 검색"></a></p>
 
 <table align="center">
 <tr>
@@ -94,6 +94,8 @@ Iterleaf는 이러한 불편함에서 시작되었습니다.
 
 ## 시작하기 (Mac)
 
+> 설치 전에 [체험판](https://t2easure.github.io/Iterleaf/)에서 화면과 일정 기능을 먼저 써 볼 수 있습니다. 체험판은 AI 기능(정리본, 질문하기, AI 계획 조정)이 없고, 입력한 내용은 그 브라우저에만 저장됩니다.
+
 1. **터미널**을 엽니다 (Spotlight에서 `터미널` 검색, 또는 응용 프로그램 › 유틸리티 › 터미널).
 2. 아래 한 줄을 복사해 붙여 넣고 Enter를 누릅니다.
 
@@ -111,7 +113,8 @@ Iterleaf는 이러한 불편함에서 시작되었습니다.
    - **AI 연결:** ChatGPT 또는 Claude를 고르고 "계정 연결"을 누른 뒤, 열린 브라우저 창에서 로그인합니다. 한 번 연결하면 연결을 끊기 전까지 유지됩니다.
    - **과목 추가:** 처음에는 어떻게 쓰는지 보이도록 예시 과목 2개가 들어 있습니다. 예시를 고쳐 쓰거나, "예시 지우고 새로 넣기"로 지운 뒤 내 과목(이름, 시험일, 공부할 단원)을 넣습니다.
    - **정리본 만들기:** 과목 화면에서 강의자료를 넣습니다.
-4. 앱을 쓰는 동안 검은 터미널 창은 열어 두세요(최소화는 괜찮아요). 닫으면 앱이 꺼집니다.
+4. **설치 직후 첫 실행**은 설치한 터미널 창에서 돌아갑니다. 이때는 터미널 창을 열어 두세요(최소화는 괜찮아요). 닫으면 앱이 꺼집니다.
+   **다음부터 바탕화면 아이콘으로 켜면** 로딩 화면이 뜨고 앱이 뒤에서 켜지므로 터미널 창이 없습니다. 끌 때는 설정 › Iterleaf 끄기를 누르세요.
 
 > ZIP으로 받아 `시작하기.command`를 더블클릭하면 macOS가 "열지 않음" 경고로 막을 수 있습니다. 그럴 때는 위의 한 줄 설치를 쓰거나, 경고에서 **완료**를 누른 뒤 **시스템 설정 › 개인정보 보호 및 보안** 맨 아래의 **그래도 열기**를 누르세요.
 
@@ -144,6 +147,9 @@ npm run dev          # http://127.0.0.1:3000
 npm test             # 일정 계산·AI 응답 처리 테스트
 npm run build:html   # 서버 없이 여는 단일 HTML (AI 기능 제외)
 ```
+
+- 체험판: main에 올리면 [.github/workflows/demo.yml](.github/workflows/demo.yml)이 단일 HTML을 GitHub Pages에 올립니다.
+- README 이미지: [scripts/readme/](scripts/readme/) (가상 예시 데이터로 캡처, 맨 위 움직이는 미리보기는 `tour.mjs`)
 
 - 일정 계산: [lib/scheduler.ts](lib/scheduler.ts)
 - AI 실행(Claude Code / Codex 공통): [lib/server/ai.ts](lib/server/ai.ts)
