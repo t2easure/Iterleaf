@@ -45,6 +45,7 @@ export function ExamTrack({ schedule, today, go }: { schedule: Schedule; today: 
           const tid = on ? timer!.taskId : taskFor(s, schedule);
           const sec = todaySec(s.id);
           const first = k === 0, C = 2 * Math.PI * 12;
+          const short = schedule.shortages.find((x) => x.subjectId === s.id); // 알림 상자 대신 레일에서 바로 보이게
           return (
             <li key={s.id} className="relative">
               {/* 시험 사이 남은 날 */}
@@ -68,6 +69,7 @@ export function ExamTrack({ schedule, today, go }: { schedule: Schedule; today: 
                   </span>
                   <span className="mt-0.5 block text-[12px] tabular-nums text-neutral-500">
                     {t("준비도 {n}%", { n: Math.round(r * 100) })} · {left > 0 ? t("{h} 남음", { h: fmtH(Math.round(left * 2) / 2) }) : t("모두 완료")}
+                    {short && <span title={short.reason} className="font-semibold text-[#b3452f]"> · {t("{h} 부족", { h: fmtH(short.hours) })}</span>}
                     {sec >= 60 && <span className={on ? "font-semibold text-accent" : ""}> · {t("오늘 {time}", { time: fmtClock(sec) })}</span>}
                   </span>
                 </button>

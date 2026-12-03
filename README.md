@@ -56,7 +56,7 @@ A single study space where planning and doing, understanding and review are conn
 - **Pick today's tasks / change today's hours:** on days that don't go to plan, choose your own tasks or change today's available hours.
 - **Today's three bars:** how much study, review and quiz you did today at a glance.
 - **Pace suggestion:** if your recent log differs a lot from your set hours, it suggests matching them.
-- **Schedule alerts:** a red box tells you when there isn't enough time before an exam. Acknowledge it or clear it with ✕.
+- **Shortage marker:** if there isn't enough time before an exam, the exam rail shows "Nh short" in red next to that subject.
 - **Morning briefing, end-of-day card, exam-eve summary:** what to do in the morning, what you did in the evening, and what to look at last the night before an exam.
 - **Today's review:** up to 5 questions you got wrong come back each day, spaced out. Get one right three times in a row and it leaves your mistake list.
 

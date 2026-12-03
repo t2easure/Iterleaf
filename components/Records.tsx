@@ -272,9 +272,10 @@ function ActivityHeatmap({ today }: { today: string }) {
   const studied = (d: string) => (byDay.get(d) ?? 0) > 0;
   let streak = 0;
   for (let d = studied(today) ? today : addDays(today, -1); studied(d); d = addDays(d, -1)) streak++;
+  // 통계는 보이는 주 수(창 폭)와 상관없이 전체 기록 기준
+  const days = [...byDay].filter(([d, h]) => d <= today && h > 0).map(([d]) => d).sort();
   let best = 0, run = 0;
-  for (let d = start; d <= today; d = addDays(d, 1)) { run = studied(d) ? run + 1 : 0; best = Math.max(best, run); }
-  const inRange = [...byDay].filter(([d, h]) => d >= start && d <= today && h > 0);
+  if (days.length) for (let d = days[0]; d <= today; d = addDays(d, 1)) { run = studied(d) ? run + 1 : 0; best = Math.max(best, run); }
   const tip = (d: string) => {
     const h = byDay.get(d) ?? 0;
     const parts = [...(bySub.get(d) ?? new Map())].map(([sid, x]) => `${subjects.find((s) => s.id === sid)?.shortName ?? "?"} ${fmtH(x)}`);
@@ -286,7 +287,7 @@ function ActivityHeatmap({ today }: { today: string }) {
         <h2 className={ui.h2}>{t("학습 활동")}</h2>
         <span className="text-[13px] text-neutral-500">{t("최근 {n}주", { n: WEEKS })}</span>
         <span className="ml-auto flex gap-5 text-[13px] text-neutral-500">
-          <span>{t("공부한 날")} <b className="tabular-nums text-neutral-900">{t("{n}일", { n: inRange.length })}</b></span>
+          <span>{t("공부한 날")} <b className="tabular-nums text-neutral-900">{t("{n}일", { n: days.length })}</b></span>
           <span>{t("연속")} <b className="tabular-nums text-accent">{t("{n}일", { n: streak })}</b></span>
           <span>{t("최장")} <b className="tabular-nums text-neutral-900">{t("{n}일", { n: best })}</b></span>
         </span>
