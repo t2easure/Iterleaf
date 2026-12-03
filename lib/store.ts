@@ -221,6 +221,15 @@ export const useStore = create<Store>()(
       name: "study-planner",
       version: 5,
       partialize: ({ history: _h, lastChange: _c, ...rest }) => rest,
+      // 손대지 않은 예시만 있는데 다른 언어로 만들어졌으면 지금 언어의 예시로 바꾼다 (고친 과목은 sample이 없어 그대로)
+      merge: (persisted, current) => {
+        const p = { ...current, ...(persisted as Partial<Store>) };
+        const fresh = sampleData();
+        const onlySample = p.subjects.length > 0 && p.subjects.every((s) => s.sample);
+        if (onlySample && p.subjects.some((s) => !fresh.subjects.some((f) => f.id === s.id && f.name === s.name)))
+          return { ...p, subjects: fresh.subjects, tasks: fresh.tasks };
+        return p;
+      },
       migrate: (persisted, version) => {
         if (version >= 5) return persisted as Store;
         const p = persisted as Store;

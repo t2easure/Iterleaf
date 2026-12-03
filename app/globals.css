@@ -320,7 +320,10 @@ input[type="range"] {
 /* 로고 그리기 (LogoDraw): 선이 펜처럼 그려지고, 마지막에 +가 톡 나타난다. 한 번만 */
 .ld-line { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; animation: ld-draw 1s var(--ease-in-out) forwards; }
 @keyframes ld-draw { 0% { stroke-dashoffset: 1; opacity: 0; } 2% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
-.ld-plus { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ld-pop .5s var(--ease-spring) 1.95s forwards; }
+.ld-plus { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ld-pop .5s var(--ease-spring) forwards; }
+/* 앱을 열 때 한 번: 로고를 그린 뒤 살짝 커지며 사라진다 */
+.splash-out { animation: splash-out .45s var(--ease-out) forwards; }
+@keyframes splash-out { to { opacity: 0; transform: scale(1.04); visibility: hidden; } }
 @keyframes ld-pop { from { opacity: 0; transform: scale(.2) rotate(-90deg); } to { opacity: 1; transform: none; } }
 @keyframes page-flip { 0%, 12% { transform: scaleX(1); } 50% { transform: scaleX(0.04); } 88%, 100% { transform: scaleX(-1); } }
 /* 자리 잡기: 은은한 빛이 지나간다 */
