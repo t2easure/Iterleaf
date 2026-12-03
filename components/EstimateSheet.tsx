@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { BrandLoader } from "./States";
 import { useAIName } from "@/lib/aiClient";
 import { loadBlob } from "@/lib/files";
 import { canMakeNotes } from "@/lib/notes";
@@ -165,8 +166,8 @@ function Reading({ docs, since, ai }: { docs: string[]; since: number; ai: strin
   const cur = Math.floor(sec / 4) % Math.max(1, docs.length); // 4초마다 다음 자료로 빛이 옮겨 간다
   return (
     <div className="animate-rise rounded-2xl bg-accent-soft/60 p-4" role="status">
-      <div className="flex items-center gap-2 text-[13.5px] font-semibold">
-        <span className="animate-breathe h-2 w-2 rounded-full bg-accent" />{ai}가 자료를 읽고 계산하는 중
+      <div className="flex items-center gap-2.5 text-[13.5px] font-semibold">
+        <BrandLoader size={30} />{ai}가 자료를 읽고 계산하는 중
         <span className="ml-auto text-[12.5px] font-medium tabular-nums text-neutral-500">{Math.floor(sec / 60)}분 {String(sec % 60).padStart(2, "0")}초째</span>
       </div>
       <div className="relative mt-3 h-1 overflow-hidden rounded-full bg-neutral-200"><span className="note-flow absolute inset-y-0 left-0 w-1/3 rounded-full bg-accent" /></div>

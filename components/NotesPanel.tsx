@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { Skeleton, StateCard } from "./States";
+import { BrandLoader, Skeleton, StateCard } from "./States";
 import { useAIName } from "@/lib/aiClient";
 import { loadBlob, openMaterial } from "@/lib/files";
 import { canMakeNotes, importable, importNote, listNoteJobs, type NoteItem, type NoteJob } from "@/lib/notes";
@@ -252,9 +252,12 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
             return (
               <li key={j.id} className="overflow-hidden rounded-2xl bg-surface">
                 <div className="flex items-center gap-2.5 px-3.5 pt-3">
-                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${j.status === "failed" ? "bg-[#fbebe7] text-[#b3452f]" : "bg-paper text-accent shadow-soft"}`}>
-                    <Icon name={j.status === "failed" ? "alert" : "file"} className="h-4 w-4" />
-                  </span>
+                  {/* 만드는 중이면 Iterleaf 책장이 넘어간다 */}
+                  {j.status === "running" ? <BrandLoader size={32} /> : (
+                    <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${j.status === "failed" ? "bg-[#fbebe7] text-[#b3452f]" : "bg-paper text-accent shadow-soft"}`}>
+                      <Icon name={j.status === "failed" ? "alert" : "file"} className="h-4 w-4" />
+                    </span>
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-semibold">{j.title}</span>
                     <span className="block text-[12px] text-neutral-500">{new Date(j.createdAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} · {j.baseNoteId ? "업데이트" : j.baseFile ? "필기본 PDF +" : "새 정리본"} · 자료 {j.sources.length}개</span>

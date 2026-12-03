@@ -165,8 +165,8 @@ export default function App() {
     <div className={`min-h-dvh transition-[background-color] duration-[1200ms] lg:pl-[228px] ${side.panel ? "lg:pr-[calc(var(--side)+10px)]" : ""}`}
       style={{ ["--side" as string]: side.sideW ? `min(${side.sideW}px, calc(100vw - 608px))` : "min(600px, 42vw)", backgroundColor: mood ? `color-mix(in srgb, ${mood} 9%, var(--color-canvas))` : "var(--color-canvas)" }}>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[228px] flex-col px-3.5 pb-4 pt-6 lg:flex">
-        <p className="mb-6 flex items-center gap-2.5 px-2.5 text-[15px] font-bold tracking-tight">
-          <Logo className="h-6 w-6 drop-shadow-[0_2px_6px_rgba(91,79,214,.35)]" />
+        <p className="mb-6 flex items-center gap-3 px-2 text-[26px] font-bold tracking-[-0.03em]">
+          <Logo className="h-11 w-11 drop-shadow-[0_3px_10px_rgba(91,79,214,.35)]" />
           Iterleaf
         </p>
         <nav aria-label="메뉴" className="space-y-0.5">

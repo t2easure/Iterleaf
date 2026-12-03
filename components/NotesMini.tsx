@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { canMakeNotes, listNoteJobs, type NoteJob } from "@/lib/notes";
 import { Icon } from "./ui";
+import { BrandLoader } from "./States";
 
 const DONE_SHOW = 10 * 60_000; // 끝난 정리본도 10분 동안은 "완성"으로 보여 준다
 
@@ -29,7 +30,7 @@ export function NotesMini({ onOpen }: { onOpen: (subjectId: string) => void }) {
         return (
           <button key={j.id} onClick={() => onOpen(j.subjectId)} title={`${j.shortName} 정리본 만들기 열기`} className="animate-rise block w-full rounded-[10px] bg-paper/70 px-2.5 py-2 text-left shadow-soft transition-colors hover:bg-paper">
             <span className="flex items-center gap-1.5 text-[12.5px]">
-              {run ? <span className="animate-breathe h-1.5 w-1.5 shrink-0 rounded-full bg-accent" /> : <Icon name="check" className="h-3.5 w-3.5 shrink-0 text-accent" />}
+              {run ? <BrandLoader size={16} /> : <Icon name="check" className="h-3.5 w-3.5 shrink-0 text-accent" />}
               <span className="min-w-0 flex-1 truncate font-medium" title={j.title}>{j.title}</span>
             </span>
             {run ? (
