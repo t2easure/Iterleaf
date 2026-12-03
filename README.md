@@ -91,7 +91,7 @@ Stuck while studying? Just ask. **The AI reads the lecture materials you uploade
 
 - **Select to ask:** select text in a note or a PDF and click **Ask ChatGPT/Claude**; the passage is attached to the chat as a quote. Add your own question, or send it as is for a simple explanation. PDFs zoom with ⌘+/⌘− or a pinch.
 - **Ask with a picture:** paste (⌘V) or drop a screenshot of a problem.
-- **Quiz and mock exam:** pick a range for a quiz (5 or 10 questions) or a timed mock exam (10–20). Each answer is graded on the spot with an explanation and the source page.
+- **Quiz:** pick a range and 5–20 questions. Turn on "Timed" for a mock exam with mixed difficulty, and see your time and results at the end. Each answer is graded on the spot with an explanation and the source page.
 - **Review (retry mistakes, weak spots, one-page summary):** all under one "Review" button in the question window. Redo only what you got wrong, collect concepts you keep missing, or make a printable one-page summary for the night before.
 - **Page memos and image pages:** leave a memo on any page, and insert a pasted image into a PDF as a new page after the one you choose.
 - Each subject keeps its own conversation, answers are based on the material you are viewing, and the chat window can be dragged and resized.

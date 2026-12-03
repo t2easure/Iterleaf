@@ -430,9 +430,9 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
           </div>
         )}
         {mock && (
-          <div className="animate-rise mb-2.5 rounded-2xl bg-surface p-3" role="group" aria-label={t(mock.kind === "quiz" ? "퀴즈 범위" : "모의고사 범위")}>
+          <div className="animate-rise mb-2.5 rounded-2xl bg-surface p-3" role="group" aria-label={t("퀴즈 범위")}>
             <div className="mb-2 flex items-center gap-2">
-              <p className="text-[13.5px] font-semibold">{t(mock.kind === "quiz" ? "퀴즈 범위" : "모의고사 범위")}</p>
+              <p className="text-[13.5px] font-semibold">{t("퀴즈 범위")}</p>
               <span className="min-w-0 truncate text-[12px] text-neutral-500">{mock.whole ? t("자료 전체에서 내요") : ranges.some((r) => r.studied) ? t("공부한 곳까지 골라 뒀어요") : t("아직 공부 기록이 없어요. 범위를 골라 주세요")}</span>
               <button className={`${ui.icon} ml-auto h-7 w-7`} onClick={() => setMock(null)} aria-label={t("범위 선택 닫기")}><Icon name="x" className="h-3.5 w-3.5" /></button>
             </div>
@@ -464,7 +464,11 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
             <input aria-label={t("범위 직접 쓰기")} value={mock.extra} onChange={(e) => setMock({ ...mock, extra: e.target.value })} placeholder={t("더 적을 범위·주제 (예: p.9~30, 2PL 위주)")} className={`${ui.input} mt-2 h-8 text-[13px]`}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) startMock(); }} />
             <div className="mt-2 flex items-center gap-2">
-              <Segmented label={t("문제 수")} value={String(mock.count)} onChange={(v) => setMock({ ...mock, count: +v })} options={(mock.kind === "quiz" ? [5, 10] : [10, 15, 20]).map((n) => ({ value: String(n), label: t("{n}문제", { n }) }))} />
+              <Segmented label={t("문제 수")} value={String(mock.count)} onChange={(v) => setMock({ ...mock, count: +v })} options={[5, 10, 15, 20].map((n) => ({ value: String(n), label: t("{n}문제", { n }) }))} />
+              {/* 시간을 재면 모의고사: 실제 시험처럼 난이도를 섞고, 끝나면 걸린 시간과 결과를 보여 준다 */}
+              <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px] text-neutral-600" title={t("실제 시험처럼 난이도를 섞고, 끝나면 걸린 시간과 결과를 보여 줘요")}>
+                <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--color-accent)]" checked={mock.kind === "mock"} onChange={(e) => setMock({ ...mock, kind: e.target.checked ? "mock" : "quiz" })} />{t("시간 재기")}
+              </label>
               <button className={`${ui.primary} ml-auto`} disabled={busy || (!mock.whole && !mock.sel.length && !mock.extra.trim())} onClick={startMock}>{t("시작")}</button>
             </div>
           </div>
@@ -490,8 +494,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
           </div>
         )}
         <div className="mb-2 flex flex-wrap gap-1.5">
-          <button className={`${ui.soft} h-7 text-[12.5px]`} disabled={busy} onClick={() => { setReview(false); text.trim() ? ask("quiz") : mock?.kind === "quiz" ? setMock(null) : openMock(false, "quiz"); }} aria-expanded={mock?.kind === "quiz"} title={t("범위를 고르고 퀴즈 풀기 (입력 칸에 범위를 적으면 바로 그 범위로)")}><Icon name="check" className="h-3.5 w-3.5" />{t("퀴즈")}</button>
-          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => { setReview(false); mock?.kind === "mock" ? setMock(null) : openMock(); }} aria-expanded={mock?.kind === "mock"} title={t("범위를 고르고 시간을 재며 풀기")}>{t("모의고사")}</button>
+          <button className={`${ui.soft} h-7 text-[12.5px]`} disabled={busy} onClick={() => { setReview(false); text.trim() ? ask("quiz") : mock ? setMock(null) : openMock(false, "quiz"); }} aria-expanded={!!mock} title={t("범위를 고르고 퀴즈 풀기. 시간을 재면 모의고사처럼 (입력 칸에 범위를 적으면 바로 그 범위로)")}><Icon name="check" className="h-3.5 w-3.5" />{t("퀴즈")}</button>
           <button className={`${ui.ghost} h-7 text-[12.5px]`} onClick={() => { setMock(null); setReview(!review); }} aria-expanded={review} title={t("틀린 문제·약점 노트·한 장 요약")}>
             <Icon name="sparkles" className="h-3.5 w-3.5" />{t("복습")}{wrongHere.length > 0 && <span className="rounded-full bg-[#fbe7e2] px-1.5 text-[11px] font-semibold tabular-nums text-[#b3452f]">{wrongHere.length}</span>}
           </button>
