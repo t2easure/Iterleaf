@@ -28,3 +28,16 @@ describe("mathParts", () => {
     expect(mathParts("file_name, snake_case")).toEqual(["file_name, snake_case"]);
   });
 });
+
+import { texBlock, texParts } from "./mdfix";
+describe("texParts / texBlock", () => {
+  it("인라인 수식만 나누고 돈 표기는 그대로", () => {
+    expect(texParts("확산은 $\\max(n\\cdot l, 0)$ 이고 \\(r=2n\\) 이다")).toEqual(["확산은 ", { tex: "\\max(n\\cdot l, 0)" }, " 이고 ", { tex: "r=2n" }, " 이다"]);
+    expect(texParts("가격은 $5와 $10")).toEqual(["가격은 $5와 $10"]);
+  });
+  it("블록 수식: 한 줄과 여러 줄", () => {
+    expect(texBlock(["$$ x^2 $$"], 0)).toEqual({ tex: "x^2", end: 0 });
+    expect(texBlock(["\\[", "a+b", "\\]", "다음"], 0)).toEqual({ tex: "a+b", end: 2 });
+    expect(texBlock(["$$", "a"], 0)).toBeNull();
+  });
+});

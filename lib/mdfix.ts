@@ -35,3 +35,37 @@ export function mathParts(s: string): MathPart[] {
   if (at < s.length) out.push(s.slice(at));
   return out;
 }
+
+export type TexPart = string | { tex: string };
+// 인라인 수식: $...$ (여는 $ 뒤·닫는 $ 앞이 공백이 아니고, 닫는 $ 뒤가 숫자가 아닐 때만. "$5와 $10" 같은 돈 표기는 그대로), \( ... \)
+const TEX = /\$([^$\s](?:[^$]*?[^$\s])?)\$(?!\d)|\\\((.+?)\\\)/g;
+
+/** 한 줄 안의 인라인 수식을 나눈다 */
+export function texParts(s: string): TexPart[] {
+  const out: TexPart[] = [];
+  let at = 0;
+  for (const m of s.matchAll(TEX)) {
+    if (m.index! > at) out.push(s.slice(at, m.index));
+    out.push({ tex: m[1] ?? m[2] });
+    at = m.index! + m[0].length;
+  }
+  if (at < s.length) out.push(s.slice(at));
+  return out;
+}
+
+/** 블록 수식: $$...$$ 또는 \[...\] 이 lines[i]에서 시작하면 수식과 끝난 줄 번호를 돌려준다 */
+export function texBlock(lines: string[], i: number): { tex: string; end: number } | null {
+  const l = lines[i].trim();
+  const open = l.startsWith("$$") ? "$$" : l.startsWith("\\[") ? "\\[" : null;
+  if (!open) return null;
+  const close = open === "$$" ? "$$" : "\\]";
+  const rest = l.slice(2);
+  if (rest.trimEnd().endsWith(close) && rest.trim().length > close.length - 1) return { tex: rest.trimEnd().slice(0, -2).trim(), end: i };
+  const body = [rest];
+  for (let j = i + 1; j < lines.length; j++) {
+    const k = lines[j].indexOf(close);
+    if (k >= 0) { body.push(lines[j].slice(0, k)); return { tex: body.join("\n").trim(), end: j }; }
+    body.push(lines[j]);
+  }
+  return null; // 닫히지 않으면 글로 둔다
+}

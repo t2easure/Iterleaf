@@ -1,5 +1,6 @@
 "use client";
-import { mathParts, unflattenTables } from "@/lib/mdfix";
+import katex from "katex";
+import { mathParts, texBlock, texParts, unflattenTables } from "@/lib/mdfix";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PdfView } from "./PdfView";
 import { BrandLoader, Skeleton } from "./States";
@@ -542,9 +543,17 @@ export function Md({ text, onCite }: { text: string; onCite?: (page: number, lin
       ? <button key={k + j} onClick={() => onCite(parseInt(q.slice(2)), line)} title={t("오른쪽에서 이 쪽 열기")}
           className="mx-px rounded-md bg-accent-soft px-1 py-px text-[12.5px] font-semibold tabular-nums text-accent-strong transition-colors hover:bg-accent hover:text-white">{q}</button>
       : math(q, k + j));
-  const inline = (s: string, line: string) => s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((p, i): ReactNode =>
-    p.startsWith("**") && p.endsWith("**") ? <strong key={i} className="font-semibold text-neutral-900">{pages(p.slice(2, -2), line, `b${i}`)}</strong>
-      : p.startsWith("`") && p.endsWith("`") ? <code key={i} className="rounded bg-neutral-100 px-1 text-[13px]">{p.slice(1, -1)}</code> : <span key={i}>{pages(p, line, `t${i}`)}</span>);
+  // LaTeX 수식은 KaTeX로 (틀린 수식은 빨간 글자로 보여 주고 멈추지 않는다)
+  const tex = (src: string, k: string, display = false) => (
+    <span key={k} className={display ? "block overflow-x-auto overflow-y-hidden py-1" : undefined}
+      dangerouslySetInnerHTML={{ __html: katex.renderToString(src, { throwOnError: false, displayMode: display }) }} />
+  );
+  const rich = (s: string, line: string, k: string) => texParts(s).map((x, i): ReactNode => (typeof x === "string" ? <span key={k + i}>{pages(x, line, `${k}${i}`)}</span> : tex(x.tex, `${k}x${i}`)));
+  // 순서: `코드` → **굵게** → $수식$ → 쪽수·첨자
+  const inline = (s: string, line: string) => s.split(/(`[^`]+`)/g).map((c, ci): ReactNode =>
+    c.length > 1 && c.startsWith("`") && c.endsWith("`") ? <code key={ci} className="rounded bg-neutral-100 px-1 text-[13px]">{c.slice(1, -1)}</code>
+      : <span key={ci}>{c.split(/(\*\*[^*]+\*\*)/g).map((p, i): ReactNode =>
+          p.length > 4 && p.startsWith("**") && p.endsWith("**") ? <strong key={i} className="font-semibold text-neutral-900">{rich(p.slice(2, -2), line, `b${ci}-${i}`)}</strong> : rich(p, line, `t${ci}-${i}`))}</span>);
   const out: ReactNode[] = [];
   const lines = unflattenTables(text).split("\n"); // 한 줄로 이어 쓴 표도 표로
   for (let i = 0; i < lines.length; i++) {
@@ -556,6 +565,9 @@ export function Md({ text, onCite }: { text: string; onCite?: (page: number, lin
       out.push(<pre key={i} className="my-1 overflow-x-auto rounded-xl bg-surface px-3 py-2.5 font-mono text-[12.5px] leading-[1.55] text-neutral-800 shadow-[inset_0_0_0_1px_var(--color-neutral-200)]">{block.join("\n")}</pre>);
       continue;
     }
+    // 블록 수식: $$ ... $$ 또는 \[ ... \]
+    const tb = texBlock(lines, i);
+    if (tb) { out.push(tex(tb.tex, `tb${i}`, true)); i = tb.end; continue; }
     // 마크다운 표: '|'로 시작하는 줄이 이어지면 표로 (구분선 |---| 은 건너뜀)
     if (isRow(l)) {
       const block: string[] = [];
@@ -770,9 +782,13 @@ function MockClock({ startedAt, endedAt }: { startedAt: number; endedAt?: number
 /** 한 장 요약을 인쇄용 창으로 (브라우저 인쇄에서 PDF로 저장 가능) */
 function printSheet(subject: string, text: string) {
   const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const inline = (x: string) => esc(x).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
-  const lines = text.split("\n"), parts: string[] = [];
+  // 인쇄 창에는 KaTeX 스타일이 없어서 수식은 브라우저가 직접 그리는 MathML로
+  const mml = (tex: string, displayMode = false) => katex.renderToString(tex, { throwOnError: false, output: "mathml", displayMode });
+  const inline = (x: string) => texParts(x).map((p) => (typeof p === "string" ? esc(p).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>") : mml(p.tex))).join("");
+  const lines = unflattenTables(text).split("\n"), parts: string[] = [];
   for (let i = 0; i < lines.length; i++) {
+    const tb = texBlock(lines, i);
+    if (tb) { parts.push(`\u0000<p>${mml(tb.tex, true)}</p>`); i = tb.end; continue; }
     if (!isRow(lines[i])) { parts.push(lines[i]); continue; }
     const block: string[] = [];
     while (i < lines.length && isRow(lines[i])) block.push(lines[i++]);
