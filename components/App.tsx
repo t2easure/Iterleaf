@@ -16,7 +16,8 @@ import Records from "./Records";
 import Settings from "./Settings";
 import ClaudePanel from "./ClaudePanel";
 import SidePanel, { ChatWindow } from "./SidePanel";
-import { CommandPalette, FocusOverlay, useShortcuts } from "./Focus";
+import { FocusOverlay, useShortcuts } from "./Focus";
+import { ChangesSheet, type Changes } from "./ChangesSheet";
 import { SessionHelpers, type QuizOffer } from "./Session";
 import { useThemeMode } from "./Design";
 import { UsageMini } from "./Usage";
@@ -52,7 +53,8 @@ export default function App() {
   const selSub = subjects.find((s) => s.id === subjectSel) ?? upcoming[0];
   // 색 번짐: 기본은 Iterleaf 보라. 과목 화면에서만 지금 보는 과목 색 (뜻이 분명할 때만 과목 색을 쓴다)
   const aura = tab === "subjects" ? [pickColor(selSub), "var(--color-accent)"] : ["var(--color-accent)", "#9a85c6"];
-  const [toast, setToast] = useState<{ id: number; label: string; detail: string } | null>(null);
+  const [toast, setToast] = useState<{ id: number; label: string; detail: string; changes?: Changes } | null>(null);
+  const [changes, setChanges] = useState<Changes | null>(null);
   const prev = useRef<{ schedule: Schedule; tasks: typeof tasks } | null>(null);
   const shown = useRef<number | null>(null);
 
@@ -104,7 +106,11 @@ export default function App() {
       shown.current = lastChange.id;
       const d = scheduleDiff(prev.current.schedule, schedule, prev.current.tasks, tasks, subjects);
       const moved = d.moved.length + d.added.length + d.removed.length;
-      setToast({ id: lastChange.id, label: lastChange.label, detail: moved ? `${t("공부 일정 {n}개 변경", { n: moved })} · ${d.moved[0] ?? d.added[0] ?? d.removed[0]}` : "" });
+      const c: Changes = { label: lastChange.label, before: prev.current.schedule, after: schedule, tasksBefore: prev.current.tasks, tasksAfter: tasks };
+      prev.current = { schedule, tasks };
+      // AI가 일정을 다시 짰으면 바뀐 내용을 바로 양쪽으로 비교해 보여 준다
+      if (moved && lastChange.label === t("일정을 다시 짰어요")) { setToast(null); setChanges(c); return; }
+      setToast({ id: lastChange.id, label: lastChange.label, detail: moved ? t("공부 일정 {n}개 변경", { n: moved }) : "", changes: moved ? c : undefined });
       const tm = setTimeout(() => setToast((x) => (x?.id === lastChange.id ? null : x)), 7000);
       prev.current = { schedule, tasks };
       return () => clearTimeout(tm);
@@ -196,9 +202,6 @@ export default function App() {
             );
           })}
         </ul>
-        <button onClick={() => useSide.setState({ palette: true })} className="mt-5 flex h-9 items-center gap-2.5 rounded-[10px] bg-paper/60 px-2.5 text-[13.5px] text-neutral-500 shadow-soft transition-colors hover:bg-paper hover:text-neutral-800">
-          <Icon name="sparkles" className="h-4 w-4" />{t("검색·이동")}<kbd className="ml-auto rounded bg-neutral-200/70 px-1.5 text-[11px] font-medium">⌘K</kbd>
-        </button>
         <TimerMini today={today} />
         <div className="mt-auto"><NotesMini onOpen={(sid) => { go("subjects", sid); useSide.setState({ openNotes: sid }); }} onOpenEst={(sid) => { go("subjects", sid); useSide.setState({ openEst: sid }); }} /><UsageMini /></div>
         <button onClick={() => useSide.setState({ planOpen: !side.planOpen, planUnread: false })} aria-pressed={side.planOpen}
@@ -252,19 +255,20 @@ export default function App() {
       <ChatWindow defaultSubject={tab === "subjects" ? subjectSel : null} />
       <FocusOverlay today={today} />
       <SessionHelpers today={today} quiz={quizOffer} onQuizDone={() => setQuizOffer(null)} />
-      <CommandPalette go={go} today={today} />
       {side.planOpen && (
         <Drawer passive title={t("{ai}로 계획 조정", { ai: aiName })} onClose={() => useSide.setState({ planOpen: false })}>
           <ClaudePanel schedule={schedule} today={today} />
         </Drawer>
       )}
 
+      {changes && <ChangesSheet c={changes} subjects={subjects} onUndo={history.length ? undo : undefined} onClose={() => setChanges(null)} />}
       {toast && (
         <div role="status" className="animate-fade fixed bottom-[calc(64px+env(safe-area-inset-bottom))] left-3 right-3 z-40 flex max-w-md items-center gap-3 rounded-xl bg-neutral-900 py-1.5 pl-4 pr-1.5 text-sm text-white shadow-pop lg:bottom-6 lg:left-1/2 lg:right-auto lg:w-[440px] lg:-translate-x-1/2">
           <span className="min-w-0 flex-1">
             {toast.label}
             {toast.detail && <span className="block truncate text-[13px] text-neutral-300">{toast.detail}</span>}
           </span>
+          {toast.changes && <button className="h-8 shrink-0 rounded-md px-2.5 font-semibold text-white hover:bg-white/10" onClick={() => { setChanges(toast.changes!); setToast(null); }}>{t("변경 보기")}</button>}
           {history.length > 0 && <button className="h-8 shrink-0 rounded-md px-2.5 font-semibold text-indigo-300 hover:bg-white/10" onClick={() => { undo(); setToast(null); }}>{t("되돌리기")}</button>}
           <button className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-neutral-400 hover:bg-white/10" onClick={() => setToast(null)} aria-label={t("알림 닫기")}><Icon name="x" className="h-4 w-4" /></button>
         </div>

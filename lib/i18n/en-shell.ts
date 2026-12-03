@@ -9,7 +9,6 @@ const en: Record<string, string> = {
   "공부 일정 {n}개 변경": "{n} sessions changed",
   "메뉴": "Menu",
   "종료": "Over",
-  "검색·이동": "Search",
   "{ai}로 계획 조정": "Plan with {ai}",
   "{ai}가 답을 쓰는 중": "{ai} is writing a reply",
   "새 답이 왔어요": "New reply",
@@ -35,19 +34,10 @@ const en: Record<string, string> = {
   "뽀모도로": "Pomodoro",
   "AI로 계획 조정": "Adjust plan with AI",
   "화면": "Screens",
-  "동작": "Actions",
   "공부 항목": "Tasks",
   "자료": "Materials",
-  "검색": "Search",
-  "과목, 공부 항목, 자료, 화면 이동…": "Subjects, tasks, materials, screens…",
-  "검색어": "Search",
-  "‘{q}’에 맞는 게 없어요": "Nothing matches ‘{q}’",
-  "과목 이름이나 공부 항목의 일부만 적어도 찾아요.": "Type part of a subject or task name.",
-  "이동": "Move",
   "열기": "Open",
-  "타이머": "Timer",
   "질문": "Question",
-  "집중": "Focus",
 
   // ClaudePanel: 계획 조정
   "선대 Ch5 1시간 했고 절반쯤 끝냈어": "Spent 1h on LinAlg Ch5, about half done",
@@ -293,5 +283,10 @@ const en: Record<string, string> = {
   "추가됨": "Added",
   "삭제됨": "Removed",
   "알림 지우기": "Clear alerts",
+  "이전": "Before",
+  "바뀐 뒤": "After",
+  "변경 보기": "View changes",
+  "일정은 그대로예요.": "The schedule is unchanged.",
+  "{n}일의 일정이 바뀌었어요. 빨강은 빠진 공부, 초록은 새로 들어간 공부, 노랑은 시간이 바뀐 공부예요.": "{n} days changed. Red was removed, green was added, yellow changed hours.",
 };
 export default en;

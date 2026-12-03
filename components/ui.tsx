@@ -179,7 +179,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   );
 }
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   useEffect(() => {
     const f = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", f);
@@ -192,7 +192,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="animate-fade max-h-[88dvh] w-full overflow-y-auto rounded-t-2xl bg-paper px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 shadow-pop md:max-w-[460px] md:rounded-2xl"
+        className={`animate-fade max-h-[88dvh] w-full overflow-y-auto rounded-t-2xl bg-paper px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 shadow-pop md:rounded-2xl ${wide ? "md:max-w-[880px]" : "md:max-w-[460px]"}`}
       >
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 className="text-[17px] font-bold tracking-tight">{title}</h2>
