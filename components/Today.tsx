@@ -166,7 +166,9 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
 
           {rows.length === 0 ? (
             <StateCard icon={resting ? "moon" : "today"} title={resting ? "오늘은 푹 쉬어요" : "오늘 배정된 공부가 없어요"} desc="필요하면 오늘 할 공부를 직접 골라 넣을 수 있어요."
-              action={<button className={ui.secondary} onClick={() => setPicking(true)}>오늘 할 공부 고르기</button>} />
+              action={tasks.some((t) => t.doneFraction < 1 && subjects.some((s) => s.id === t.subjectId && s.examDate > today))
+                ? <button className={ui.secondary} onClick={() => setPicking(true)}>오늘 할 공부 고르기</button>
+                : <button className={ui.primary} onClick={() => go("subjects")}><Icon name="plus" className="h-4 w-4" />과목에 공부 항목 넣기</button>} />
           ) : (
             <ul ref={listRef} className="-mx-3">
               {allDone && (
@@ -322,7 +324,7 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
       {recordFor && <RecordSheet task={recordFor} factor={schedule.factors[recordFor.subjectId] ?? 1} today={today} onClose={() => setRecordFor(null)} />}
       {pinFor && <PinSheet task={pinFor} date={today} today={today} schedule={schedule} onClose={() => setPinFor(null)} />}
       {other && <TaskPicker title="공부 기록하기" today={today} onPick={(t) => { setOther(false); setRecordFor(t); }} onClose={() => setOther(false)} />}
-      {picking && <TodayPicker today={today} schedule={schedule} onClose={() => setPicking(false)} />}
+      {picking && <TodayPicker today={today} schedule={schedule} onClose={() => setPicking(false)} onAddTasks={() => { setPicking(false); go("subjects"); }} />}
       {dayOpen && <DaySheet date={dayOpen} today={today} schedule={schedule} past={dayOpen < today} onClose={() => setDayOpen(null)} />}
       {editHours && (
         <HoursSheet

@@ -1,4 +1,4 @@
-import { applyChanges, applyPlanChanges, buildPrompt, parseChanges, progressLogs, splitReply, type Change } from "./llm";
+import { applyChanges, applyPlanChanges, applySubjectChanges, buildPrompt, parseChanges, progressLogs, splitReply, type Change } from "./llm";
 import type { Schedule } from "./scheduler";
 import { useSide, type PlanMsg } from "./side";
 import { uid, useStore } from "./store";
@@ -54,7 +54,7 @@ export async function replanAI(instruction: string, ctx: { today: string; schedu
   const st = useStore.getState();
   const base = buildPrompt({ today: ctx.today, subjects: st.subjects, tasks: st.tasks, availability: st.availability, logs: st.logs, schedule: ctx.schedule, materials: st.materials, memo: "", oneShot: true });
   const prompt = [base, "", "## 다시 짜기 지시 (가장 우선)",
-    "나는 지금 일정을 처음부터 다시 짜고 싶어. 아래 지시를 그대로 반영해서, 바꿀 예상 시간·순서·쪼개기·날짜 지정(pin)·공부 가능 시간(hours)을 한 번에 JSON으로 줘. 진도는 바꾸지 마.",
+    "나는 지금 일정을 처음부터 다시 짜고 싶어. 아래 지시를 그대로 반영해서, 바꿀 예상 시간·순서·쪼개기·날짜 지정(pin)·공부 가능 시간(hours)·시험 날짜(exam)를 한 번에 JSON으로 줘. 진도는 바꾸지 마. 지시에 시험 날짜가 나오면 반드시 exam으로 바꿔.",
     instruction.trim() ? `"""\n${instruction.trim()}\n"""` : "(지시 없음: 시험까지 남은 공부가 무리 없이 끝나도록, 경고가 뜬 부분 위주로 다듬어 줘.)",
   ].join("\n");
   const short = (id: string) => st.subjects.find((s) => s.id === id)?.shortName ?? "";
@@ -71,7 +71,7 @@ export async function replanAI(instruction: string, ctx: { today: string; schedu
   const next = applyChanges(cur.tasks, changes, () => uid());
   const newLogs = progressLogs(cur.tasks, changes, ctx.today, () => uid());
   const plan = applyPlanChanges(cur.pins, cur.availability, next, changes);
-  cur.commit("일정을 다시 짰어요", { tasks: next, logs: [...cur.logs, ...newLogs], pins: plan.pins, availability: plan.availability });
+  cur.commit("일정을 다시 짰어요", { subjects: applySubjectChanges(cur.subjects, changes), tasks: next, logs: [...cur.logs, ...newLogs], pins: plan.pins, availability: plan.availability });
   useStore.getState().savePlan(undefined); // 날짜 배치는 처음부터 다시
   return { applied: changes.length, prose };
 }

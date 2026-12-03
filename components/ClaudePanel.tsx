@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAIName } from "@/lib/aiClient";
-import { applyChanges, applyPlanChanges, changeRisk, describeChange, parseChanges, progressLogs, scheduleDiff, splitReply } from "@/lib/llm";
+import { applyChanges, applyPlanChanges, applySubjectChanges, changeRisk, describeChange, parseChanges, progressLogs, scheduleDiff, splitReply } from "@/lib/llm";
 import { buildSchedule, type Schedule } from "@/lib/scheduler";
 import { uid, useStore } from "@/lib/store";
 import { useSide } from "@/lib/side";
@@ -71,7 +71,8 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
     const newLogs = progressLogs(tasks, chosen, today, () => logIds[j++]);
     const plan = applyPlanChanges(pins, availability, next, chosen);
     // 앱과 똑같이 지금 일정을 기준으로 다시 짠다 (미리보기 = 적용 결과)
-    const after = buildSchedule({ subjects, tasks: next, availability: plan.availability, logs: [...logs, ...newLogs], pins: plan.pins, today, baseline: schedule });
+    const nextSubjects = applySubjectChanges(subjects, chosen);
+    const after = buildSchedule({ subjects: nextSubjects, tasks: next, availability: plan.availability, logs: [...logs, ...newLogs], pins: plan.pins, today, baseline: schedule });
     const newConflicts = after.conflicts.filter((c) => !schedule.conflicts.includes(c));
     // 고정한 시간이 그대로 지켜지는지
     const pinLoss = pins.filter((p) => p.date >= today).filter((p) => {
@@ -79,14 +80,14 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
       const was = schedule.days.find((d) => d.date === p.date)?.slots.find((x) => x.taskId === p.taskId)?.pinnedHours ?? 0;
       return (slot?.pinnedHours ?? 0) < was;
     });
-    return { next, newLogs, keptPins: plan.pins, nextAvailability: plan.availability, pinLoss, newConflicts, diff: scheduleDiff(schedule, after, tasks, next, subjects) };
+    return { next, nextSubjects, newLogs, keptPins: plan.pins, nextAvailability: plan.availability, pinLoss, newConflicts, diff: scheduleDiff(schedule, after, tasks, next, subjects) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, pickKey, tasks, logs, availability, pins, subjects, today, schedule]);
 
   function apply() {
     if (!preview || !activeMsg) return;
     // 기록은 지우지 않고 추가만 한다
-    commit("Claude 제안을 적용했어요", { tasks: preview.next, logs: [...logs, ...preview.newLogs], pins: preview.keptPins, availability: preview.nextAvailability });
+    commit("제안을 적용했어요", { subjects: preview.nextSubjects, tasks: preview.next, logs: [...logs, ...preview.newLogs], pins: preview.keptPins, availability: preview.nextAvailability });
     set({ appliedAnswers: [...appliedAnswers.slice(-49), hash(activeMsg.text.trim())] });
     useSide.setState((s) => ({ planChat: s.planChat.map((m) => (m.at === activeMsg.at ? { ...m, applied: chosen.length } : m)) }));
     setDetails(false);

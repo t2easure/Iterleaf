@@ -116,3 +116,16 @@ describe("새 항목의 기본 위치", () => {
     expect(order).toEqual(["맨 앞", "a", "b", "Ch14", "p", "r1", "r2", "최종 훑기"]); // 개념은 문제풀이 앞
   });
 });
+
+describe("시험 날짜 바꾸기 (exam)", () => {
+  it("검증하고 과목의 시험일만 바꾼다", async () => {
+    const { parseChanges, applySubjectChanges, describeChange } = await import("./llm");
+    const subjects = [{ id: "ec", name: "경제학원론", shortName: "경제", examDate: "2026-12-17", color: "#000" }];
+    const tasks = [{ id: "ec-0", subjectId: "ec", title: "수요와 공급", estHours: 2, kind: "study" as const, order: 0, doneFraction: 0 }];
+    const { changes, errors } = parseChanges('{"changes":[{"op":"exam","subjectId":"ec","date":"2026-12-12"},{"op":"exam","subjectId":"zz","date":"2026-12-12"},{"op":"exam","subjectId":"ec","date":"12/12"}]}', tasks, subjects);
+    expect(changes).toHaveLength(1);
+    expect(errors).toHaveLength(2);
+    expect(applySubjectChanges(subjects, changes)[0].examDate).toBe("2026-12-12");
+    expect(describeChange(changes[0], tasks, subjects)).toContain("시험 날짜");
+  });
+});

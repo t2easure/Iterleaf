@@ -306,7 +306,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
         {!msgs.length && (
           <div className="mt-6 rounded-2xl bg-surface p-5 text-[14px] leading-relaxed text-neutral-600">
             <p className="font-semibold text-neutral-900">{subject?.name}에 대해 물어보세요</p>
-            <p className="mt-1">올린 자료 {files.length}개를 {aiName}가 직접 찾아 읽고 답해요. 캡처는 붙여넣기(⌘V)나 끌어다 놓기로 넣을 수 있어요.</p>
+            <p className="mt-1">{files.length ? `올린 자료 ${files.length}개를 ${aiName}가 직접 찾아 읽고, 근거가 된 쪽(자료명 p.N)까지 밝혀 답해요.` : `자료함에 강의자료를 올리면 ${aiName}가 그 자료를 읽고 근거 쪽까지 밝혀 답해요. 지금은 일반 지식으로 답해요.`} 캡처는 붙여넣기(⌘V)나 끌어다 놓기로 넣을 수 있어요.</p>
             {viewer?.material.subjectId === sid && <p className="mt-1">지금 보고 있는 「{viewer.material.title}」를 기준으로 답해요.</p>}
           </div>
         )}

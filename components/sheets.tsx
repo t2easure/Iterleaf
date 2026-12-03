@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { StateCard } from "./States";
 import { addDays, pinWarnings, type Schedule } from "@/lib/scheduler";
 import { uid, useStore } from "@/lib/store";
 import { fmtClock, fmtDay, fmtH } from "@/lib/format";
@@ -201,7 +202,7 @@ export function TaskPicker({ title, today, onPick, onClose }: { title: string; t
 }
 
 /** 오늘 할 공부를 직접 고른다: 고른 항목을 오늘 일정에 고정하고, 나머지는 다시 짠다. */
-export function TodayPicker({ today, schedule, onClose }: { today: string; schedule: Schedule; onClose: () => void }) {
+export function TodayPicker({ today, schedule, onClose, onAddTasks }: { today: string; schedule: Schedule; onClose: () => void; onAddTasks?: () => void }) {
   const { subjects, tasks, pins, availability, commit } = useStore();
   const day = schedule.days.find((d) => d.date === today);
   const open = subjects.filter((s) => s.examDate > today).sort((a, b) => a.examDate.localeCompare(b.examDate));
@@ -216,6 +217,15 @@ export function TodayPicker({ today, schedule, onClose }: { today: string; sched
   const over = total > capacity;
   const [raise, setRaise] = useState(true);
   const toggle = (id: string) => setSel((m) => { const n = { ...m }; if (id in n) delete n[id]; else n[id] = left(id); return n; });
+
+  // 고를 공부 항목이 하나도 없으면 빈 목록 대신 안내만
+  const any = open.some((s) => tasks.some((t) => t.subjectId === s.id && t.doneFraction < 1));
+  if (!any) return (
+    <Sheet title="오늘 할 공부 고르기" onClose={onClose}>
+      <StateCard icon="book" title="고를 공부 항목이 없어요" desc="과목에 공부할 단원이나 항목을 먼저 넣으면, 여기서 오늘 할 공부를 고를 수 있어요."
+        action={onAddTasks && <button className={ui.primary} onClick={onAddTasks}><Icon name="plus" className="h-4 w-4" />공부 항목 넣으러 가기</button>} />
+    </Sheet>
+  );
 
   function apply() {
     const keep = pins.filter((p) => p.date !== today);

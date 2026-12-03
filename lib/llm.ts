@@ -8,7 +8,8 @@ export type Change =
   | { op: "remove"; taskId: string; reason?: string }
   | { op: "progress"; taskId: string; done: number; hoursSpent?: number; reason?: string } // done = 누적 완료 %
   | { op: "pin"; taskId: string; date: string; hours: number; reason?: string } // 그 날짜에 그 항목을 몇 시간 (고정)
-  | { op: "hours"; date: string; hours: number; reason?: string }; // 그 날짜의 공부 가능 시간
+  | { op: "hours"; date: string; hours: number; reason?: string } // 그 날짜의 공부 가능 시간
+  | { op: "exam"; subjectId: string; date: string; reason?: string }; // 과목 시험 날짜 바꾸기
 
 export function buildPrompt(p: {
   today: string; subjects: Subject[]; tasks: Task[]; availability: Availability; logs: ProgressLog[]; schedule: Schedule;
@@ -28,6 +29,7 @@ export function buildPrompt(p: {
     "   메모가 애매하면 추측하지 말고 먼저 물어봐.",
     "2) 계획 조정 (필요할 때만): 예상 시간 조정, Task 쪼개기·추가·삭제, 과목 안 순서 변경, 종류 구분(study=개념 공부, practice=문제풀이·실습, review=복습·최종 정리).",
     "3) 날짜 지정: 내가 '오늘은 X랑 Y 할래', '토요일에 Z 몰아서'처럼 말하면 pin으로 그 날짜에 그 Task를 몇 시간 할지 정해. 하루 2과목, 그날 공부 가능 시간 안에서 정하고, 넘치면 어떻게 할지 먼저 물어봐. 공부 가능 시간 자체를 바꾸자고 하면 hours로.",
+    "4) 시험 날짜: 내가 시험 날짜가 바뀌었다거나 틀렸다고 하면(예: '경제 시험 12일이야') exam으로 그 과목의 시험 날짜를 바꿔. 날짜만 바꾸면 앱이 그 날짜 기준으로 다시 배치해. 연도가 없으면 오늘 이후 가장 가까운 그 날짜로.",
     "판단 근거: 문서에서 보이는 분량·난이도, 선후 관계, 진도 기록에서 보이는 실제 속도, 약한 곳.",
     "",
     `오늘: ${p.today}`,
@@ -77,6 +79,7 @@ export function buildPrompt(p: {
           { op: "progress", taskId: "rp-1", done: 40, hoursSpent: 1.5, reason: "예시: 치트시트 p.12/30까지" },
           { op: "pin", taskId: "db-1", date: p.today, hours: 2, reason: "예시: 오늘 하기로 함" },
           { op: "hours", date: p.today, hours: 5, reason: "예시: 오늘 공부 시간을 늘림" },
+          { op: "exam", subjectId: "db", date: p.today, reason: "예시: 시험 날짜가 바뀜" },
         ],
       },
       null,
@@ -110,6 +113,9 @@ export function parseChanges(text: string, tasks: Task[], subjects: Subject[]) {
     } else if (c.op === "pin") {
       if (!taskIds.has(c.taskId as string)) return bad(`없는 Task id ${c.taskId}`);
       if (!okDate(c.date) || typeof c.hours !== "number" || !(c.hours > 0 && c.hours <= 24)) return bad("date(YYYY-MM-DD)·hours 값이 잘못됨");
+    } else if (c.op === "exam") {
+      if (!subIds.has(c.subjectId as string)) return bad(`없는 과목 id ${c.subjectId}`);
+      if (!okDate(c.date)) return bad("date(YYYY-MM-DD) 값이 잘못됨");
     } else if (c.op === "hours") {
       if (!okDate(c.date) || typeof c.hours !== "number" || !(c.hours >= 0 && c.hours <= 24)) return bad("date·hours 값이 잘못됨");
     } else if (c.op === "update" || c.op === "remove") {
@@ -198,6 +204,7 @@ export function describeChange(c: Change, tasks: Task[], subjects: Subject[]) {
   if (c.op === "progress") return `${name(t)} 진행률: ${Math.round(t!.doneFraction * 100)}% → ${c.done}%${c.hoursSpent ? ` (${fmtH(c.hoursSpent)} 공부)` : ""}`;
   if (c.op === "pin") return `${fmtMD(c.date)}에 ${name(t)} ${fmtH(c.hours)} 공부 (고정)`;
   if (c.op === "hours") return `${fmtMD(c.date)} 공부 가능 시간 → ${fmtH(c.hours)}`;
+  if (c.op === "exam") return `${sub(c.subjectId)} 시험 날짜: ${fmtMD(subjects.find((s) => s.id === c.subjectId)?.examDate ?? c.date)} → ${fmtMD(c.date)}`;
   if (c.op === "remove") return `${name(t)} 삭제`;
   if (c.op === "add") return `${sub(c.subjectId)} ${c.title} 추가 · ${KIND[c.kind ?? "study"]} ${fmtH(c.estHours)}${c.after !== undefined ? ` · ${after(c.after)}` : ""}`;
   const parts = [
@@ -242,6 +249,14 @@ export function changeRisk(c: Change, tasks: Task[], logs: ProgressLog[], pins: 
   if (c.op === "progress" && c.done / 100 < t.doneFraction - 1e-9) return `진행률이 지금(${Math.round(t.doneFraction * 100)}%)보다 낮아져요.`;
   if (c.op === "update" && c.estHours !== undefined && pinned.some((p) => p.hours > c.estHours! * (1 - t.doneFraction))) return "고정한 시간보다 남은 공부가 적어져서 고정 시간이 줄어요.";
   return "";
+}
+
+/** 시험 날짜(exam) 변경을 과목 목록에 반영한다 */
+export function applySubjectChanges(subjects: Subject[], changes: Change[]) {
+  return subjects.map((s) => {
+    const c = [...changes].reverse().find((x): x is Extract<Change, { op: "exam" }> => x.op === "exam" && x.subjectId === s.id);
+    return c ? { ...s, examDate: c.date } : s;
+  });
 }
 
 /** 날짜 지정(pin)·공부 가능 시간(hours) 변경을 고정 목록과 공부 가능 시간에 반영한다 (지운 항목의 고정은 뺀다) */
