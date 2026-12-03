@@ -9,9 +9,9 @@
 
 <p align="center">From planning to understanding, tracking and review.<br>One space that grows with the way you learn.</p>
 
-<p align="center"><a href="#getting-started-mac"><img src="docs/brand/start-en.svg" height="60" alt="Get Iterleaf"></a> <a href="https://t2easure.github.io/Iterleaf/"><img src="docs/brand/demo-en.svg" height="60" alt="Try it online"></a></p>
+<p align="center"><a href="#getting-started-mac"><img src="docs/brand/start-en.svg" height="60" alt="Get Iterleaf"></a> <a href="https://t2easure.github.io/Iterleaf/?lang=en"><img src="docs/brand/demo-en.svg" height="60" alt="Try it online"></a></p>
 
-<p align="center"><a href="https://t2easure.github.io/Iterleaf/"><img src="docs/screenshots/tour-en.gif" width="880" alt="Iterleaf tour: today, exam rail, schedule, subjects, study log, search, ask about a subject"></a></p>
+<p align="center"><a href="https://t2easure.github.io/Iterleaf/?lang=en"><img src="docs/screenshots/tour-en.gif" width="880" alt="Iterleaf tour: today, exam rail, schedule, subjects, study log, search, ask about a subject"></a></p>
 
 <table align="center">
 <tr>
@@ -95,7 +95,7 @@ Actual study time by day and subject, with a calendar. As your log grows, "Estim
 
 ## Getting started (Mac)
 
-> Before installing, you can try the screens and scheduling in the [online demo](https://t2easure.github.io/Iterleaf/). The demo has no AI features (notes, asking, AI plan changes), and what you enter is saved only in that browser.
+> Before installing, you can try the screens and scheduling in the [online demo](https://t2easure.github.io/Iterleaf/?lang=en). The demo has no AI features (notes, asking, AI plan changes), and what you enter is saved only in that browser.
 
 1. Open **Terminal** (search "Terminal" in Spotlight, or Applications › Utilities › Terminal).
 2. Paste this line and press Enter.

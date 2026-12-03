@@ -4,6 +4,12 @@ import { EN } from "./i18n/en";
 export type Lang = "ko" | "en";
 const KEY = "iterleaf-lang";
 
+// 주소에 ?lang=en|ko가 있으면 그 언어로 연다 (README의 체험판 링크)
+try {
+  const q = new URLSearchParams(location.search).get("lang");
+  if (q === "ko" || q === "en") localStorage.setItem("iterleaf-lang", q);
+} catch { /* 서버 렌더링 중 */ }
+
 /** 고른 적이 없으면 null (처음 화면에서 언어를 고르게 한다) */
 export function chosenLang(): Lang | null {
   try { const v = localStorage.getItem(KEY); return v === "ko" || v === "en" ? v : null; } catch { return null; }

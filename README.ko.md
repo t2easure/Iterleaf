@@ -9,9 +9,9 @@
 
 <p align="center">계획부터 이해, 기록, 복습까지.<br>당신의 배움과 함께 성장하는 하나의 공간.</p>
 
-<p align="center"><a href="#시작하기-mac"><img src="docs/brand/start.svg" height="60" alt="Iterleaf 시작하기"></a> <a href="https://t2easure.github.io/Iterleaf/"><img src="docs/brand/demo.svg" height="60" alt="설치 없이 체험하기"></a></p>
+<p align="center"><a href="#시작하기-mac"><img src="docs/brand/start.svg" height="60" alt="Iterleaf 시작하기"></a> <a href="https://t2easure.github.io/Iterleaf/?lang=ko"><img src="docs/brand/demo.svg" height="60" alt="설치 없이 체험하기"></a></p>
 
-<p align="center"><a href="https://t2easure.github.io/Iterleaf/"><img src="docs/screenshots/tour.gif" width="880" alt="Iterleaf 둘러보기: 오늘, 시험 레일, 전체 일정, 과목, 공부 기록, 검색, 과목 질문하기"></a></p>
+<p align="center"><a href="https://t2easure.github.io/Iterleaf/?lang=ko"><img src="docs/screenshots/tour.gif" width="880" alt="Iterleaf 둘러보기: 오늘, 시험 레일, 전체 일정, 과목, 공부 기록, 검색, 과목 질문하기"></a></p>
 
 <table align="center">
 <tr>
@@ -95,7 +95,7 @@ Iterleaf는 이러한 불편함에서 시작되었습니다.
 
 ## 시작하기 (Mac)
 
-> 설치 전에 [체험판](https://t2easure.github.io/Iterleaf/)에서 화면과 일정 기능을 먼저 써 볼 수 있습니다. 체험판은 AI 기능(정리본, 질문하기, AI 계획 조정)이 없고, 입력한 내용은 그 브라우저에만 저장됩니다.
+> 설치 전에 [체험판](https://t2easure.github.io/Iterleaf/?lang=ko)에서 화면과 일정 기능을 먼저 써 볼 수 있습니다. 체험판은 AI 기능(정리본, 질문하기, AI 계획 조정)이 없고, 입력한 내용은 그 브라우저에만 저장됩니다.
 
 1. **터미널**을 엽니다 (Spotlight에서 `터미널` 검색, 또는 응용 프로그램 › 유틸리티 › 터미널).
 2. 아래 한 줄을 복사해 붙여 넣고 Enter를 누릅니다.
