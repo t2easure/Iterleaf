@@ -55,13 +55,17 @@ fi
 export PATH="$RT/node/bin:$PATH"
 
 # 2) 앱 부품과 Codex(ChatGPT 연결 프로그램)
+# 인터넷이 잠깐 끊겨도(ECONNRESET 등) 바로 멈추지 않게: npm 자체 재시도 + 통째로 세 번까지 다시
+NPM_NET="--fetch-retries=5 --fetch-retry-mintimeout=5000 --fetch-retry-maxtimeout=60000"
+retry() { for n in 1 2 3; do "$@" && return 0; [ $n -lt 3 ] && { echo "   인터넷이 잠깐 끊긴 것 같아요. 10초 뒤 다시 시도해요 ($n/3)"; sleep 10; }; done; return 1; }
+NET_HINT="와이파이를 확인하고, 바탕화면의 Iterleaf 아이콘(또는 같은 설치 명령)을 다시 실행해 주세요. 받은 부분은 이어서 받아요."
 if [ ! -d node_modules/next ]; then
   say "2/4 앱 부품을 설치하는 중이에요"
-  npm ci --no-audit --no-fund || fail "앱 부품을 설치하지 못했어요."
+  retry npm ci --no-audit --no-fund $NPM_NET || fail "앱 부품을 설치하지 못했어요. $NET_HINT"
 fi
 if [ ! -x node_modules/.bin/codex ]; then
   say "   ChatGPT 연결 프로그램(Codex)을 설치하는 중이에요"
-  npm i --no-save --no-audit --no-fund @openai/codex || fail "Codex를 설치하지 못했어요."
+  retry npm i --no-save --no-audit --no-fund $NPM_NET @openai/codex || fail "Codex를 설치하지 못했어요. $NET_HINT"
 fi
 # 처음이고 Claude Code가 없으면 ChatGPT(Codex)를 기본으로
 if [ ! -f data/ai.json ] && ! command -v claude >/dev/null; then mkdir -p data && echo '{"provider":"codex"}' > data/ai.json; fi
