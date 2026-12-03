@@ -33,7 +33,7 @@ export function ReplanSheet({ schedule, today, onRule, onClose }: { schedule: Sc
         <label className="block">
           <span className="mb-1 block text-[13px] font-medium text-neutral-600">{t("지시사항")}</span>
           <textarea aria-label={t("다시 짜기 지시사항")} autoFocus disabled={!!since} className={`${ui.input} h-28 resize-none py-2 leading-relaxed`} value={text} onChange={(e) => setText(e.target.value)}
-            placeholder={t("예) RP는 하루 3시간 넘지 않게\n주말에는 딥러닝 몰아서\n데베 Ch18은 시험 3일 전까지 끝내 줘")} />
+            placeholder={t("예) 선대는 하루 3시간 넘지 않게\n주말에는 경제 몰아서\n선대 Ch5는 시험 3일 전까지 끝내 줘")} />
         </label>
         {since > 0 && <div className="animate-rise rounded-2xl bg-accent-soft/60 px-4 py-3"><BrandLoader size={34} label={t("{ai}가 일정을 다시 짜는 중", { ai })} sub={<><Elapsed since={since} /> · {t("보통 1~3분 걸려요")}</>} /></div>}
         {reply && <StateCard compact tone={reply.ok ? "empty" : "error"} title={reply.ok ? t("바꿀 게 없대요") : t("다시 짜지 못했어요")} desc={reply.text} />}

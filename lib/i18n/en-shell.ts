@@ -50,9 +50,9 @@ const en: Record<string, string> = {
   "집중": "Focus",
 
   // ClaudePanel: 계획 조정
-  "RP 치트시트 1시간 했고 절반쯤 끝냈어": "Spent 1h on the RP cheat sheet, about half done",
-  "데베 계획에 Ch14가 없는데 추가해 줘": "Ch14 is missing from the Databases plan, please add it",
-  "토요일에 데시 몰아서 하고 싶어": "I want to do Digital Systems all on Saturday",
+  "선대 Ch5 1시간 했고 절반쯤 끝냈어": "Spent 1h on LinAlg Ch5, about half done",
+  "경제 계획에 시장 실패 연습 문제를 추가해 줘": "Add market failure practice problems to the Econ plan",
+  "토요일에 경제 몰아서 하고 싶어": "I want to do Econ all at once on Saturday",
   "제안을 적용했어요": "Applied the suggestion",
   "보낼 내용을 복사했어요. Claude 채팅에 붙여 넣고, Claude의 답을 아래 칸에 붙여 넣어 주세요.": "Copied the message. Paste it into a Claude chat, then paste Claude's reply below.",
   "계획 조정 대화": "Plan chat",
@@ -280,7 +280,7 @@ const en: Record<string, string> = {
   "일정 다시 짜기": "Rebuild plan",
   "지시사항": "Instructions",
   "다시 짜기 지시사항": "Rebuild instructions",
-  "예) RP는 하루 3시간 넘지 않게\n주말에는 딥러닝 몰아서\n데베 Ch18은 시험 3일 전까지 끝내 줘": "e.g. No more than 3h of RP a day\nDo Deep Learning on weekends\nFinish Databases Ch18 3 days before the exam",
+  "예) 선대는 하루 3시간 넘지 않게\n주말에는 경제 몰아서\n선대 Ch5는 시험 3일 전까지 끝내 줘": "e.g. No more than 3h of LinAlg a day\nDo Econ on weekends\nFinish LinAlg Ch5 3 days before the exam",
   "{ai}가 일정을 다시 짜는 중": "{ai} is rebuilding your plan",
   "보통 1~3분 걸려요": "Usually takes 1–3 min",
   "바꿀 게 없대요": "Nothing to change",
@@ -292,5 +292,6 @@ const en: Record<string, string> = {
   "다 짜면 이 창이 닫히고, 바뀐 일정은 아래 알림의 '되돌리기'로 한 번에 되돌릴 수 있어요. 고정한 일정과 기록은 그대로예요.": "This closes when done. Use 'Undo' in the notice below to revert everything at once. Pinned sessions and logs stay as they are.",
   "추가됨": "Added",
   "삭제됨": "Removed",
+  "알림 지우기": "Clear alerts",
 };
 export default en;

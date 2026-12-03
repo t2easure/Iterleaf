@@ -13,7 +13,7 @@ const en: Record<string, string> = {
   "과목명": "Subject name",
   "예: 데이터베이스": "e.g. Databases",
   "짧은 이름": "Short name",
-  "예: 데베": "e.g. DB",
+  "예: 선대": "e.g. LinAlg",
   "시험일": "Exam date",
   "색상": "Color",
   "예시 과목이에요. '수정'을 눌러 내 과목으로 바꾸거나, 수정 화면에서 지워도 돼요.": "This is an example subject. Tap 'Edit' to make it yours, or delete it from the edit screen.",

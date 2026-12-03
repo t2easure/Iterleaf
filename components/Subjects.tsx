@@ -156,7 +156,7 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
         {editing ? (
           <div className="grid flex-1 grid-cols-2 gap-2 @xl:grid-cols-[1fr_120px_150px_80px]">
             <label className="text-[12px] text-neutral-500">{t("과목명")}<input className={`${ui.input} mt-0.5`} value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} placeholder={t("예: 데이터베이스")} /></label>
-            <label className="text-[12px] text-neutral-500">{t("짧은 이름")}<input className={`${ui.input} mt-0.5`} value={s.shortName} onChange={(e) => setS({ ...s, shortName: e.target.value })} placeholder={t("예: 데베")} /></label>
+            <label className="text-[12px] text-neutral-500">{t("짧은 이름")}<input className={`${ui.input} mt-0.5`} value={s.shortName} onChange={(e) => setS({ ...s, shortName: e.target.value })} placeholder={t("예: 선대")} /></label>
             <label className="text-[12px] text-neutral-500">{t("시험일")}<input type="date" className={`${ui.input} mt-0.5`} value={s.examDate} onChange={(e) => setS({ ...s, examDate: e.target.value })} /></label>
             <label className="text-[12px] text-neutral-500">{t("색상")}<input type="color" className="mt-0.5 h-9 w-full cursor-pointer rounded-lg bg-paper p-1 shadow-soft" value={s.color} onChange={(e) => setS({ ...s, color: e.target.value })} /></label>
           </div>

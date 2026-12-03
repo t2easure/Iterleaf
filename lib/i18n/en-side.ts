@@ -99,5 +99,6 @@ const en: Record<string, string> = {
   "팝업이 막혀 있어요. 이 사이트의 팝업을 허용해 주세요.": "Pop-ups are blocked. Please allow pop-ups for this site.",
   "{name} 한 장 요약": "{name} one-page summary",
   "{name} · 시험 전 한 장 요약": "{name} · One-page exam summary",
+  "{where}에 있는 이 부분을 시험공부하는 사람이 이해하기 쉽게 설명해 줘.": "Explain this part of {where} so it's easy to understand for exam prep.",
 };
 export default en;

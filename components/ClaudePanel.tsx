@@ -13,7 +13,7 @@ import { t } from "@/lib/i18n";
 
 // 이 Mac에서 띄운 앱(localhost)일 때만 로컬 Claude Code를 부를 수 있다. 파일로 연 HTML에서는 복사·붙여넣기로 쓴다.
 const canAskLocal = () => typeof location !== "undefined" && location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname);
-const EXAMPLES = [t("RP 치트시트 1시간 했고 절반쯤 끝냈어"), t("데베 계획에 Ch14가 없는데 추가해 줘"), t("토요일에 데시 몰아서 하고 싶어")];
+const EXAMPLES = [t("선대 Ch5 1시간 했고 절반쯤 끝냈어"), t("경제 계획에 시장 실패 연습 문제를 추가해 줘"), t("토요일에 경제 몰아서 하고 싶어")];
 
 async function copyText(text: string) {
   try {
