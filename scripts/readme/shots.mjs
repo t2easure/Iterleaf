@@ -1,5 +1,5 @@
 // README 캡처(docs/screenshots) 다시 찍기: 가상 예시 데이터로, 저장·AI는 가짜 응답. 화면을 바꾸면 이걸로 다시 찍는다.
-// 쓰는 법: 앱을 PORT=3005로 띄우고  npx -y -p playwright-core node scripts/readme-shots.mjs <출력폴더> light|night
+// 쓰는 법: 앱을 PORT=3005로 띄우고  npx -y -p playwright-core node scripts/readme/shots.mjs <출력폴더> light|night  (첫 화면 이미지는 그 폴더에 hero-frame.html 을 두고 hero.mjs)
 // README 캡처: 가상의 예시 데이터로 (실제 데이터 없음, 저장·AI는 가짜 응답)
 import { chromium } from "playwright-core";
 const U = "http://127.0.0.1:3005/", OUT = process.argv[2], theme = process.argv[3] || "light";
