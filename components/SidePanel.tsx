@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { PdfView } from "./PdfView";
 import { BrandLoader, Skeleton } from "./States";
 import { useAIName } from "@/lib/aiClient";
 import { useStore } from "@/lib/store";
@@ -125,7 +126,8 @@ function askAbout(subjectId: string, passage: string, where: string) {
 function Viewer() {
   const [loaded, setLoaded] = useState<Record<string, boolean>>({}); // 자료별로 다 불러왔는지
   const [sel, setSel] = useState<{ text: string; x: number; y: number } | null>(null); // 정리본에서 드래그한 글
-  const [clipMsg, setClipMsg] = useState("");
+  const [pdfFail, setPdfFail] = useState<Record<string, boolean>>({}); // 앱이 못 그린 PDF는 브라우저 기본 뷰어로
+  const [selPage, setSelPage] = useState<number | undefined>(undefined);
   const aiName = useAIName((s) => s.name);
   const { viewer, frames } = useSide();
   const { materials, subjects } = useStore();
@@ -166,22 +168,8 @@ function Viewer() {
           ))}
         </div>
         {viewer.page && <span key={viewer.page} className="animate-pop shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-[12.5px] font-semibold tabular-nums text-accent-strong">p.{viewer.page}</span>}
-        {pdfOf(m) && (
-          <button className={`${ui.ghost} shrink-0`} title="PDF에서 글을 드래그해 ⌘C로 복사한 뒤 누르세요"
-            onClick={async () => {
-              setClipMsg("");
-              try {
-                const t = (await navigator.clipboard.readText()).trim();
-                if (!t) return setClipMsg("PDF에서 물어볼 글을 드래그하고 ⌘C로 복사한 뒤 눌러 주세요.");
-                askAbout(m.subjectId, t, `'${m.title}'${viewer.page ? ` p.${viewer.page}` : ""}`);
-              } catch { setClipMsg("복사한 글을 읽지 못했어요. 브라우저가 붙여넣기 권한을 물으면 허용해 주세요."); }
-            }}>
-            <Icon name="chat" className="h-4 w-4" />복사한 글 물어보기
-          </button>
-        )}
         <button className={`${ui.ghost} shrink-0`} onClick={() => openMaterial(m, viewer.page, true)} title="새 탭으로 열기"><Icon name="external" className="h-4 w-4" />새 탭</button>
       </div>
-      {clipMsg && <p className="animate-fade mx-1 mb-1.5 rounded-lg bg-accent-soft px-3 py-1.5 text-[12.5px] text-accent-strong">{clipMsg}</p>}
       <div className="flex flex-wrap items-start gap-x-1">
         <MemoBar material={m} page={viewer.page} />
         {pdfOf(m) && <ImageInsert material={m} page={viewer.page} />}
@@ -198,6 +186,15 @@ function Viewer() {
         {Object.values(frames).map((f) => {
           const on = f.material.id === m.id;
           const isPdf = (f.material.mimeType ?? "").includes("pdf") || /\.pdf$/i.test(f.material.fileName ?? "");
+          // PDF는 앱이 직접 그린다 (드래그한 글을 물어볼 수 있게). 못 그리면 브라우저 기본 뷰어로
+          if (isPdf && !pdfFail[f.material.id]) return (
+            <div key={f.material.id} aria-hidden={!on} className={`absolute inset-0 transition-[opacity,transform] duration-[var(--dur-m)] ease-[var(--ease-out)] ${on ? "translate-x-0 opacity-100" : "invisible translate-x-3 opacity-0"}`}>
+              <PdfView url={f.base} page={on ? viewer.page : undefined} title={f.material.title}
+                onLoad={() => setLoaded((x) => ({ ...x, [f.material.id]: true }))}
+                onFail={() => setPdfFail((x) => ({ ...x, [f.material.id]: true }))}
+                onSelect={(v) => { setSel(v && { text: v.text, x: v.x, y: v.y }); setSelPage(v?.page); }} />
+            </div>
+          );
           // 자료를 바꾸면 새 자료가 살짝 옆에서 들어온다
           return <iframe key={f.material.id} src={f.src} title={f.material.title} aria-hidden={!on} tabIndex={on ? 0 : -1} onLoad={() => setLoaded((x) => ({ ...x, [f.material.id]: true }))}
             className={`absolute inset-0 h-full w-full rounded-xl bg-white shadow-soft transition-[opacity,transform] duration-[var(--dur-m)] ease-[var(--ease-out)] ${on ? "translate-x-0 opacity-100" : "invisible translate-x-3 opacity-0"}`}
@@ -225,7 +222,7 @@ function Viewer() {
         {sel && (
           <button className="animate-pop absolute z-20 flex -translate-x-1/2 -translate-y-full items-center gap-1.5 whitespace-nowrap rounded-full bg-neutral-900 px-3 py-1.5 text-[12.5px] font-semibold text-white shadow-pop"
             style={{ left: sel.x, top: sel.y - 8 }} onMouseDown={(e) => e.preventDefault()}
-            onClick={() => { askAbout(m.subjectId, sel.text, `'${m.title}'${viewer.page ? ` p.${viewer.page}` : ""}`); setSel(null); }}>
+            onClick={() => { const pg = selPage ?? viewer.page; askAbout(m.subjectId, sel.text, `'${m.title}'${pg ? ` p.${pg}` : ""}`); setSel(null); window.getSelection()?.removeAllRanges(); }}>
             <Icon name="chat" className="h-3.5 w-3.5" />{aiName}에게 물어보기
           </button>
         )}
