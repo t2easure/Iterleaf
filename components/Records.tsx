@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StateCard } from "./States";
 import { RetroList } from "./Review";
 import { addDays, hoursFor, weekday, type Schedule } from "@/lib/scheduler";
@@ -250,7 +250,16 @@ function MonthHeatmap({ today }: { today: string }) {
 /** 학습 활동: 최근 26주를 한 칸에 하루씩 (GitHub 기여 그래프처럼). 연속 공부 일수도 함께 */
 function ActivityHeatmap({ today }: { today: string }) {
   const { logs, tasks, subjects } = useStore();
-  const WEEKS = 26;
+  // 폭에 맞춰 주 수를 정하고(칸 최소 14px + 간격 3px, 요일 칸 22px, 최대 1년) 칸은 남는 폭까지 늘려 가로를 채운다
+  const box = useRef<HTMLElement>(null);
+  const [WEEKS, setWeeks] = useState(26);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => setWeeks(Math.max(12, Math.min(52, Math.floor((el.clientWidth - 25) / 17))));
+    const ro = new ResizeObserver(fit); ro.observe(el); fit();
+    return () => ro.disconnect();
+  }, []);
   const byDay = new Map<string, number>(), bySub = new Map<string, Map<string, number>>();
   for (const l of logs) {
     byDay.set(l.date, (byDay.get(l.date) ?? 0) + l.hoursSpent);
@@ -272,7 +281,7 @@ function ActivityHeatmap({ today }: { today: string }) {
     return `${fmtMD(d)} · ${h ? fmtH(h) : t("공부 안 함")}${parts.length > 1 ? ` (${parts.join(", ")})` : ""}`;
   };
   return (
-    <section className="reveal">
+    <section ref={box} className="reveal">
       <div className="mb-3 flex flex-wrap items-baseline gap-x-5 gap-y-1">
         <h2 className={ui.h2}>{t("학습 활동")}</h2>
         <span className="text-[13px] text-neutral-500">{t("최근 {n}주", { n: WEEKS })}</span>
@@ -282,10 +291,10 @@ function ActivityHeatmap({ today }: { today: string }) {
           <span>{t("최장")} <b className="tabular-nums text-neutral-900">{t("{n}일", { n: best })}</b></span>
         </span>
       </div>
-      <div className="w-max max-w-full">
-        {/* 줄=요일, 칸=주. 칸 크기는 고정 (넓은 화면에서 지나치게 커지지 않게) */}
-        <div className="max-w-full overflow-x-auto">
-        <div className="grid w-max gap-[3px]" style={{ gridTemplateColumns: `22px repeat(${cols.length}, 14px)` }}>
+      <div>
+        {/* 줄=요일, 칸=주 */}
+        <div>
+        <div className="grid gap-[3px]" style={{ gridTemplateColumns: `22px repeat(${cols.length}, minmax(0, 1fr))` }}>
           <span />
           {cols.map((c, i) => <span key={i} className="overflow-visible whitespace-nowrap text-[11px] leading-4 text-neutral-400" aria-hidden="true">{c[0] && (i === 0 || c[0].slice(5, 7) !== cols[i - 1][0]?.slice(5, 7)) ? (isEn ? monthName(+c[0].slice(0, 4), +c[0].slice(5, 7), "short") : `${+c[0].slice(5, 7)}월`) : ""}</span>)}
           {[0, 1, 2, 3, 4, 5, 6].map((w) => [
@@ -295,7 +304,7 @@ function ActivityHeatmap({ today }: { today: string }) {
               if (!d) return <span key={`${ci}-${w}`} />;
               const h = byDay.get(d) ?? 0, future = d > today;
               return <span key={d} title={future ? undefined : tip(d)} aria-label={future ? undefined : tip(d)} style={{ ["--i" as string]: ci, ...(h && !future ? { background: shade(h) } : {}) }}
-                className={`heat-cell h-[14px] w-[14px] rounded-[4px] ${future ? "opacity-0" : h ? "" : "bg-neutral-200/60"} ${d === today ? "ring-[1.5px] ring-accent ring-offset-1 ring-offset-[var(--color-surface)]" : ""}`} />;
+                className={`heat-cell aspect-square w-full rounded-[4px] ${future ? "opacity-0" : h ? "" : "bg-neutral-200/60"} ${d === today ? "ring-[1.5px] ring-accent ring-offset-1 ring-offset-[var(--color-surface)]" : ""}`} />;
             }),
           ])}
         </div>

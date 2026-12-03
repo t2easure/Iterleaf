@@ -179,10 +179,12 @@ export default function App() {
     <div className={`min-h-dvh transition-[background-color] duration-[1200ms] lg:pl-[228px] ${side.panel ? "lg:pr-[calc(var(--side)+10px)]" : ""}`}
       style={{ ["--side" as string]: side.sideW ? `min(${side.sideW}px, calc(100vw - 608px))` : "min(600px, 42vw)", backgroundColor: mood ? `color-mix(in srgb, ${mood} 9%, var(--color-canvas))` : "var(--color-canvas)" }}>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[228px] flex-col px-3.5 pb-4 pt-6 lg:flex">
-        <p className="mb-6 flex items-center gap-3 px-2 text-[26px] font-bold tracking-[-0.03em]">
-          <Logo className="h-11 w-11 drop-shadow-[0_3px_10px_rgba(91,79,214,.35)]" />
+        {/* 로고를 누르면 오늘 화면으로 (메뉴 바탕이 미끄러지고 화면이 바뀜). 이미 오늘이면 맨 위로 부드럽게 */}
+        <button onClick={() => (tab === "dashboard" ? scrollTo({ top: 0, behavior: "smooth" }) : go("dashboard"))} aria-label={t("오늘 화면으로")}
+          className="group mb-6 flex items-center gap-3 self-start rounded-xl px-2 text-[26px] font-bold tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <Logo className="h-11 w-11 drop-shadow-[0_3px_10px_rgba(91,79,214,.35)] transition-transform duration-300 ease-[var(--ease-out)] group-hover:-rotate-6 group-hover:scale-105 group-active:scale-90" />
           Iterleaf
-        </p>
+        </button>
         <div className="relative">
           {/* 고른 메뉴 바탕: 메뉴 목록 뒤에 따로 두고 미끄러지게 한다 (글씨 위로 겹치거나 비치지 않게). 칸 높이 36px + 간격 2px */}
           {NAV.some((n) => n.key === tab) && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-9 rounded-[10px] bg-paper shadow-soft [view-transition-name:nav-pill]" style={{ transform: `translateY(${NAV.findIndex((n) => n.key === tab) * 38}px)` }} />}

@@ -8,6 +8,7 @@ const en: Record<string, string> = {
   "설정": "Settings",
   "공부 일정 {n}개 변경": "{n} sessions changed",
   "메뉴": "Menu",
+  "오늘 화면으로": "Go to Today",
   "종료": "Over",
   "{ai}로 계획 조정": "Plan with {ai}",
   "{ai}가 답을 쓰는 중": "{ai} is writing a reply",
