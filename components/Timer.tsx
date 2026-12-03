@@ -21,9 +21,12 @@ export function useNow(active: boolean) {
 
 /** 과목에서 지금 공부할 항목: 오늘 배정된 것 → 없으면 아직 안 끝난 첫 항목 */
 export function taskFor(s: Subject, schedule: Schedule) {
-  const { tasks } = useStore.getState();
+  const { tasks, logs } = useStore.getState();
+  // 오늘 이 과목에서 하던 공부가 아직 안 끝났으면 그걸 이어서 잰다 (진도를 안 적었다고 다음 항목으로 넘기지 않는다)
+  const today = schedule.days[0]?.date;
+  const doing = logs.filter((l) => l.date === today).map((l) => tasks.find((t) => t.id === l.taskId)).filter((t) => t?.subjectId === s.id && t.doneFraction < 1).at(-1);
   const slot = schedule.days[0]?.slots.find((x) => x.subjectId === s.id);
-  return slot?.taskId ?? orderedTasks(tasks, s.id).find((t) => t.doneFraction < 1)?.id;
+  return doing?.id ?? slot?.taskId ?? orderedTasks(tasks, s.id).find((t) => t.doneFraction < 1)?.id;
 }
 
 /** 대시보드: 오늘 총 공부 시간과 과목별 ▶ 버튼 */

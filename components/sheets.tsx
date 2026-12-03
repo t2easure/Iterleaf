@@ -24,7 +24,9 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
   // 타이머로 잰 시간은 초 단위 그대로 둔다 (직접 바꿀 때만 입력값 사용)
   // 시간은 고르기 전까지 0 (진행률만 적고 저장해도 재지 않은 시간이 들어가지 않게)
   const [hours, setHours] = useState(initialHours ?? log?.hoursSpent ?? 0);
-  const [custom, setCustom] = useState(!initialHours && log && !HOURS.includes(log.hoursSpent) ? String(log.hoursSpent) : "");
+  // 직접 입력은 분 단위. 타이머로 잰 시간은 여기 미리 넣어 두고 틀렸으면 고친다
+  const startMin = initialHours ? String(Math.round(initialHours * 60)) : log && !HOURS.includes(log.hoursSpent) ? String(Math.round(log.hoursSpent * 60)) : "";
+  const [custom, setCustom] = useState(startMin);
   const [touched, setTouched] = useState(!!log && !initialHours);
   const [progress, setProgress] = useState(Math.round((log && !initialHours ? task.doneFraction : base) * 100));
   const [pages, setPages] = useState(log?.pagesDone != null ? String(log.pagesDone) : "");
@@ -56,10 +58,11 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
     finally { setAsking(false); }
   }
   const [saving, setSaving] = useState(false);
-  const h = custom ? Math.max(0, +custom) : hours;
-  const auto = Math.min(100, Math.round((base + h / Math.max(0.01, task.estHours * factor)) * 100));
+  // 잰 시간을 그대로 두면 초 단위 값을 쓴다
+  const h = custom === startMin && initialHours ? initialHours : custom ? Math.max(0, +custom) / 60 : hours;
   const fromPages = task.amount && pages ? Math.min(100, Math.round((base + +pages / task.amount) * 100)) : null;
-  const value = fromReached ?? fromPages ?? (touched ? progress : auto);
+  // 진행률은 사람이 적은 것만 쓴다 (시간으로 짐작해 진도를 올리지 않는다)
+  const value = fromReached ?? fromPages ?? (touched ? progress : Math.round(base * 100));
   const sub = subjects.find((s) => s.id === task.subjectId);
 
   function save() {
@@ -73,7 +76,7 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
 
   return (
     <Sheet title={initialHours ? t("진행률 확인") : log ? t("기록 고치기") : t("공부 기록하기")} onClose={onDismiss ?? onClose}>
-      {initialHours ? <p className="mb-3 rounded-md bg-accent-soft px-3 py-2 text-sm text-accent-strong">{t("잰 시간 {time}은 이미 기록했어요. 얼마나 진행했는지만 확인해 주세요. 닫아도 시간은 남아요.", { time: fmtClock(initialHours * 3600) })}</p> : null}
+      {initialHours ? <p className="mb-3 rounded-md bg-accent-soft px-3 py-2 text-sm text-accent-strong">{t("잰 시간 {time}을 기록했어요. 타이머를 늦게 껐거나 깜빡했으면 아래 시간을 고치세요. 닫으면 잰 시간 그대로 남아요.", { time: fmtClock(initialHours * 3600) })}</p> : null}
       {choices && onTaskChange ? (
         <div className="mb-5">
           <label className={ui.label} htmlFor="which">{t("어떤 공부를 했나요?")} <span className="font-normal text-neutral-500">({sub?.shortName})</span></label>
@@ -95,12 +98,12 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
             {aiMsg && <span className="ml-1 text-[#b3452f]">{aiMsg}</span>}
           </p>
         </div>
-        {!initialHours && <div>
+        <div>
           <span className={ui.label}>{t("공부한 시간")}</span>
           <HourChips value={custom ? -1 : hours} onChange={(x) => { setHours(hours === x ? 0 : x); setCustom(""); }} options={HOURS} />
           {!h && <p className="mt-1.5 text-[12px] text-neutral-500">{t("시간을 고르지 않으면 진행률만 저장해요.")}</p>}
-          <input className={`${ui.input} mt-2`} inputMode="decimal" placeholder={t("직접 입력 (시간 단위, 예: 2.5)")} aria-label={t("공부한 시간 직접 입력")} value={custom} onChange={(e) => setCustom(e.target.value.replace(/[^\d.]/g, ""))} />
-        </div>}
+          <input className={`${ui.input} mt-2`} inputMode="decimal" placeholder={t("직접 입력 (분, 예: 80)")} aria-label={t("공부한 시간 직접 입력")} value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, ""))} />
+        </div>
         <div>
           <div className="mb-1.5 flex items-baseline justify-between">
             <span className="text-sm font-medium text-neutral-700">{t("진행률")}</span>
@@ -116,7 +119,7 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
           </div>
           <p className="text-[13px] text-neutral-600">
             {t("기록 전 {n}%", { n: Math.round(base * 100) })}
-            {!touched && fromPages == null && h > 0 && t(" · 예상 {a} 중 {b}이라 {c}%로 계산했어요. 다르면 직접 바꿔 주세요.", { a: fmtH(task.estHours), b: fmtH(h), c: auto })}
+            {!touched && fromReached == null && fromPages == null && t(" · 어디까지 했는지 적지 않으면 진행률은 그대로예요.")}
           </p>
         </div>
         {!rng && task.amount ? (

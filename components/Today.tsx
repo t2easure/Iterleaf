@@ -281,7 +281,8 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
           })()}
         </div>
       </div>
-      {recordFor && <RecordSheet task={recordFor} factor={schedule.factors[recordFor.subjectId] ?? 1} today={today} onClose={() => setRecordFor(null)} />}
+      {/* 오늘 이미 잰 기록이 있으면 새로 만들지 않고 그 기록을 고친다 (타이머를 늦게 껐을 때) */}
+      {recordFor && <RecordSheet task={recordFor} log={todayLogs.filter((l) => l.taskId === recordFor.id).at(-1)} factor={schedule.factors[recordFor.subjectId] ?? 1} today={today} onClose={() => setRecordFor(null)} />}
       {pinFor && <PinSheet task={pinFor} date={today} today={today} schedule={schedule} onClose={() => setPinFor(null)} />}
       {other && <TaskPicker title={t("공부 기록하기")} today={today} onPick={(t) => { setOther(false); setRecordFor(t); }} onClose={() => setOther(false)} />}
       {picking && <TodayPicker today={today} schedule={schedule} onClose={() => setPicking(false)} onAddTasks={() => { setPicking(false); go("subjects"); }} />}
