@@ -23,9 +23,12 @@ export type Schedule = {
 export type SavedDays = { days: { date: string; slots: Slot[] }[] };
 export type SavedPlan = SavedDays & { key: string };
 
+/** 배치 규칙 버전: 규칙을 바꾸면 올려서 저장해 둔 일정을 한 번 새로 짜게 한다 (2: 시험 전날은 그 과목만) */
+const RULES = 2;
 /** 일정을 만든 입력의 지문: 같으면 저장해 둔 일정을 그대로 쓴다 */
 export function planKey(i: Omit<ScheduleInput, "baseline" | "locked">) {
   const json = JSON.stringify([
+    RULES,
     i.today,
     i.subjects.map((s) => [s.id, s.examDate]),
     i.tasks.map((t) => [t.id, t.subjectId, t.estHours, t.doneFraction, t.order, t.kind]),
@@ -163,6 +166,7 @@ const W = {
   halfPiece: 2.5, // 30분짜리 조각
   twoSubjectsWeekday: 0.2,
   eveMissing: 6, // 시험 전날에 그 과목이 없으면
+  eveOther: 5, // 시험 전날에 다른 과목을 넣으면 (30분당). 빈 시간보다 훨씬 비싸서, 다른 날에 넣을 자리가 없을 때만 끼운다
   stable: 0.4, // 직전 일정과 달라진 30분당
   reviewNotEve: 0.3, // 복습이 전날이 아니라 이틀 전이면 (30분당)
 };
@@ -191,6 +195,7 @@ function dayCost(P: Problem, i: number) {
   if (P.weekend[i] && subs.size === 1 && P.cap[i] - P.free[i] >= 10) c += W.weekendOneSubject;
   if (!P.weekend[i] && subs.size === 2) c += W.twoSubjectsWeekday;
   for (const s of P.eveOf[i]) if (!subs.has(s)) c += W.eveMissing;
+  if (P.eveOf[i].length) for (let t = 0; t < P.T; t++) if (P.x[i][t] && !P.eveOf[i].includes(P.tSub[t])) c += W.eveOther * P.x[i][t];
   return c;
 }
 function subjCost(P: Problem, s: number) {
