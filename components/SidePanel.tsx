@@ -120,7 +120,8 @@ export function ChatWindow({ defaultSubject }: { defaultSubject?: string | null 
 
 /** 자료에서 고른 글을 그 과목 질문 창으로 보낸다 (창이 열려 있으면 바로 거기서 묻는다) */
 function askAbout(subjectId: string, passage: string, where: string) {
-  const text = `「${passage.trim().slice(0, 1500)}」\n\n${where}에 있는 이 부분을 시험공부하는 사람이 이해하기 쉽게 설명해 줘.`;
+  // 질문 말풍선에 그대로 보이므로 화면 언어로 쓴다
+  const text = `「${passage.trim().slice(0, 1500)}」\n\n${t("{where}에 있는 이 부분을 시험공부하는 사람이 이해하기 쉽게 설명해 줘.", { where })}`;
   useSide.setState({ chatSubject: subjectId, chatOpen: true, pendingAsk: { subjectId, mode: "chat", text } });
 }
 
@@ -193,6 +194,7 @@ function Viewer() {
               <PdfView url={f.base} page={on ? viewer.page : undefined} title={f.material.title}
                 onLoad={() => setLoaded((x) => ({ ...x, [f.material.id]: true }))}
                 onFail={() => setPdfFail((x) => ({ ...x, [f.material.id]: true }))}
+                onPage={(p) => on && useSide.setState({ last: { materialId: f.material.id, page: p, at: new Date().toISOString() } })}
                 onSelect={(v) => { setSel(v && { text: v.text, x: v.x, y: v.y }); setSelPage(v?.page); }} />
             </div>
           );

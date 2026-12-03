@@ -18,6 +18,7 @@ import { AlertBox, AlertChip, useAlerts } from "./Alerts";
 import { readiness } from "@/lib/session";
 import { ExamRail, FlipText, RollText, TripleRing } from "./Design";
 import { useSide } from "@/lib/side";
+import { openMaterial } from "@/lib/files";
 import type { Tab } from "./App";
 import { Welcome } from "./Welcome";
 import { useFlip } from "@/lib/flip";
@@ -116,6 +117,7 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
               </button>
             );
           })()}
+          {!resting && <Continue today={today} rows={rows} />}
         </div>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-5 gap-y-3">
           <div className="whitespace-nowrap text-right">
@@ -364,5 +366,33 @@ function HoursSheet({ today, current, resting, onSave, onRestore, onClose }: {
         <button className={ui.primary} onClick={() => { onSave(Math.min(24, +h || 0), ""); onClose(); }}>{t("저장")}</button>
       </div>
     </Sheet>
+  );
+}
+
+/** 이어서 공부하기: 마지막에 본 자료를 그 쪽에서 다시 열고, 오늘 그 과목 공부가 있으면 타이머도 켠다 */
+function Continue({ today, rows }: { today: string; rows: Row[] }) {
+  const last = useSide((s) => s.last);
+  const { materials, subjects, timer, startTimer } = useStore();
+  const m = last && materials.find((x) => x.id === last.materialId);
+  const s = m && subjects.find((x) => x.id === m.subjectId);
+  if (!last || !m || !s || s.examDate < today) return null;
+  const task = timer ? undefined : rows.find((r) => r.task.subjectId === s.id && r.planned > r.done)?.task;
+  const go = () => {
+    void openMaterial(m, last.page);
+    useSide.setState({ chatSubject: s.id });
+    if (task) startTimer(task.id, s.id, today);
+  };
+  return (
+    <button onClick={go} className="animate-rise group mt-3 flex max-w-full items-center gap-3 rounded-2xl py-2 pl-2 pr-4 text-left transition-[background,box-shadow] hover:shadow-soft"
+      style={{ background: `color-mix(in srgb, ${s.color} 9%, var(--color-paper))` }}>
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-[0_2px_6px_rgba(40,30,10,.15)] transition-transform group-hover:scale-105" style={{ background: s.color }}>
+        <Icon name="book" className="h-4 w-4" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[12px] font-medium" style={{ color: `color-mix(in srgb, ${s.color} 70%, var(--ink))` }}>{t("이어서 공부하기")} · {s.shortName}</span>
+        <span className="block truncate text-[15.5px] font-semibold tracking-[-0.01em]">{m.title}{last.page ? ` · p.${last.page}` : ""}</span>
+      </span>
+      <span className="ml-2 shrink-0 text-[12.5px] text-neutral-500">{task ? t("열고 타이머 켜기") : t("이어서 보기")}</span>
+    </button>
   );
 }

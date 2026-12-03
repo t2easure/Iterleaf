@@ -20,6 +20,8 @@ type Side = {
   chatOpen: boolean;
   chatBox: { x: number; y: number; w: number; h: number } | null; // 질문 창 위치·크기 (null이면 왼쪽 아래)
   viewer: { material: Material; url: string; page?: number } | null;
+  /** 마지막에 본 자료와 쪽 (오늘 화면의 '이어서 공부하기') */
+  last: { materialId: string; page?: number; at: string } | null;
   /** 한 번 연 자료의 PDF 칸: 닫거나 바꿔도 지우지 않아 보던 쪽이 유지된다 (base=blob 주소, src=현재 주소) */
   frames: Record<string, { material: Material; base: string; src: string; used: number }>;
   chatSubject: string | null;
@@ -58,6 +60,7 @@ export const useSide = create<Side>()(
       chatOpen: false,
       chatBox: null,
       viewer: null,
+      last: null,
       frames: {},
       chatSubject: null,
       chats: {},
@@ -87,13 +90,14 @@ export const useSide = create<Side>()(
         const frames = { ...s.frames, [v.material.id]: { material: v.material, base, src, used: Date.now() } };
         const ids = Object.keys(frames).sort((a, b) => frames[b].used - frames[a].used);
         for (const id of ids.slice(6)) { URL.revokeObjectURL(frames[id].base); delete frames[id]; } // 최근 6개만 살려 둔다
-        return { frames, viewer: { material: v.material, url: src, page: v.page }, panel: "viewer" };
+        const page = v.page ?? (s.last?.materialId === v.material.id ? s.last.page : undefined);
+        return { frames, viewer: { material: v.material, url: src, page: v.page }, panel: "viewer", last: { materialId: v.material.id, page, at: new Date().toISOString() } };
       }),
       pickSubject: (chatSubject) => set({ chatSubject }),
       push: (id, m) => set((s) => ({ chats: { ...s.chats, [id]: [...(s.chats[id] ?? []), m] } })),
       clear: (id) => set((s) => ({ chats: { ...s.chats, [id]: [] } })),
     }),
-    { name: "study-planner-chat", partialize: (s) => ({ chats: s.chats, chatSubject: s.chatSubject, chatBox: s.chatBox, sideW: s.sideW, memos: s.memos, wrong: s.wrong, retros: s.retros, daily: s.daily, theme: s.theme, planChat: s.planChat }) },
+    { name: "study-planner-chat", partialize: (s) => ({ last: s.last, chats: s.chats, chatSubject: s.chatSubject, chatBox: s.chatBox, sideW: s.sideW, memos: s.memos, wrong: s.wrong, retros: s.retros, daily: s.daily, theme: s.theme, planChat: s.planChat }) },
   ),
 );
 
