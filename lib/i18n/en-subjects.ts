@@ -189,5 +189,9 @@ const en: Record<string, string> = {
   "링크 (Google Drive, Claude 공유 링크 등)": "Link (Google Drive, Claude share link, etc.)",
   "링크 주소": "Link URL",
   "추가": "Add",
+  "완료 취소": "Mark as not done",
+  "완료로 표시": "Mark as done",
+  "{title} 완료로 표시": "Mark {title} as done",
+  "'{title}'을(를) 지울까요? 공부 기록은 남아요.": "Delete '{title}'? Your study log stays.",
 };
 export default en;

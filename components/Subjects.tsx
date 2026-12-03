@@ -102,6 +102,18 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
   const [pinFor, setPinFor] = useState<Task | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const st = stats(subject, tasks, schedule);
+  const mine = () => useStore.getState().tasks.filter((x) => x.subjectId === subject.id).sort((a, b) => a.order - b.order);
+  // 완료를 풀면 기록에 남은 만큼의 진행률로 돌아간다
+  const toggleDone = (task: Task) => {
+    const logged = Math.min(0.99, useStore.getState().logs.filter((l) => l.taskId === task.id).reduce((a, l) => a + l.fractionDelta, 0));
+    const done = task.doneFraction >= 1 ? Math.max(0, logged) : 1;
+    useStore.getState().commit(done === 1 ? t("{title} 완료", { title: task.title }) : t("{title} 완료 취소", { title: task.title }),
+      { tasks: useStore.getState().tasks.map((x) => (x.id === task.id ? { ...x, doneFraction: done } : x)) });
+  };
+  const removeTask = (task: Task) => {
+    if (!confirm(t("'{title}'을(를) 지울까요? 공부 기록은 남아요.", { title: task.title }))) return;
+    saveSubject(subject, mine().filter((x) => x.id !== task.id), t("{title} 삭제", { title: task.title }));
+  };
   useFlip(listRef, st.list.map((t) => t.id).join()); // 순서 바꾸기·추가·삭제가 미끄러지듯
   const files = materials.filter((m) => m.subjectId === subject.id).length;
   const chats = useSide((x) => x.chats);
@@ -251,7 +263,7 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
       ) : (
         // 표 폭을 기준으로 칸 수를 정한다 (화면 전체 폭이 아니라: 창이 좁거나 옆 패널이 열려도 제목이 눌리지 않게)
         <div className="@container mt-6">
-          <div className="grid grid-cols-[24px_minmax(0,1fr)_76px_92px] @xl:grid-cols-[28px_minmax(0,1fr)_80px_110px_96px_36px] @3xl:grid-cols-[28px_minmax(0,1fr)_80px_90px_90px_150px_110px_36px] items-center gap-x-3 border-b border-neutral-200/70 px-2 pb-2 text-[12px] font-semibold text-neutral-400">
+          <div className="grid grid-cols-[24px_minmax(0,1fr)_76px_92px] @xl:grid-cols-[28px_minmax(0,1fr)_80px_100px_96px_64px] @3xl:grid-cols-[28px_minmax(0,1fr)_80px_90px_90px_120px_100px_64px] items-center gap-x-3 border-b border-neutral-200/70 px-2 pb-2 text-[12px] font-semibold text-neutral-400">
             <span /><span>{t("공부 항목")}</span><span className="hidden @3xl:block">{t("유형")}</span><span className="hidden text-right @3xl:block">{t("예상")}</span><span className="text-right">{t("남은 시간")}</span><span className="hidden @xl:block">{t("진행률")}</span><span>{t("예정")}</span><span className="hidden @xl:block" />
           </div>
           <ul ref={listRef}>
@@ -261,11 +273,14 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
               const doc = task.pages && materials.find((m) => m.id === task.pages!.materialId);
               return (
                 <li key={task.id} data-flip={task.id} className="group border-b border-neutral-200/50 last:border-0">
-                  <div className="grid grid-cols-[24px_minmax(0,1fr)_76px_92px] @xl:grid-cols-[28px_minmax(0,1fr)_80px_110px_96px_36px] @3xl:grid-cols-[28px_minmax(0,1fr)_80px_90px_90px_150px_110px_36px] items-center gap-x-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface">
-                    {/* 전체 항목 완료 여부 (누를 수 없음: 체크만으로 공부 기록이 생기지 않도록) */}
-                    <span title={complete ? t("전체 완료") : task.doneFraction > 0 ? t("진행 중") : t("시작 전")} className="grid place-items-center">
-                      <Ring value={task.doneFraction} size={20} stroke={3} color={subject.color} />
-                    </span>
+                  <div className="grid grid-cols-[24px_minmax(0,1fr)_76px_92px] @xl:grid-cols-[28px_minmax(0,1fr)_80px_100px_96px_64px] @3xl:grid-cols-[28px_minmax(0,1fr)_80px_90px_90px_120px_100px_64px] items-center gap-x-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface">
+                    {/* 누르면 항목 전체 완료 (공부 시간 기록은 만들지 않는다). 완료를 풀면 기록한 만큼의 진행률로 돌아간다 */}
+                    <button onClick={() => toggleDone(task)} aria-pressed={complete} title={complete ? t("완료 취소") : t("완료로 표시")}
+                      aria-label={complete ? t("{title} 완료 취소", { title: task.title }) : t("{title} 완료로 표시", { title: task.title })}
+                      className="grid h-7 w-7 place-items-center rounded-full transition-transform hover:scale-110 active:scale-95">
+                      {complete ? <span className="grid h-5 w-5 place-items-center rounded-full text-white" style={{ background: subject.color }}><Icon name="check" className="h-3 w-3" /></span>
+                        : <Ring value={task.doneFraction} size={20} stroke={3} color={subject.color} />}
+                    </button>
                     <span className="min-w-0">
                       <span className={`block text-[15px] font-semibold leading-snug tracking-[-0.01em] ${complete ? "text-neutral-400 line-through decoration-neutral-300" : ""}`}>{task.title}</span>
                       {doc && <span className="mt-0.5 block truncate text-[12px] text-neutral-500">{doc.title} · p.{task.pages!.start}–{task.pages!.end}</span>}
@@ -282,10 +297,11 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
                         <button className="tabular-nums text-accent hover:underline" onClick={() => setOpen(open === task.id ? null : task.id)} aria-expanded={open === task.id}>{when(task)}</button>
                       ) : <span className={`tabular-nums ${when(task) === "미배정" ? "font-semibold text-[#b3452f]" : when(task) === "완료" || when(task) === "미완료" ? "text-neutral-400" : "text-neutral-600"}`}>{t(when(task))}</span>}
                     </span>
-                    <span className="hidden text-right @xl:block">
+                    <span className="hidden justify-end @xl:flex">
                       {!complete && !over && (
                         <button className={`${ui.icon} opacity-0 group-hover:opacity-100 focus:opacity-100`} onClick={() => setPinFor(task)} aria-label={t("{title} 오늘 공부하기", { title: task.title })} title={t("오늘 공부하기")}><Icon name="pin" className="h-4 w-4" /></button>
                       )}
+                      <button className={`${ui.icon} opacity-0 hover:text-red-600 group-hover:opacity-100 focus:opacity-100`} onClick={() => removeTask(task)} aria-label={t("{title} 삭제", { title: task.title })} title={t("삭제")}><Icon name="trash" className="h-4 w-4" /></button>
                     </span>
                   </div>
                   {open === task.id && (

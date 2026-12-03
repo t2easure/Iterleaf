@@ -40,7 +40,7 @@ type Store = Data & {
   undo: () => void;
   upsertSubject: (s: Subject) => void;
   removeSubject: (id: string) => void;
-  saveSubject: (s: Subject, tasks: Task[]) => void;
+  saveSubject: (s: Subject, tasks: Task[], label?: string) => void;
   addLog: (l: ProgressLog, label?: string) => void;
   updateLog: (id: string, patch: Pick<ProgressLog, "hoursSpent" | "fractionDelta" | "pagesDone" | "pageReached">) => void;
   removeLog: (id: string) => void;
@@ -169,11 +169,11 @@ export const useStore = create<Store>()(
         });
       },
       /** 과목 편집 저장: 과목 정보와 그 과목의 공부 항목 목록을 한 번에 바꾼다 */
-      saveSubject: (raw, tasks) => {
+      saveSubject: (raw, tasks, label = tr("과목을 저장했어요")) => {
         const { sample: _s, ...s } = raw; // 예시 과목도 고쳐 저장하면 내 과목이 된다
         const keep = new Set(tasks.map((t) => t.id));
         const removed = new Set(get().tasks.filter((t) => t.subjectId === s.id && !keep.has(t.id)).map((t) => t.id));
-        get().commit(tr("과목을 저장했어요"), {
+        get().commit(label, {
           subjects: upsert(get().subjects, s),
           tasks: [...get().tasks.filter((t) => t.subjectId !== s.id), ...tasks.map((t, i) => ({ ...t, order: i }))],
           logs: annotate(get().logs, get().tasks, removed, s.shortName),
