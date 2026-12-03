@@ -1,12 +1,52 @@
-<p align="center"><img src="docs/iterleaf.svg" width="96" alt="Iterleaf"></p>
+<p align="center"><img src="docs/iterleaf.svg" width="104" alt="Iterleaf"></p>
 <h1 align="center">Iterleaf</h1>
-<p align="center"><b>Learn. Reflect. Evolve.</b><br>공부할수록 나에게 맞춰지는 학습 공간</p>
+<p align="center"><b>Learn. Reflect. Evolve.</b></p>
 
-<p align="center"><img src="docs/screenshots/today-light.jpg" width="880" alt="오늘 화면"></p>
+<br>
 
-시험 날짜와 공부할 단원을 넣으면, 시험 전날까지 매일 할 공부를 자동으로 짜 주는 Mac용 공부 앱입니다. 공부한 만큼 기록하면 남은 공부를 내 실제 속도에 맞춰 다시 배치합니다.
+<h2 align="center">모든 배움에는<br>저마다의 속도가 있습니다.</h2>
 
-강의자료 PDF와 녹음 전사본을 넣으면 AI가 시험 대비 정리본과 공부 항목을 만들어 줍니다. AI는 **내 ChatGPT 플랜이나 Claude 플랜**으로 돌아가고, 유료 API 키는 쓰지 않습니다.
+<p align="center">계획부터 이해, 기록, 복습까지.<br>당신의 배움과 함께 성장하는 하나의 공간.</p>
+
+<p align="center"><a href="#시작하기-mac"><img src="docs/brand/start.svg" height="60" alt="Iterleaf 시작하기"></a></p>
+
+<br>
+
+<p align="center"><img src="docs/screenshots/today-light.jpg" width="880" alt="Iterleaf 오늘 화면"></p>
+
+<table align="center">
+<tr>
+<td align="center" width="260"><img src="docs/brand/plan.svg" width="34" alt=""><br><b>Plan</b><br><sub>나에게 맞는 계획</sub></td>
+<td align="center" width="260"><img src="docs/brand/reflect.svg" width="34" alt=""><br><b>Reflect</b><br><sub>이해하는 공부</sub></td>
+<td align="center" width="260"><img src="docs/brand/evolve.svg" width="34" alt=""><br><b>Evolve</b><br><sub>함께 성장하는 학습</sub></td>
+</tr>
+</table>
+
+<br>
+
+어떤 날은 계획보다 멀리 나아가고, 어떤 날은 한 페이지를 이해하는 데 오랜 시간이 걸립니다.
+
+그것은 실패한 계획이 아니라, 당신이 배우고 있다는 증거입니다.
+
+Iterleaf는 당신의 학습을 기록하고, 이해하고, 그에 맞춰 변화합니다. 계획부터 자료, 필기, 질문, 복습까지. 흩어져 있던 배움의 모든 순간을 하나의 공간으로 연결합니다.
+
+**당신이 계획에 맞추는 것이 아니라, 계획이 당신에게 맞춰지도록.**
+
+## Why Iterleaf?
+
+### 왜 공부를 하기 위해 이렇게 많은 도구가 필요할까요?
+
+일정은 캘린더에, 강의자료는 폴더에, 필기는 노트 앱에, 모르는 개념은 AI 채팅에.
+
+공부는 하나의 과정인데, 우리가 사용하는 도구들은 서로 단절되어 있습니다. 오늘 무엇을 배웠는지, 무엇을 이해하지 못했는지, 내일 무엇을 공부해야 하는지는 결국 스스로 정리해야 합니다.
+
+Iterleaf는 이러한 불편함에서 시작되었습니다.
+
+계획과 실행, 이해와 복습이 서로 연결되고, 오늘의 배움이 내일의 계획을 만들어 가는 하나의 학습 공간.
+
+**또 하나의 공부 도구가 아닌, 공부하는 방식 자체를 바꾸고 싶었습니다.**
+
+<br>
 
 ## 둘러보기
 
