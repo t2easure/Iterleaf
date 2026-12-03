@@ -72,7 +72,7 @@ Tasks are placed within your daily available hours, earliest exam first, so each
 - **Calendar, list and timeline** views with a subject filter; the screen turns dark at night.
 - **Click a day** to change its hours, or pin, move and add tasks.
 - **Drag to move:** drag a block on the calendar to another day. A planned block is pinned there (drop it on a past day to log it as done that day); a block you already studied has its log date changed.
-- **Rebuild plan:** write instructions like "Econ on the weekend" and the AI rebuilds the plan. Afterwards it shows the old and new schedule side by side for each day (removed in red, added in green), and you can undo it in one step.
+- **Rebuild plan:** write instructions like "Econ on the weekend" and the AI writes the day-by-day plan itself, which the app uses as is. Afterwards it shows the old and new schedule side by side for each day (removed in red, added in green), and you can undo it in one step.
 - **View changes:** when checking off or logging changes the schedule, "View changes" in the notice opens the same side-by-side view.
 - **What if:** take today off, change weekday/weekend hours, or assume you study slower than estimated, and see right away whether you'd still finish before your exams. Apply the hours if you like the result.
 

@@ -304,6 +304,31 @@ export function applySubjectChanges(subjects: Subject[], changes: Change[]) {
   return out;
 }
 
+/** 다시 짜기 답의 날짜별 일정(plan)을 읽는다. 없는 항목·지난 날짜·잘못된 시간은 버리고, 같은 날 같은 항목은 합친다 */
+export function parsePlan(text: string, tasks: Task[], today: string) {
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if (a < 0 || b < a) return null;
+  let raw: unknown;
+  try { raw = JSON.parse(text.slice(a, b + 1)); } catch { return null; }
+  const plan = (raw as { plan?: unknown })?.plan;
+  if (!Array.isArray(plan)) return null;
+  const sub = new Map(tasks.map((t) => [t.id, t.subjectId]));
+  const days = new Map<string, Map<string, number>>();
+  for (const d of plan) {
+    if (!d || typeof d.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || d.date < today || !Array.isArray(d.slots)) continue;
+    if (!days.has(d.date)) days.set(d.date, new Map()); // 비워 둔 날도 AI가 정한 날이다 (쉬는 날)
+    for (const x of d.slots) {
+      const h = Math.round(Number(x?.hours) * 2) / 2;
+      if (!sub.has(x?.taskId) || !(h > 0) || h > 24) continue;
+      const m = days.get(d.date) ?? new Map<string, number>();
+      m.set(x.taskId, (m.get(x.taskId) ?? 0) + h);
+      days.set(d.date, m);
+    }
+  }
+  if (![...days.values()].some((m) => m.size)) return null;
+  return [...days].sort(([x], [y]) => x.localeCompare(y)).map(([date, m]) => ({ date, slots: [...m].map(([taskId, hours]) => ({ taskId, subjectId: sub.get(taskId)!, hours })) }));
+}
+
 /** 날짜 지정(pin)·공부 가능 시간(hours) 변경을 고정 목록과 공부 가능 시간에 반영한다 (지운 항목의 고정은 뺀다) */
 export function applyPlanChanges(pins: Pin[], availability: Availability, tasks: Task[], changes: Change[], logs: ProgressLog[] = []) {
   let nextPins = pins.filter((p) => tasks.some((t) => t.id === p.taskId));

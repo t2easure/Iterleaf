@@ -20,8 +20,9 @@ export type Schedule = {
   factors: Record<string, number>;
   remaining: Record<string, number>; // 공부 항목별 남은 예상 시간(속도 보정 포함)
 };
-export type SavedDays = { days: { date: string; slots: Slot[] }[] };
-export type SavedPlan = SavedDays & { key: string };
+export type SavedDays = { days: { date: string; slots: Slot[] }[]; ai?: boolean };
+/** ai: AI가 지시대로 짠 일정 (나중에 다시 계산해도 이 배치를 강하게 유지한다), at: 짠 시각 (같은 입력이어도 새 일정으로 바꾸게) */
+export type SavedPlan = SavedDays & { key: string; ai?: boolean; at?: number };
 
 /** 배치 규칙 버전: 규칙을 바꾸면 올려서 저장해 둔 일정을 한 번 새로 짜게 한다 (2: 시험 전날은 그 과목만) */
 const RULES = 2;
@@ -126,6 +127,7 @@ type Problem = {
   x: number[][]; // [day][task]
   pin: number[][];
   base?: number[][]; // 직전 일정 [day][task]
+  baseAI?: boolean;
 };
 
 const subjectsOn = (P: Problem, i: number) => {
@@ -168,6 +170,7 @@ const W = {
   eveMissing: 6, // 시험 전날에 그 과목이 없으면
   eveOther: 5, // 시험 전날에 다른 과목을 넣으면 (30분당). 빈 시간보다 훨씬 비싸서, 다른 날에 넣을 자리가 없을 때만 끼운다
   stable: 0.4, // 직전 일정과 달라진 30분당
+  stableAI: 4, // 직전 일정이 AI가 지시대로 짠 것이면 (규칙 벌점보다 커서 웬만하면 그대로 둔다)
   reviewNotEve: 0.3, // 복습이 전날이 아니라 이틀 전이면 (30분당)
 };
 
@@ -186,7 +189,7 @@ function taskCost(P: Problem, t: number) {
     if (u === 1) c += W.halfPiece;
   }
   if (pieces > 1) c += W.piece * (pieces - 1);
-  if (P.base) for (let i = 0; i < P.N; i++) c += W.stable * Math.abs(P.x[i][t] - P.base[i][t]);
+  if (P.base) for (let i = 0; i < P.N; i++) c += (P.baseAI ? W.stableAI : W.stable) * Math.abs(P.x[i][t] - P.base[i][t]);
   return c;
 }
 function dayCost(P: Problem, i: number) {
@@ -357,6 +360,7 @@ export function buildSchedule(input: ScheduleInput): Schedule {
     need: flat.map((t) => units(remaining[t.id])),
     x: dates.map(() => flat.map(() => 0)),
     pin: dates.map(() => flat.map(() => 0)),
+    baseAI: !!input.baseline?.ai,
     base: input.baseline && dates.map((d) => {
       const day = input.baseline!.days.find((x) => x.date === d);
       return flat.map((t) => units(day?.slots.find((x) => x.taskId === t.id)?.hours ?? 0));
@@ -395,6 +399,11 @@ export function buildSchedule(input: ScheduleInput): Schedule {
         put(P, i, t, u);
         if (!orderOk(P, P.tSub[t])) { P.x[i][t] -= u; P.free[i] += u; P.need[t] += u; }
       }
+
+  // AI가 지시대로 짠 날에는 남은 공부를 끼워 넣지 않는다 (예: "토요일은 경제만"). 자리가 없으면 부족 경고로 알린다
+  const aiDays = strategy === "baseline" && P.baseAI && input.locked && input.baseline ? dates.map((d) => input.baseline!.days.some((x) => x.date === d)) : [];
+  const held = aiDays.map((on, i) => (on ? P.free[i] : 0));
+  aiDays.forEach((on, i) => { if (on) P.free[i] = 0; });
 
   // 2) 복습은 시험 전날 → 이틀 전에 먼저 확보 (뒤 항목부터 거꾸로)
   if (strategy !== "plain") for (let s = 0; s < subs.length; s++) {
@@ -451,6 +460,8 @@ export function buildSchedule(input: ScheduleInput): Schedule {
       if (!orderOk(P, s)) { P.x[i][t] -= u; P.free[i] += u; P.need[t] += u; }
     }
   }
+
+  held.forEach((h, i) => { if (aiDays[i]) P.free[i] += h; });
 
   // 4) 날짜 간 이동·교환으로 다듬기 (저장된 일정을 그대로 쓸 때는 건너뛴다)
   if (!(input.locked && strategy === "baseline")) improve(P);

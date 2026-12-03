@@ -92,10 +92,11 @@ export default function App() {
     () => buildSchedule({ subjects, tasks, availability, logs, pins, today, extraReview: extra, baseline: savedPlan, locked: savedPlan?.key === key }),
     // savedPlan은 결과를 저장할 때도 바뀌므로, 지문(key)이나 '처음부터 다시 짜기'로 비워졌을 때만 다시 계산한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key, !savedPlan],
+    [key, !savedPlan, savedPlan?.at],
   );
   useEffect(() => {
-    const next = toSaved(schedule, key);
+    // AI가 짠 일정 표시(ai·at)는 다시 저장해도 이어 간다
+    const next = { ...toSaved(schedule, key), ...(savedPlan?.ai && { ai: true, at: savedPlan.at }) };
     if (savedPlan?.key !== key || JSON.stringify(savedPlan.days) !== JSON.stringify(next.days)) savePlan(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [schedule]);

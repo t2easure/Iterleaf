@@ -45,7 +45,7 @@ export function ReplanSheet({ schedule, today, onRule, onClose }: { schedule: Sc
             </button>
           )}
         </div>
-        <p className="text-[12px] text-neutral-500">{t("다 짜면 이 창이 닫히고, 바뀐 일정은 아래 알림의 '되돌리기'로 한 번에 되돌릴 수 있어요. 고정한 일정과 기록은 그대로예요.")}</p>
+        <p className="text-[12px] text-neutral-500">{t("AI가 날짜별 일정을 직접 짜고, 앱은 그대로 써요. 다 짜면 바뀐 일정을 나란히 보여 주고, '되돌리기'로 한 번에 되돌릴 수 있어요. 공부 기록은 그대로예요.")}</p>
       </div>
     </Sheet>
   );

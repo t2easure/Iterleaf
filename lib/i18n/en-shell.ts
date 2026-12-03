@@ -279,7 +279,7 @@ const en: Record<string, string> = {
   "규칙대로만 다시 계산": "Recalculate by rules only",
   "다시 짜는 중…": "Rebuilding…",
   "{ai}에게 다시 짜기 맡기기": "Rebuild with {ai}",
-  "다 짜면 이 창이 닫히고, 바뀐 일정은 아래 알림의 '되돌리기'로 한 번에 되돌릴 수 있어요. 고정한 일정과 기록은 그대로예요.": "This closes when done. Use 'Undo' in the notice below to revert everything at once. Pinned sessions and logs stay as they are.",
+  "AI가 날짜별 일정을 직접 짜고, 앱은 그대로 써요. 다 짜면 바뀐 일정을 나란히 보여 주고, '되돌리기'로 한 번에 되돌릴 수 있어요. 공부 기록은 그대로예요.": "The AI writes the day-by-day plan itself and the app uses it as is. When done, the old and new plans are shown side by side, and 'Undo' reverts everything at once. Your study log stays.",
   "추가됨": "Added",
   "삭제됨": "Removed",
   "알림 지우기": "Clear alerts",

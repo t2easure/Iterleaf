@@ -39,12 +39,13 @@ ${JSON.stringify({ changes: [
   { op: "exam", subjectId: "la", date: day(7), reason: L("시험이 이틀 밀림", "Exam moved two days later") },
 ] })}
 \`\`\``;
-// 다시 짜기 답: 주말에 경제를 몰고, 선대 기출을 앞당긴다
-const replanReply = () => `\`\`\`json
-${JSON.stringify({ changes: [
-  { op: "pin", taskId: "ec-1", date: day(2), hours: 3, reason: L("주말에 경제 몰아서", "Econ on the weekend") },
-  { op: "pin", taskId: "la-3", date: day(1), hours: 3, reason: L("선대 기출 앞당김", "LinAlg past exams earlier") },
-] })}
+// 다시 짜기 답: AI가 날짜별 일정을 직접 짠다 (내일 선대 기출, 주말엔 경제만)
+const replanReply = () => `${L("내일은 선대 기출만, 토요일은 경제만 하도록 짰어요.", "Tomorrow is LinAlg past exams only, and Saturday is Econ only.")}
+\`\`\`json
+${JSON.stringify({ plan: [
+  { date: day(1), slots: [{ taskId: "la-3", hours: 3 }] },
+  { date: day(2), slots: [{ taskId: "ec-1", hours: 3 }, { taskId: "ec-2", hours: 3 }] },
+], changes: [] })}
 \`\`\``;
 
 async function record(name, fn) {

@@ -171,3 +171,33 @@ describe("계획 조정에서 앱 설정 바꾸기", () => {
     expect(changeRisk(changes[5], tasks, [], [], "2026-12-03")).toContain("사라져요");
   });
 });
+
+describe("다시 짜기: AI가 날짜별 일정을 직접 짠다", () => {
+  it("plan을 읽어 그대로 쓰고(잘못된 항목은 버림), 나중에 기록이 생겨도 그 배치를 유지한다", async () => {
+    const { parsePlan } = await import("./llm");
+    const { buildSchedule } = await import("./scheduler");
+    const today = "2026-12-02";
+    const db = seedTasks.filter((t) => t.subjectId === "db").sort((a, b) => a.order - b.order);
+    // 지시: 데베 첫 두 항목을 오늘 다, 셋째는 12/5에
+    const text = `오늘 데베를 몰았어요.\n\`\`\`json\n${JSON.stringify({ plan: [
+      { date: today, slots: [{ taskId: db[0].id, hours: db[0].estHours }, { taskId: db[1].id, hours: db[1].estHours }, { taskId: "nope", hours: 1 }] },
+      { date: "2026-12-05", slots: [{ taskId: db[2].id, hours: db[2].estHours }] },
+      { date: "2026-11-01", slots: [{ taskId: db[3].id, hours: 1 }] },
+    ], changes: [] })}\n\`\`\``;
+    const plan = parsePlan(text, seedTasks, today)!;
+    expect(plan.map((d) => d.date)).toEqual([today, "2026-12-05"]);
+    expect(plan[0].slots).toHaveLength(2);
+    // 실제처럼: 기본 시간은 그대로, AI가 정한 날만 그 일정만큼 늘린다 (replanAI가 하는 일)
+    const availability = { weekday: 3.5, weekend: 8, overrides: { [today]: { hours: Math.max(3.5, db[0].estHours + db[1].estHours), note: "" } } };
+    const input = { subjects: seedSubjects, tasks: seedTasks, availability, logs: [], pins: [], today };
+    const s = buildSchedule({ ...input, baseline: { days: plan, ai: true }, locked: true });
+    const on = (s2: typeof s, date: string, id: string) => s2.days.find((d) => d.date === date)?.slots.find((x) => x.taskId === id)?.hours ?? 0;
+    expect(on(s, today, db[0].id)).toBe(db[0].estHours * (1 - db[0].doneFraction));
+    expect(on(s, "2026-12-05", db[2].id)).toBeGreaterThan(0);
+    // 다른 과목 기록이 생겨 다시 계산해도(잠금 풀림) AI 배치는 그대로
+    const logs = [{ id: "l", date: today, taskId: seedTasks.find((t) => t.subjectId !== "db")!.id, hoursSpent: 0.5, fractionDelta: 0.05 }];
+    const s2 = buildSchedule({ ...input, logs, baseline: { days: s.days.map((d) => ({ date: d.date, slots: d.slots })), ai: true } });
+    expect(on(s2, today, db[0].id)).toBe(on(s, today, db[0].id));
+    expect(on(s2, "2026-12-05", db[2].id)).toBe(on(s, "2026-12-05", db[2].id));
+  });
+});
