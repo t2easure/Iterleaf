@@ -1,6 +1,7 @@
 <p align="center"><img src="docs/iterleaf.svg" width="104" alt="Iterleaf"></p>
 <h1 align="center">Iterleaf</h1>
 <p align="center"><b>Learn. Reflect. Evolve.</b></p>
+<p align="center"><b>한국어</b> · <a href="README.en.md">English</a></p>
 
 <br>
 
@@ -10,7 +11,7 @@
 
 <p align="center"><a href="#시작하기-mac"><img src="docs/brand/start.svg" height="60" alt="Iterleaf 시작하기"></a> <a href="https://t2easure.github.io/Iterleaf/"><img src="docs/brand/demo.svg" height="60" alt="설치 없이 체험하기"></a></p>
 
-<p align="center"><a href="https://t2easure.github.io/Iterleaf/"><img src="docs/screenshots/tour.gif" width="880" alt="Iterleaf 둘러보기: 오늘, 시험 레일, 전체 일정, 과목, 공부 기록, 검색"></a></p>
+<p align="center"><a href="https://t2easure.github.io/Iterleaf/"><img src="docs/screenshots/tour.gif" width="880" alt="Iterleaf 둘러보기: 오늘, 시험 레일, 전체 일정, 과목, 공부 기록, 검색, 과목 질문하기"></a></p>
 
 <table align="center">
 <tr>
@@ -73,7 +74,7 @@ Iterleaf는 이러한 불편함에서 시작되었습니다.
 - 캡처한 문제 사진을 붙여넣기(⌘V)하거나 끌어다 놓고 물어볼 수 있습니다.
 - 범위를 골라 **퀴즈**(5·10문제)와 **모의고사**(10~20문제)를 풀고, 버튼 한 번으로 자주 틀린 개념을 모은 **약점 노트**, 시험 직전에 볼 **한 장 요약**을 만듭니다. 틀린 문제는 다음 퀴즈에 다시 나옵니다.
 - 과목마다 대화가 따로 남고, 지금 보고 있는 자료를 기준으로 답합니다.
-- 자료(정리본)에서 글을 드래그하면 **"AI에게 물어보기"** 버튼이 떠서, 누르면 그 부분을 바로 질문합니다. PDF는 글을 복사(⌘C)한 뒤 "복사한 글 물어보기"를 누르면 됩니다.
+- 자료(정리본)에서 글을 드래그하면 **"AI에게 물어보기"** 버튼이 떠서, 누르면 그 부분을 바로 질문합니다. PDF에서도 똑같이 드래그해서 물어볼 수 있습니다.
 
 <p align="center"><img src="docs/screenshots/chat-light.jpg" width="880" alt="과목 질문하기"></p>
 
@@ -105,7 +106,7 @@ Iterleaf는 이러한 불편함에서 시작되었습니다.
 
    - 홈 폴더의 `Iterleaf`에 앱을 받고, 필요한 프로그램(Node.js, ChatGPT 연결용 Codex)을 그 폴더 안에만 설치합니다. 처음에는 5~10분 걸립니다.
    - 끝나면 브라우저에 앱이 열리고, **바탕화면에 Iterleaf 앱 아이콘**이 생깁니다. 다음부터는 이 아이콘을 더블클릭하면 몇 초 만에 켜집니다.
-   - 새 버전이 나오면 같은 한 줄을 다시 실행하면 됩니다. 내 공부 기록과 정리본은 그대로 남습니다.
+   - 새 버전은 자동으로 반영됩니다. 내 공부 기록과 정리본은 그대로 남습니다.
 3. 브라우저에 앱이 열리면 첫 화면의 안내대로 합니다.
 
    <img src="docs/screenshots/welcome-light.jpg" width="720" alt="첫 화면 안내">
@@ -130,7 +131,7 @@ Iterleaf는 이러한 불편함에서 시작되었습니다.
 - **Claude 플랜:** Anthropic의 공식 프로그램 Claude Code로 돌아갑니다. Claude 플랜 사용량에서 차감됩니다.
 - 어느 쪽이든 왼쪽 아래에 5시간·이번 주 사용량이 표시됩니다.
 - 자료로 시간 계산, 정리본 만들기는 창을 닫아도 계속되고 왼쪽 바에 진행 상황이 보입니다.
-- 정리본 하나에 보통 5~30분 걸립니다. 만드는 동안 왼쪽 바에 진행 상황이 보이고, 창을 닫아도 계속 만들어집니다.
+- 정리본 하나에 보통 5~30분 걸립니다.
 
 ## 내 데이터는 어디에 있나요
 

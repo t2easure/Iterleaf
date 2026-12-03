@@ -19,3 +19,6 @@ export function seed() {
   localStorage.setItem("study-planner-brief-seen", day(0));
   const c = JSON.parse(localStorage.getItem("study-planner-chat")); c.state.daily = { date: day(0), reviews: 2, quiz: 3 }; localStorage.setItem("study-planner-chat", JSON.stringify(c));
 }
+
+// 과목 질문하기(⌘J) 가짜 답 (자료 근거 표시 예)
+export const chatAnswer = "**고윳값(eigenvalue)**은 행렬 A를 곱해도 방향이 바뀌지 않는 벡터 v에 대해 Av = λv를 만족하는 λ예요.\n\n- 구하는 법: **det(A − λI) = 0** (특성방정식)을 풀어요 (선대 Ch5 강의자료 p.4)\n- 대각화: 서로 다른 고윳값이 n개면 A = PDP⁻¹로 쓸 수 있어요 (선대 Ch5 강의자료 p.11)\n\n| 구분 | 고윳값 | 고유벡터 |\n|---|---|---|\n| 뜻 | 늘어나는 배수 λ | 방향이 그대로인 v |\n| 구하는 식 | det(A − λI) = 0 | (A − λI)v = 0 |\n\n시험에는 2×2 행렬로 직접 구하는 문제가 자주 나와요.";

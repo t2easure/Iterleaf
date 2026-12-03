@@ -2,7 +2,7 @@
 // 쓰는 법: 앱을 PORT=3005로 띄우고  npx -y -p playwright-core node scripts/readme/shots.mjs <출력폴더> light|night  (맨 위 움직이는 미리보기는 tour.mjs)
 // README 캡처: 가상의 예시 데이터로 (실제 데이터 없음, 저장·AI는 가짜 응답)
 import { chromium } from "playwright-core";
-import { seed } from "./seed.mjs";
+import { seed, chatAnswer } from "./seed.mjs";
 const U = "http://127.0.0.1:3005/", OUT = process.argv[2], theme = process.argv[3] || "light";
 const r = []; const check = (n, ok, x = "") => r.push(`${ok ? "✓" : "✗"} ${n}${x ? " — " + x : ""}`);
 const b = await chromium.launch({ channel: "chrome", headless: true });
@@ -18,7 +18,7 @@ await p.route("**/api/ai", (rt) => {
   return rt.fulfill({ json: ai });
 });
 const ago = (s) => new Date(Date.now() - s * 1000).toISOString();
-await p.route("**/api/chat", async (rt) => { await new Promise((r) => setTimeout(r, 600)); rt.fulfill({ json: { files: 2, text: "**고윳값(eigenvalue)**은 행렬 A를 곱해도 방향이 바뀌지 않는 벡터 v에 대해 Av = λv를 만족하는 λ예요.\n\n- 구하는 법: **det(A − λI) = 0** (특성방정식)을 풀어요 (선대 Ch5 강의자료 p.4)\n- 대각화: 서로 다른 고윳값이 n개면 A = PDP⁻¹로 쓸 수 있어요 (선대 Ch5 강의자료 p.11)\n\n| 구분 | 고윳값 | 고유벡터 |\n|---|---|---|\n| 뜻 | 늘어나는 배수 λ | 방향이 그대로인 v |\n| 구하는 식 | det(A − λI) = 0 | (A − λI)v = 0 |\n\n시험에는 2×2 행렬로 직접 구하는 문제가 자주 나와요." } }); });
+await p.route("**/api/chat", async (rt) => { await new Promise((r) => setTimeout(r, 600)); rt.fulfill({ json: { files: 2, text: chatAnswer } }); });
 await p.route("**/api/notes**", (rt) => rt.fulfill({ json: { jobs: [
   { id: "n1", subjectId: "la", shortName: "선대", title: "선형대수 중간 정리본", createdAt: ago(380), status: "running", sources: ["ch4.pdf", "ch5.pdf", "전사본-11-26 수업.txt"], progress: { bytes: 54 * 1024, at: ago(3) } }] } }));
 
