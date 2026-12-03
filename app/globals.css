@@ -309,10 +309,6 @@ input[type="range"] {
 .heat-cell:hover { transform: scale(1.18); }
 @media (prefers-reduced-motion: no-preference) { .heat-cell { animation: fade-up var(--dur-s) var(--ease-out) both; animation-delay: calc(var(--i) * 12ms); } }
 
-/* ⌘K 검색 창: 배경은 흐려지며 나타나고, 창은 살짝 커지며 떠오른다 */
-.palette-backdrop { animation: fade-up var(--dur-s) var(--ease-out) both; }
-.palette-panel { animation: palette-in var(--dur-m) var(--ease-out) both; transform-origin: 50% 0; }
-@keyframes palette-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
 
 /* Iterleaf 로딩: 오른쪽 책장이 가운데를 축으로 넘어간다 */
 .brand-loader { perspective: 120px; }

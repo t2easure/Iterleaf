@@ -37,7 +37,6 @@ type Side = {
   planOpen: boolean;
   planUnread: boolean; // 창을 닫은 사이에 답이 왔는지
   focus: boolean;
-  palette: boolean;
   openNotes: string | null; // 왼쪽 바에서 누른 정리본: 그 과목의 정리본 만들기 패널을 연다
   openEst: string | null; // 왼쪽 바에서 누른 시간 계산: 그 과목의 시간 계산 창을 연다
   /** 다른 화면에서 질문 창에 맡기는 요청 (예: 기록 뒤 미니 퀴즈) */
@@ -74,7 +73,6 @@ export const useSide = create<Side>()(
       planOpen: false,
       planUnread: false,
       focus: false,
-      palette: false,
       openNotes: null,
       openEst: null,
       pendingAsk: null,
