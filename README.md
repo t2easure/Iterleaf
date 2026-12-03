@@ -49,8 +49,6 @@ A single study space where planning and doing, understanding and review are conn
 
 ## Tour
 
-> Everything Iterleaf can **do** (design aside), screen by screen. All animations are recorded with fictional sample data.
-
 ### Today
 - **Continue studying:** reopens the material you were reading at the page you left off, and starts the timer if that subject is on today's plan.
 - **Today's tasks:** check one off to log today's share; progress goes up and the rest of the schedule is rebuilt. You can also log the exact hours or pages.
