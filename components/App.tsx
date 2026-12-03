@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "./Logo";
+import { Updater } from "./Updater";
 import { loadAIName, useAIName } from "@/lib/aiClient";
 import { buildSchedule, orderedTasks, planKey, seoulToday, toSaved, type Schedule } from "@/lib/scheduler";
 import { scheduleDiff } from "@/lib/llm";
@@ -218,6 +219,7 @@ export default function App() {
 
       {/* 스크롤한 만큼 차오르는 얇은 진행 막대 (스크롤 연동 애니메이션을 지원하는 브라우저에서만 보인다) */}
       <div aria-hidden="true" className="scroll-progress" />
+      <Updater />
       <main className="grain relative isolate min-h-dvh px-4 pb-24 pt-5 sm:px-6 lg:min-h-[calc(100dvh-20px)] lg:my-2.5 lg:mr-2.5 lg:rounded-[20px] lg:bg-paper lg:px-11 lg:pb-10 lg:pt-9 lg:shadow-panel">
         {/* 화면 위쪽에 은은하게 번지는 과목 색: 오늘은 가까운 시험 과목, 과목 화면은 고른 과목 */}
         <div aria-hidden="true" key={`${aura[0]}${aura[1]}`} className="aura" style={{ "--aura": aura[0], "--aura2": aura[1] } as React.CSSProperties} />

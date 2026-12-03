@@ -2,7 +2,7 @@
 # Iterleaf 시작하기: 더블클릭하면 필요한 것을 앱 폴더 안에만 설치하고, 앱을 띄운 뒤 브라우저를 연다.
 # 처음 한 번은 5~10분 걸린다. 다음부터는 몇 초. 이 창을 닫으면 앱이 꺼진다.
 cd "$(dirname "$0")" || exit 1
-APP="$PWD"; RT="$APP/.runtime"; PORT=${PORT:-3000}; URL="http://127.0.0.1:$PORT"
+APP="$PWD"; RT="$APP/.runtime"; export PORT=${PORT:-3000}; URL="http://127.0.0.1:$PORT"
 say() { printf "\n\033[1m%s\033[0m\n" "$1"; }
 fail() { printf "\n\033[31m%s\033[0m\n" "$1"; echo "이 창을 캡처해서 만든 사람에게 보내 주세요."; read -r -p "엔터를 누르면 닫혀요." _; exit 1; }
 

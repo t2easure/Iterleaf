@@ -149,7 +149,7 @@ input[type="range"] {
 .flip-in { animation: flip-in var(--dur-m) var(--ease-out) both; transform-origin: 50% 0; }
 /* 시험 전날: 살짝 숨 쉬듯 */
 @keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
-.animate-nudge { animation: nudge 2.4s ease-in-out infinite; display: inline-block; }
+.animate-nudge { animation: nudge 2.4s ease-in-out 3; display: inline-block; }
 
 /* ---------- 하루 목표 달성: 과목색 종이가 짧게 ---------- */
 @keyframes confetti { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
@@ -239,7 +239,7 @@ input[type="range"] {
   background-size: 130% 130%;
   -webkit-mask-image: linear-gradient(#000 35%, transparent);
   mask-image: linear-gradient(#000 35%, transparent);
-  animation: aura-in .9s ease-out both, aura-drift 22s ease-in-out infinite alternate;
+  animation: aura-in .9s ease-out both; /* 계속 움직이면 매 프레임 다시 그려야 해서 CPU를 많이 쓴다: 나타날 때 한 번만 */
 }
 .night .aura { opacity: .7; }
 @keyframes aura-in { from { opacity: 0; } }
@@ -270,7 +270,7 @@ input[type="range"] {
 .strike-on { background-size: 100% 1.5px; }
 
 /* 타이머 몰입 모드: 위쪽 색 번짐이 숨 쉰다 */
-.timing .aura { animation: aura-in .9s ease-out both, aura-drift 22s ease-in-out infinite alternate, aura-breathe 4.5s ease-in-out infinite; }
+.timing .aura { will-change: opacity; animation: aura-in .9s ease-out both, aura-breathe 4.5s ease-in-out infinite; } /* 투명도만 바뀌어 화면을 다시 그리지 않는다 */
 @keyframes aura-breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 
 /* 종이 질감: 아주 옅은 노이즈 */
@@ -278,7 +278,7 @@ input[type="range"] {
 .night .grain { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
 /* 가까운 시험 핀: 천천히 퍼지는 고리 */
-.rail-pulse { animation: rail-pulse 2.4s ease-out infinite; }
+.rail-pulse { animation: rail-pulse 2.4s ease-out 3; } /* 세 번만 퍼지고 멈춘다 */
 @keyframes rail-pulse { 0% { transform: scale(.7); opacity: .55; } 100% { transform: scale(1.6); opacity: 0; } }
 
 /* ---------- 화면 전환 (View Transitions) ---------- */

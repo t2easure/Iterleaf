@@ -176,7 +176,7 @@ function QuitApp() {
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
       <p className="flex-1 text-[13.5px] text-neutral-600">Iterleaf는 창을 닫아도 뒤에서 켜져 있어요(정리본이 계속 만들어지도록). 다 썼으면 끌 수 있어요.</p>
-      <button className={ui.secondary} onClick={() => confirm("Iterleaf를 끌까요? 만드는 중인 정리본이 있으면 멈춰요.") && fetch("/api/app", { method: "POST" }).then(() => setOff(true))}>Iterleaf 끄기</button>
+      <button className={ui.secondary} onClick={() => confirm("Iterleaf를 끌까요? 만드는 중인 정리본이 있으면 멈춰요.") && fetch("/api/app", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "quit" }) }).then(() => setOff(true))}>Iterleaf 끄기</button>
     </div>
   );
 }
