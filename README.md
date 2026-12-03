@@ -53,7 +53,7 @@ A single study space where planning and doing, understanding and review are conn
 - **Continue studying:** reopens the material you were reading at the page you left off, and starts the timer if that subject is on today's plan.
 - **Today's tasks:** check one off to log today's share; progress goes up and the rest of the schedule is rebuilt. You can also log the exact hours or pages.
 - **Timer and focus mode:** start with one click and log when you stop. Focus mode (F) clears the screen; Space pauses and resumes.
-- **Pick today's tasks / change today's hours:** on days that don't go to plan, choose your own tasks or change today's available hours.
+- **Adjust plan:** every way to change the schedule lives behind one "Adjust plan" button: tell the AI what to change, rebuild the plan, pick today's tasks, or change today's hours (including taking the day off).
 - **Today's three bars:** how much study, review and quiz you did today at a glance.
 - **Pace suggestion:** if your recent log differs a lot from your set hours, it suggests matching them.
 - **Shortage marker:** if there isn't enough time before an exam, the exam rail shows "Nh short" in red next to that subject.
@@ -72,7 +72,7 @@ Tasks are placed within your daily available hours, earliest exam first, so each
 - **Calendar, list and timeline** views with a subject filter; the screen turns dark at night.
 - **Click a day** to change its hours, or pin, move and add tasks.
 - **Drag to move:** drag a block on the calendar to another day. A planned block is pinned there (drop it on a past day to log it as done that day); a block you already studied has its log date changed.
-- **Rebuild plan:** write instructions like "Econ on the weekend" and the AI writes the day-by-day plan itself, which the app uses as is. Afterwards it shows the old and new schedule side by side for each day (removed in red, added in green), and you can undo it in one step.
+- **Rebuild plan (Adjust plan › Rebuild plan):** write instructions like "Econ on the weekend" and the AI writes the day-by-day plan itself, which the app uses as is. Afterwards it shows the old and new schedule side by side for each day (removed in red, added in green), and you can undo it in one step.
 - **View changes:** when checking off or logging changes the schedule, "View changes" in the notice opens the same side-by-side view.
 
 <p align="center"><img src="docs/screenshots/plan-night-en.jpg" width="880" alt="Schedule (night)"></p>

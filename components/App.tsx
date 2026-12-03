@@ -239,8 +239,8 @@ export default function App() {
         {/* 화면 위쪽에 은은하게 번지는 과목 색: 오늘은 가까운 시험 과목, 과목 화면은 고른 과목 */}
         <div aria-hidden="true" key={`${aura[0]}${aura[1]}`} className="aura" style={{ "--aura": aura[0], "--aura2": aura[1] } as React.CSSProperties} />
         <div key={tab} className="animate-fade @container mx-auto max-w-[1480px]">
-        {tab === "dashboard" && <Dashboard schedule={schedule} today={today} go={go} openClaude={() => useSide.setState({ planOpen: true, planUnread: false })} />}
-        {tab === "plan" && <Plan schedule={schedule} today={today} onReplan={() => savePlan(undefined)} />}
+        {tab === "dashboard" && <Dashboard schedule={schedule} today={today} go={go} />}
+        {tab === "plan" && <Plan schedule={schedule} today={today} />}
         {tab === "subjects" && <Subjects schedule={schedule} today={today} selected={subjectSel} onSelect={(id) => withTransition(() => setSubjectSel(id))} />}
         {tab === "records" && <Records schedule={schedule} today={today} />}
         {tab === "settings" && <Settings today={today} />}

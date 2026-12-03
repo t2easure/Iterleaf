@@ -6,7 +6,7 @@ import { fmtDay, fmtH, fmtMD, wdName, fmtShort } from "@/lib/format";
 import type { Task } from "@/lib/types";
 import { Dot, Icon, Segmented, Sheet, StackBar, tint, ui } from "./ui";
 import { MoveSheet, PinSheet, TaskPicker } from "./sheets";
-import { ReplanSheet } from "./ReplanSheet";
+import { AdjustButton } from "./Adjust";
 import { useFlip } from "@/lib/flip";
 import { dayInfo, type DayInfo } from "./dayData";
 import { t, isEn } from "@/lib/i18n";
@@ -19,13 +19,12 @@ const compactH = fmtShort;
 /** 한 공부 시간: 1시간 미만은 분으로 (0.7h보다 40분이 읽기 쉽다) */
 const doneH = fmtShort;
 
-export default function Plan({ schedule, today, onReplan }: { schedule: Schedule; today: string; onReplan: () => void }) {
+export default function Plan({ schedule, today }: { schedule: Schedule; today: string }) {
   const { subjects, tasks, logs, availability } = useStore();
   const [view, setView] = useState<View>("calendar");
   const [range, setRange] = useState<"exam" | "month">("exam");
   const [filter, setFilter] = useState<string | null>(null);
   const [openDate, setOpenDate] = useState<string | null>(null);
-  const [replan, setReplan] = useState(false);
   const [showPast, setShowPast] = useState(false);
   const sub = (id: string) => subjects.find((s) => s.id === id);
   const sorted = [...subjects].sort((a, b) => a.examDate.localeCompare(b.examDate));
@@ -43,9 +42,7 @@ export default function Plan({ schedule, today, onReplan }: { schedule: Schedule
         <h1 className={`${ui.h1} mr-1`}>{t("전체 일정")}</h1>
         <Segmented label={t("보기")} value={view} onChange={setView} options={[{ value: "calendar", label: t("달력") }, { value: "list", label: t("목록") }, { value: "timeline", label: t("타임라인") }]} />
         {view === "calendar" && <Segmented label={t("범위")} value={range} onChange={setRange} options={[{ value: "exam", label: t("시험기간") }, { value: "month", label: t("월 전체") }]} />}
-        <button className={ui.ghost} onClick={() => setReplan(true)} title={t("지시사항을 적어 다시 짜요")}>
-          <Icon name="sparkles" className="h-4 w-4" />{t("다시 짜기")}
-        </button>
+        <AdjustButton schedule={schedule} today={today} />
         <div className="ml-auto flex flex-wrap gap-1" role="group" aria-label={t("과목 필터")}>
           {[{ id: null as string | null, shortName: t("전체"), color: "" }, ...sorted].map((s) => (
             <button key={s.id ?? "all"} onClick={() => setFilter(s.id)} aria-pressed={filter === s.id}
@@ -81,7 +78,6 @@ export default function Plan({ schedule, today, onReplan }: { schedule: Schedule
       </div>
 
       {openDate && <DaySheet date={openDate} today={today} schedule={schedule} past={openDate < today} onClose={() => setOpenDate(null)} />}
-      {replan && <ReplanSheet schedule={schedule} today={today} onRule={onReplan} onClose={() => setReplan(false)} />}
     </div>
   );
 }

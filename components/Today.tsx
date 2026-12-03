@@ -1,13 +1,12 @@
 "use client";
 import { useRef, useState } from "react";
 import { StateCard } from "./States";
-import { useAIName } from "@/lib/aiClient";
 import { ExamRetro, PatternHint, TodayReview } from "./Review";
 import { addDays, hoursFor, orderedTasks, type Schedule } from "@/lib/scheduler";
 import { uid, useStore } from "@/lib/store";
 import { dday, fmtClock, fmtDay, fmtDayLong, fmtH, fmtMD, KIND, wdName, fmtShort } from "@/lib/format";
 import type { Task } from "@/lib/types";
-import { Bar, Check, CountUp, Icon, PlayStop, Ring, Sheet, tint, ui } from "./ui";
+import { Bar, Check, CountUp, Icon, PlayStop, Ring, tint, ui } from "./ui";
 import { MaterialLinks } from "./Materials";
 import { PinSheet, RecordSheet, TaskPicker, TodayPicker } from "./sheets";
 import { DaySheet } from "./Plan";
@@ -17,6 +16,7 @@ import { Briefing, DayEnd, ExamEve } from "./DayCards";
 import { readiness } from "@/lib/session";
 import { RollText, TripleRing } from "./Design";
 import { ExamTrack } from "./ExamTrack";
+import { AdjustButton } from "./Adjust";
 import { useSide } from "@/lib/side";
 import { openMaterial } from "@/lib/files";
 import type { Tab } from "./App";
@@ -27,18 +27,16 @@ import { t } from "@/lib/i18n";
 type Row = { task: Task; planned: number; pinnedHours: number; done: number };
 const compact = fmtShort;
 
-export default function Dashboard({ schedule, today, go, openClaude }: { schedule: Schedule; today: string; go: (t: Tab, sid?: string) => void; openClaude: () => void }) {
-  const { subjects, tasks, logs, availability, addLog, removeLog, unpin, setOverride, timer, startTimer, stopTimer } = useStore();
+export default function Dashboard({ schedule, today, go }: { schedule: Schedule; today: string; go: (t: Tab, sid?: string) => void }) {
+  const { subjects, tasks, logs, availability, addLog, removeLog, unpin, timer, startTimer, stopTimer } = useStore();
   const [recordFor, setRecordFor] = useState<Task | null>(null);
   const [pinFor, setPinFor] = useState<Task | null>(null);
   const [other, setOther] = useState(false);
-  const [editHours, setEditHours] = useState(false);
   const [picking, setPicking] = useState(false);
   const [dayOpen, setDayOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const now = useNow(!!timer);
   const chats = useSide((s) => s.chats);
-  const aiName = useAIName((s) => s.name);
   const listRef = useRef<HTMLUListElement>(null);
 
   const sub = (id: string) => subjects.find((s) => s.id === id)!;
@@ -135,8 +133,7 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
             <h2 className={`${ui.h2} shrink-0`}>{t("오늘 할 일")}</h2>
             <span className="whitespace-nowrap text-[12.5px] text-neutral-400">{t("남은 계획 {a} · 공부 가능 {b}", { a: fmtH(left), b: fmtH(hoursFor(availability, today)) })}</span>
             <span className="ml-auto flex gap-1">
-              <button className={ui.ghost} onClick={() => setPicking(true)}><Icon name="check" className="h-4 w-4" />{t("오늘 할 공부 고르기")}</button>
-              <button className={ui.ghost} onClick={openClaude}><Icon name="sparkles" className="h-4 w-4" />{t("{name}로 조정", { name: aiName })}</button>
+              <AdjustButton schedule={schedule} today={today} onAddTasks={() => go("subjects")} />
             </span>
           </div>
 
@@ -204,7 +201,6 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
           )}
           <div className="mt-2 flex gap-1 border-t border-neutral-200/70 pt-3">
             <button className={ui.ghost} onClick={() => setOther(true)}><Icon name="plus" className="h-4 w-4" />{t("다른 공부 기록하기")}</button>
-            <button className={ui.ghost} onClick={() => setEditHours(true)}><Icon name="clock" className="h-4 w-4" />{t("오늘 공부 시간 바꾸기")}</button>
           </div>
           <div className="mt-8"><DayEnd today={today} allDone={allDone} schedule={schedule} /></div>
         </section>
@@ -287,43 +283,7 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
       {other && <TaskPicker title={t("공부 기록하기")} today={today} onPick={(t) => { setOther(false); setRecordFor(t); }} onClose={() => setOther(false)} />}
       {picking && <TodayPicker today={today} schedule={schedule} onClose={() => setPicking(false)} onAddTasks={() => { setPicking(false); go("subjects"); }} />}
       {dayOpen && <DaySheet date={dayOpen} today={today} schedule={schedule} past={dayOpen < today} onClose={() => setDayOpen(null)} />}
-      {editHours && (
-        <HoursSheet
-          today={today}
-          current={hoursFor(availability, today)}
-          resting={resting}
-          onSave={(h, note) => setOverride(today, h, note || (resting ? "" : availability.overrides[today]?.note) || "")}
-          onRestore={() => setOverride(today, null)}
-          onClose={() => setEditHours(false)}
-        />
-      )}
     </div>
-  );
-}
-
-function HoursSheet({ today, current, resting, onSave, onRestore, onClose }: {
-  today: string; current: number; resting: boolean; onSave: (h: number, note: string) => void; onRestore: () => void; onClose: () => void;
-}) {
-  const [h, setH] = useState(String(current));
-  return (
-    <Sheet title={t("오늘 공부 시간")} onClose={onClose}>
-      <label className={ui.label} htmlFor="today-hours">{t("{day} 공부 가능 시간", { day: fmtDay(today) })}</label>
-      <div className="flex items-center gap-2">
-        <input id="today-hours" className={ui.input} inputMode="decimal" value={h} onChange={(e) => setH(e.target.value.replace(/[^\d.]/g, ""))} />
-        <span className="shrink-0 text-sm text-neutral-600">{t("시간")}</span>
-      </div>
-      <p className="mt-2 text-[13px] text-neutral-500">{t("바꾸면 오늘 할 공부와 남은 일정을 다시 짜요.")}</p>
-      <div className="mt-6 flex justify-end gap-2">
-        {resting ? (
-          <button className={ui.secondary} onClick={() => { onRestore(); onClose(); }}>{t("쉬기 취소")}</button>
-        ) : (
-          <button className={ui.secondary} onClick={() => { if (confirm(t("오늘은 쉴까요? 오늘 할 공부는 다른 날로 옮겨져요."))) { onSave(0, "쉬는 날"); onClose(); } }}>
-            <Icon name="moon" className="h-4 w-4" />{t("오늘은 쉬기")}
-          </button>
-        )}
-        <button className={ui.primary} onClick={() => { onSave(Math.min(24, +h || 0), ""); onClose(); }}>{t("저장")}</button>
-      </div>
-    </Sheet>
   );
 }
 

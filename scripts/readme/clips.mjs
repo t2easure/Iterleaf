@@ -139,7 +139,8 @@ const CLIPS = {
   // 다시 짜기: 지시사항을 적으면 AI가 다시 짜고 달력이 바뀐다
   replan: async (p) => {
     await nav(p, "전체 일정"); await p.waitForTimeout(1500);
-    await p.getByRole("button", { name: T("다시 짜기") }).first().click(); await p.waitForTimeout(900);
+    await p.getByRole("button", { name: T("일정 조정") }).first().click(); await p.waitForTimeout(700);
+    await p.getByRole("dialog").getByRole("button", { name: new RegExp(T("다시 짜기")) }).click(); await p.waitForTimeout(900);
     await typeIn(p.locator("textarea").last(), L("주말에는 경제 몰아서, 선대 기출은 내일 해 줘", "Econ on the weekend, LinAlg past exams tomorrow"));
     await p.waitForTimeout(400);
     await p.getByRole("button", { name: T("{ai}에게 다시 짜기 맡기기", { ai: AI }) }).click();
