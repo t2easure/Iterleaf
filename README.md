@@ -91,7 +91,7 @@ Tasks are placed within your daily available hours, earliest exam first, so each
 ### Ask about a subject (⌘J)
 Stuck while studying? Just ask. **The AI reads the lecture materials you uploaded** and answers in your language and cites the pages it used as `(material p.N)`. Click a citation to open that page.
 
-- **Select to ask:** select text in a note or a PDF and an **Ask ChatGPT/Claude** button appears.
+- **Select to ask:** select text in a note or a PDF and click **Ask ChatGPT/Claude**; the passage is attached to the chat as a quote. Add your own question, or send it as is for a simple explanation. PDFs zoom with ⌘+/⌘− or a pinch.
 - **Ask with a picture:** paste (⌘V) or drop a screenshot of a problem.
 - **Quiz and mock exam:** pick a range for a quiz (5 or 10 questions) or a timed mock exam (10–20). Each answer is graded on the spot with an explanation and the source page.
 - **Retry mistakes, weak spots, one-page summary:** redo only what you got wrong, collect concepts you keep missing, or make a printable one-page summary for the night before.

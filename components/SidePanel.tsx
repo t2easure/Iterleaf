@@ -118,11 +118,9 @@ export function ChatWindow({ defaultSubject }: { defaultSubject?: string | null 
   );
 }
 
-/** 자료에서 고른 글을 그 과목 질문 창으로 보낸다 (창이 열려 있으면 바로 거기서 묻는다) */
+/** 자료에서 고른 글을 그 과목 질문 창 입력칸 위에 인용으로 붙인다 (내 질문을 덧붙여 보낸다) */
 function askAbout(subjectId: string, passage: string, where: string) {
-  // 질문 말풍선에 그대로 보이므로 화면 언어로 쓴다
-  const text = `「${passage.trim().slice(0, 1500)}」\n\n${t("{where}에 있는 이 부분을 시험공부하는 사람이 이해하기 쉽게 설명해 줘.", { where })}`;
-  useSide.setState({ chatSubject: subjectId, chatOpen: true, pendingAsk: { subjectId, mode: "chat", text } });
+  useSide.setState({ chatSubject: subjectId, chatOpen: true, quote: { subjectId, text: passage.trim().slice(0, 1500), where } });
 }
 
 function Viewer() {
@@ -244,6 +242,10 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
   const subject = subjects.find((s) => s.id === sid);
   const msgs = (sid && chats[sid]) || [];
   const [text, setText] = useState("");
+  const quoteAll = useSide((s) => s.quote);
+  const quote = quoteAll && quoteAll.subjectId === sid ? quoteAll : null;
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (quote) input.current?.focus(); }, [quote]);
   const [images, setImages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -276,8 +278,13 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
   }, [pending, sid, busy]);
   /** chat: 질문 / quiz: 입력 칸 글을 범위로 퀴즈 5문제 / weak: 약점 노트 */
   const ask = async (mode: "chat" | "quiz" | "weak" | "mock" | "sheet", override?: { text: string; count?: number; label?: string }) => {
-    const q = override ? override.text : text.trim();
+    // 인용이 붙어 있으면: 「인용」 + 어디서 + 내 질문 (질문이 없으면 쉽게 설명해 달라고)
+    const useQuote = mode === "chat" && !override && quote;
+    const q = override ? override.text : useQuote
+      ? `「${quote.text}」\n\n${text.trim() ? `${t("{where}에 있는 부분이에요.", { where: quote.where })} ${text.trim()}` : t("{where}에 있는 이 부분을 시험공부하는 사람이 이해하기 쉽게 설명해 줘.", { where: quote.where })}`
+      : text.trim();
     if (!subject || busy || (mode === "chat" && !q)) return;
+    if (useQuote) useSide.setState({ quote: null });
     const label = override?.label ?? (mode === "quiz" ? t("퀴즈 {n}문제", { n: override?.count ?? 5 }) + (q ? `: ${q}` : "") : mode === "mock" ? t("모의고사 {n}문제", { n: override?.count ?? 15 }) : mode === "sheet" ? t("시험 전 한 장 요약 만들어 줘") : mode === "weak" ? t("약점 노트 만들어 줘") : q);
     const mine: ChatMsg = { role: "user", text: label, images: mode === "chat" ? images.length || undefined : undefined, at: new Date().toISOString() };
     push(subject.id, mine);
@@ -439,17 +446,29 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
           <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => ask("sheet", { text: "" })} title={t("시험 직전에 볼 A4 한 장")}>{t("한 장 요약")}</button>
           {wrongHere.length > 0 && <button className={`${ui.ghost} h-7 text-[12.5px] text-[#b3452f]`} onClick={retry}>{t("틀린 문제 {n}개 다시 풀기", { n: wrongHere.length })}</button>}
         </div>
-        <div className="flex items-end gap-2 rounded-xl bg-surface p-1.5 shadow-soft">
+        <div className="rounded-xl bg-surface p-1.5 shadow-soft">
+        {quote && (
+          <div className="animate-rise mx-0.5 mb-1.5 flex items-start gap-2 rounded-lg bg-paper px-2.5 py-2 shadow-soft">
+            <span className="mt-0.5 h-full w-[3px] shrink-0 self-stretch rounded-full bg-accent/60" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11.5px] font-semibold text-accent">{quote.where}</span>
+              <span className="line-clamp-2 text-[12.5px] leading-snug text-neutral-600">{quote.text}</span>
+            </span>
+            <button className={`${ui.icon} h-6 w-6`} onClick={() => useSide.setState({ quote: null })} aria-label={t("인용 빼기")}><Icon name="x" className="h-3.5 w-3.5" /></button>
+          </div>
+        )}
+        <div className="flex items-end gap-2">
           <label className={`${ui.icon} cursor-pointer`} title={t("이미지 첨부")}>
             <Icon name="image" className="h-4 w-4" />
             <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
           </label>
-          <textarea aria-label={t("질문")} rows={2} value={text} placeholder={t("{name} 질문 (Enter 보내기, Shift+Enter 줄바꿈)", { name: subject?.shortName ?? "" })}
+          <textarea ref={input} aria-label={t("질문")} rows={2} value={text} placeholder={quote ? t("이 부분에 대해 물어볼 것 (비워 두면 쉽게 설명해 줘요)") : t("{name} 질문 (Enter 보내기, Shift+Enter 줄바꿈)", { name: subject?.shortName ?? "" })}
             className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-1 py-1.5 text-[14px] outline-none placeholder:text-neutral-400"
             onChange={(e) => setText(e.target.value)}
             onPaste={(e) => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); addFiles(fs); } }}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
-          <button className={`${ui.primary} h-9 w-9 px-0`} onClick={send} disabled={busy || !text.trim()} aria-label={t("보내기")}><Icon name="send" className="h-4 w-4" /></button>
+          <button className={`${ui.primary} h-9 w-9 px-0`} onClick={send} disabled={busy || (!text.trim() && !quote)} aria-label={t("보내기")}><Icon name="send" className="h-4 w-4" /></button>
+        </div>
         </div>
       </div>
     </div>

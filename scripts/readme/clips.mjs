@@ -114,7 +114,10 @@ const CLIPS = {
     }
     await fr.evaluate(() => document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true })));
     await p.waitForTimeout(900);
-    await p.getByRole("button", { name: T("{ai}에게 물어보기", { ai: AI }) }).click();
+    await p.getByRole("button", { name: T("{ai}에게 물어보기", { ai: AI }) }).click(); await p.waitForTimeout(900);
+    // 질문 창 입력칸 위에 인용으로 붙고, 내 질문을 덧붙여 보낸다
+    await typeIn(p.getByRole("textbox", { name: T("질문") }), L("시험에선 어떻게 나와?", "How does this show up on exams?"));
+    await p.keyboard.press("Enter");
     await p.waitForTimeout(5000);
   },
   // 범위를 골라 퀴즈 → 답을 고르면 바로 채점과 해설

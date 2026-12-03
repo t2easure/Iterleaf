@@ -41,6 +41,8 @@ type Side = {
   openEst: string | null; // 왼쪽 바에서 누른 시간 계산: 그 과목의 시간 계산 창을 연다
   /** 다른 화면에서 질문 창에 맡기는 요청 (예: 기록 뒤 미니 퀴즈) */
   pendingAsk: { subjectId: string; mode: "chat" | "quiz" | "weak" | "mock" | "sheet"; text: string; count?: number } | null;
+  /** 자료에서 드래그한 글: 질문 창 입력칸 위에 인용으로 붙고, 내 질문을 덧붙여 보낸다 */
+  quote: { subjectId: string; text: string; where: string } | null;
   /** 질문 창 첨부 이미지를 자료 패널의 '이미지 넣기'로 넘긴다 (data URL) */
   pendingInsert: string | null;
   show: (panel: Side["panel"]) => void;
@@ -76,6 +78,7 @@ export const useSide = create<Side>()(
       openNotes: null,
       openEst: null,
       pendingAsk: null,
+      quote: null,
       pendingInsert: null,
       show: (panel) => set({ panel }),
       toggleChat: (open) => set((s) => ({ chatOpen: open ?? !s.chatOpen })),

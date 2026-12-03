@@ -106,5 +106,8 @@ const en: Record<string, string> = {
   "확대 (⌘+)": "Zoom in (⌘+)",
   "폭 맞춤": "Fit width",
   "폭 맞춤 (⌘0)": "Fit width (⌘0)",
+  "{where}에 있는 부분이에요.": "This is from {where}.",
+  "인용 빼기": "Remove quote",
+  "이 부분에 대해 물어볼 것 (비워 두면 쉽게 설명해 줘요)": "Ask about this part (leave empty for a simple explanation)",
 };
 export default en;
