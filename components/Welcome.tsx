@@ -64,7 +64,7 @@ export function Welcome({ go }: { go: (t: Tab, sid?: string) => void }) {
         <div className="flex flex-col items-center text-center">
           <LogoDraw size={56} k={0.6} />
           <h1 className="mt-4 text-[24px] font-bold tracking-tight">{t("Iterleaf에 오신 걸 환영해요")}</h1>
-          <p className="mt-1 text-[13.5px] text-neutral-500">{t("세 단계만 하면 시험까지 매일 할 공부가 자동으로 짜여요.")}</p>
+          <p className="mt-1 text-[13.5px] text-neutral-500">{steps.length === 3 ? t("세 단계만 하면 시험까지 매일 할 공부가 자동으로 짜여요.") : t("두 단계만 하면 시험까지 매일 할 공부가 자동으로 짜여요.")}</p>
         </div>
         {/* 단계 표시 */}
         <ol className="mt-7 flex items-center justify-center gap-2" aria-label={t("단계")}>

@@ -294,5 +294,6 @@ const en: Record<string, string> = {
   "먼저 둘러보기": "Look around first",
   "시작하기": "Get started",
   "단계": "Steps",
+  "두 단계만 하면 시험까지 매일 할 공부가 자동으로 짜여요.": "Two steps, and your daily study plan up to each exam is built for you.",
 };
 export default en;
