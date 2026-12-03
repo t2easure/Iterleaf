@@ -1,4 +1,5 @@
 "use client";
+import { unflattenTables } from "@/lib/mdfix";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PdfView } from "./PdfView";
 import { BrandLoader, Skeleton } from "./States";
@@ -517,9 +518,16 @@ export function Md({ text, onCite }: { text: string; onCite?: (page: number, lin
     p.startsWith("**") && p.endsWith("**") ? <strong key={i} className="font-semibold text-neutral-900">{pages(p.slice(2, -2), line, `b${i}`)}</strong>
       : p.startsWith("`") && p.endsWith("`") ? <code key={i} className="rounded bg-neutral-100 px-1 text-[13px]">{p.slice(1, -1)}</code> : <span key={i}>{pages(p, line, `t${i}`)}</span>);
   const out: ReactNode[] = [];
-  const lines = text.split("\n");
+  const lines = unflattenTables(text).split("\n"); // 한 줄로 이어 쓴 표도 표로
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
+    // 코드 블록(```): 그림·코드는 줄바꿈과 공백을 그대로 고정폭으로
+    if (/^\s*```/.test(l)) {
+      const block: string[] = [];
+      while (++i < lines.length && !/^\s*```/.test(lines[i])) block.push(lines[i]);
+      out.push(<pre key={i} className="my-1 overflow-x-auto rounded-xl bg-surface px-3 py-2.5 font-mono text-[12.5px] leading-[1.55] text-neutral-800 shadow-[inset_0_0_0_1px_var(--color-neutral-200)]">{block.join("\n")}</pre>);
+      continue;
+    }
     // 마크다운 표: '|'로 시작하는 줄이 이어지면 표로 (구분선 |---| 은 건너뜀)
     if (isRow(l)) {
       const block: string[] = [];
@@ -580,7 +588,8 @@ function Quiz({ msg, subjectId, onCite }: { msg: ChatMsg; subjectId: string; onC
         const answered = q.picked !== undefined;
         return (
           <div key={i} style={{ animationDelay: `${i * 50}ms` }} className="animate-rise rounded-2xl bg-surface p-3.5">
-            <p className="mb-2 text-[14px] font-semibold leading-snug"><span className="mr-1.5 text-accent">Q{i + 1}.</span>{q.q}</p>
+            {/* 문제에 표·그림(코드 블록)이 있으면 그대로 그린다 */}
+            <div className="mb-2 flex gap-1.5 text-[14px] font-semibold leading-snug [&_pre]:font-normal [&_table]:font-normal"><span className="shrink-0 text-accent">Q{i + 1}.</span><div className="min-w-0 flex-1"><Md text={q.q} /></div></div>
             <div className="space-y-1.5">
               {q.choices.map((c, ci) => {
                 const isAns = ci === q.answer, isPick = ci === q.picked;
@@ -596,10 +605,10 @@ function Quiz({ msg, subjectId, onCite }: { msg: ChatMsg; subjectId: string; onC
               })}
             </div>
             {answered && (
-              <p className="animate-fade mt-2.5 text-[13px] leading-relaxed text-neutral-600">
-                {q.why}
+              <div className="animate-fade mt-2.5 text-[13px] leading-relaxed text-neutral-600">
+                <Md text={q.why} />
                 {q.page ? <> <button onClick={() => onCite(q.page!, q.source ?? "")} className="rounded-md bg-accent-soft px-1 py-px text-[12.5px] font-semibold tabular-nums text-accent-strong transition-colors hover:bg-accent hover:text-white">p.{q.page}</button></> : null}
-              </p>
+              </div>
             )}
           </div>
         );

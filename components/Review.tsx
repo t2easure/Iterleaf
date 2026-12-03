@@ -7,6 +7,7 @@ import { suggestAvailability } from "@/lib/review";
 import { openMaterial } from "@/lib/files";
 import { fmtH, fmtMD } from "@/lib/format";
 import { Dot, Icon, ui } from "./ui";
+import { Md } from "./SidePanel";
 import { t, isEn } from "@/lib/i18n";
 
 // "보통" 같은 짧은 말은 다른 화면 사전과 뜻이 겹쳐 여기서 바로 고른다
@@ -44,7 +45,7 @@ export function TodayReview({ today }: { today: string }) {
         <p className="animate-pop py-2 text-[14px] font-semibold">{t("오늘 복습 끝! {n}문제 중 {r}개 맞혔어요. 틀린 건 내일 다시 나와요.", { n: ids.length, r: right })}</p>
       ) : (
         <div key={w.id} className="animate-fade">
-          <p className="mb-2 text-[14.5px] font-semibold leading-snug">{s && <span className="mr-1.5 text-[12px] font-semibold" style={{ color: s.color }}>{s.shortName}</span>}{w.q}</p>
+          <div className="mb-2 flex gap-1.5 text-[14.5px] font-semibold leading-snug [&_pre]:font-normal [&_table]:font-normal">{s && <span className="mt-0.5 shrink-0 text-[12px] font-semibold" style={{ color: s.color }}>{s.shortName}</span>}<div className="min-w-0 flex-1"><Md text={w.q} /></div></div>
           <div className="grid gap-1.5">
             {w.choices.map((c, ci) => {
               const done = picked !== null, isAns = ci === w.answer, isPick = ci === picked;
@@ -58,9 +59,9 @@ export function TodayReview({ today }: { today: string }) {
           </div>
           {picked !== null && (
             <div className="animate-fade mt-2.5 flex flex-wrap items-end gap-2 text-[13px] text-neutral-600">
-              <p className="flex-1">{picked === w.answer ? t("맞았어요. ") : t("아쉬워요. ")}{w.why}
+              <div className="min-w-0 flex-1"><p className="font-medium">{picked === w.answer ? t("맞았어요.") : t("아쉬워요.")}</p><Md text={w.why} />
                 {w.page && (() => { const m = materials.find((x) => x.subjectId === w.subjectId && x.type === "file"); return m && <button onClick={() => openMaterial(m, w.page)} className="ml-1 rounded-md bg-accent-soft px-1 font-semibold text-accent-strong hover:bg-accent hover:text-white">p.{w.page}</button>; })()}
-              </p>
+              </div>
               <button className={`${ui.primary} ml-auto`} onClick={next}>{i + 1 < ids.length ? t("다음") : t("끝내기")}</button>
             </div>
           )}
