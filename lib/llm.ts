@@ -1,0 +1,269 @@
+import type { Availability, Material, Pin, ProgressLog, Subject, Task } from "./types";
+import type { Schedule } from "./scheduler";
+import { fmtH, fmtMD, KIND } from "./format";
+
+export type Change =
+  | { op: "update"; taskId: string; title?: string; estHours?: number; amount?: number; kind?: Task["kind"]; after?: string | null; reason?: string }
+  | { op: "add"; subjectId: string; title: string; estHours: number; kind?: Task["kind"]; amount?: number; after?: string | null; reason?: string }
+  | { op: "remove"; taskId: string; reason?: string }
+  | { op: "progress"; taskId: string; done: number; hoursSpent?: number; reason?: string } // done = 누적 완료 %
+  | { op: "pin"; taskId: string; date: string; hours: number; reason?: string } // 그 날짜에 그 항목을 몇 시간 (고정)
+  | { op: "hours"; date: string; hours: number; reason?: string }; // 그 날짜의 공부 가능 시간
+
+export function buildPrompt(p: {
+  today: string; subjects: Subject[]; tasks: Task[]; availability: Availability; logs: ProgressLog[]; schedule: Schedule;
+  materials: Material[]; memo: string; oneShot?: boolean;
+  chat?: { role: "user" | "assistant"; text: string }[]; // 앱 안 채팅: 지금까지의 대화 (마지막이 내가 방금 한 말)
+}) {
+  const subs = [...p.subjects].sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const title = (id: string) => p.tasks.find((t) => t.id === id)?.title ?? id;
+  const lines = [
+    "너는 내 시험기간 공부 계획을 조정하는 조교야. 이 Project에 올린 필기본·정리 문서의 내용을 보고 판단해줘.",
+    "날짜 배치는 앱의 계산기가 한다 (시험 전날까지 마감, 하루 공부 가능 시간·하루 2과목 준수, 시험 전날은 그 과목 먼저, review는 시험 직전).",
+    "이건 대화야. 내 말이 애매하거나 내 선택이 필요하면 JSON을 주지 말고 먼저 평소처럼 물어봐. 내가 답하면 그걸 반영해서, 정해진 뒤에 마지막으로 아래 형식의 JSON 하나를 줘.",
+    ...(p.chat ? ["(이 대화는 앱 안의 채팅창이야. 네 답은 그대로 말풍선으로 보이고, 내가 이어서 답할 수 있어. 바꿀 게 정해졌으면 설명 한두 문장 + JSON, 내 선택이 필요하면 JSON 없이 짧게 물어봐. 계획·자료에 대한 단순한 질문이면 JSON 없이 답만 해. 답은 짧게, 표가 필요하면 마크다운 표로.)"] : []),
+    ...(p.oneShot ? ["(이번 요청은 앱이 한 번만 묻는 거라 되물을 수 없어. 질문하지 말고 가장 합리적으로 해석해서 바로 JSON을 줘. 정말 모르는 것만 questions 배열에 적어.)"] : []),
+    "너는 세 가지를 할 수 있어.",
+    "1) 진도 반영: 아래 '진도 메모'는 내가 자유롭게 쓴 말이야 (예: 'RP 치트시트 p.12까지', '데시 lec9까지', 'Random Process 전까지'). Project 문서와 자료함 목록을 대조해서 어느 Task가 몇 % 끝났는지로 바꿔줘. done은 그 Task의 누적 완료 %(0~100)야. 쪽수가 있으면 쪽 비율로 계산해. 걸린 시간을 말했을 때만 hoursSpent를 넣어.",
+    "   메모가 애매하면 추측하지 말고 먼저 물어봐.",
+    "2) 계획 조정 (필요할 때만): 예상 시간 조정, Task 쪼개기·추가·삭제, 과목 안 순서 변경, 종류 구분(study=개념 공부, practice=문제풀이·실습, review=복습·최종 정리).",
+    "3) 날짜 지정: 내가 '오늘은 X랑 Y 할래', '토요일에 Z 몰아서'처럼 말하면 pin으로 그 날짜에 그 Task를 몇 시간 할지 정해. 하루 2과목, 그날 공부 가능 시간 안에서 정하고, 넘치면 어떻게 할지 먼저 물어봐. 공부 가능 시간 자체를 바꾸자고 하면 hours로.",
+    "판단 근거: 문서에서 보이는 분량·난이도, 선후 관계, 진도 기록에서 보이는 실제 속도, 약한 곳.",
+    "",
+    `오늘: ${p.today}`,
+    "",
+    "## 과목 (시험일, 속도 계수 = 실제 시간 / 예상 시간, 1보다 크면 예상보다 느림)",
+    ...subs.map((s) => `- ${s.id}: ${s.shortName} (${s.name}) | 시험 ${s.examDate} | 계수 ${p.schedule.factors[s.id]?.toFixed(2)}`),
+    "",
+    "## Task (과목 안 순서대로)",
+    ...subs.flatMap((s) =>
+      p.tasks
+        .filter((t) => t.subjectId === s.id)
+        .sort((a, b) => a.order - b.order)
+        .map((t) => `- [${t.id}] ${s.id} | ${t.title} | 예상 ${t.estHours}h | ${t.kind}${t.amount ? ` | ${t.amount}p` : ""}${t.pages ? ` | 자료 '${p.materials.find((m) => m.id === t.pages!.materialId)?.title}' p.${t.pages.start}–${t.pages.end} (진도 메모에 쪽수가 나오면 이 범위 기준으로 %를 계산)` : ""} | 완료 ${Math.round(t.doneFraction * 100)}%`),
+    ),
+    "",
+    "## 날짜별 공부 가능 시간과 현재 배치",
+    ...p.schedule.days.map((d) => `- ${d.date} (${d.capacity}h${d.examSubjectIds.length ? `, 시험: ${d.examSubjectIds.join(",")}` : ""}): ${d.slots.map((s) => `${title(s.taskId)} ${s.hours}h`).join(" / ") || "-"}`),
+    "",
+    "## 부족 경고",
+    ...(p.schedule.shortages.length ? p.schedule.shortages.map((x) => `- ${x.subjectId}: ${x.hours}h 부족`) : ["- 없음"]),
+    "",
+    "## 최근 진도 기록",
+    ...(p.logs.length
+      ? p.logs.slice(-30).map((l) => `- ${l.date} ${title(l.taskId)}: ${l.hoursSpent}h, ${l.pagesDone != null ? `${l.pagesDone}p` : `+${Math.round(l.fractionDelta * 100)}%`}`)
+      : ["- 없음"]),
+    "",
+    "## 자료함 (내가 올린 문서, 연결된 Task)",
+    ...(p.materials.length
+      ? p.materials.map((m) => `- ${m.title}${m.pageRef ? ` (${m.pageRef})` : ""} → ${m.linkedTaskIds.map((id) => `[${id}]`).join(" ") || "연결 없음"}`)
+      : ["- 없음"]),
+    "",
+    ...(p.chat
+      ? ["## 지금까지의 대화 (맨 아래가 내가 방금 한 말. '나'는 학생, '너'는 조교인 너)", ...p.chat.map((m) => `${m.role === "user" ? "나" : "너"}: ${m.text}`)]
+      : ["## 진도 메모 (내가 쓴 말 그대로)", p.memo.trim() || "- 없음"]),
+    "",
+    "## 답변 형식",
+    "정해진 뒤 마지막 답에 아래 JSON 하나를 넣어줘 (설명 문장은 JSON 밖에 써도 돼). 바꿀 것만 넣고, 진도가 바뀐 Task마다 progress 하나씩.",
+    "after는 같은 과목 Task id(그 바로 뒤로 이동/추가) 또는 \"first\". 생략하면 순서 유지(추가는 맨 뒤).",
+    "estHours는 0.5 단위. 모든 변경에 reason(한 줄, 문서 근거)을 붙여줘.",
+    "```json",
+    JSON.stringify(
+      {
+        changes: [
+          { op: "update", taskId: "db-7", estHours: 4, reason: "예시" },
+          { op: "add", subjectId: "db", title: "예시 Task", estHours: 1, kind: "study", after: "db-3", reason: "예시" },
+          { op: "remove", taskId: "dv-9", reason: "예시" },
+          { op: "progress", taskId: "rp-1", done: 40, hoursSpent: 1.5, reason: "예시: 치트시트 p.12/30까지" },
+          { op: "pin", taskId: "db-1", date: p.today, hours: 2, reason: "예시: 오늘 하기로 함" },
+          { op: "hours", date: p.today, hours: 5, reason: "예시: 오늘 공부 시간을 늘림" },
+        ],
+      },
+      null,
+      2,
+    ),
+    "```",
+  ];
+  return lines.join("\n");
+}
+
+/** 붙여넣은 답에서 JSON을 꺼내 검증한다. 잘못된 항목은 errors로 돌려준다. */
+export function parseChanges(text: string, tasks: Task[], subjects: Subject[]) {
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if (a < 0 || b < a) throw new Error("JSON을 찾지 못했습니다.");
+  const raw = JSON.parse(text.slice(a, b + 1));
+  if (!Array.isArray(raw?.changes)) throw new Error("changes 배열이 없습니다.");
+  const taskIds = new Set(tasks.map((t) => t.id));
+  const subIds = new Set(subjects.map((s) => s.id));
+  const okHours = (h: unknown) => h === undefined || (typeof h === "number" && h >= 0 && h <= 100);
+  const okKind = (k: unknown) => k === undefined || k === "study" || k === "practice" || k === "review";
+  const okDate = (d: unknown) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const okAfter = (x: unknown) => x === undefined || x === null || x === "first" || taskIds.has(x as string);
+  const questions: string[] = Array.isArray(raw.questions) ? raw.questions.filter((q: unknown) => typeof q === "string") : [];
+  const changes: Change[] = [];
+  const errors: string[] = [];
+  raw.changes.forEach((c: Record<string, unknown>, i: number) => {
+    const bad = (m: string) => errors.push(`${i + 1}번: ${m}`);
+    if (c.op === "progress") {
+      if (!taskIds.has(c.taskId as string)) return bad(`없는 Task id ${c.taskId}`);
+      if (typeof c.done !== "number" || c.done < 0 || c.done > 100 || !okHours(c.hoursSpent)) return bad("done(0~100)·hoursSpent 값이 잘못됨");
+    } else if (c.op === "pin") {
+      if (!taskIds.has(c.taskId as string)) return bad(`없는 Task id ${c.taskId}`);
+      if (!okDate(c.date) || typeof c.hours !== "number" || !(c.hours > 0 && c.hours <= 24)) return bad("date(YYYY-MM-DD)·hours 값이 잘못됨");
+    } else if (c.op === "hours") {
+      if (!okDate(c.date) || typeof c.hours !== "number" || !(c.hours >= 0 && c.hours <= 24)) return bad("date·hours 값이 잘못됨");
+    } else if (c.op === "update" || c.op === "remove") {
+      if (!taskIds.has(c.taskId as string)) return bad(`없는 Task id ${c.taskId}`);
+    } else if (c.op === "add") {
+      if (!subIds.has(c.subjectId as string)) return bad(`없는 과목 id ${c.subjectId}`);
+      if (typeof c.title !== "string" || typeof c.estHours !== "number") return bad("title·estHours 필요");
+    } else return bad(`알 수 없는 op ${c.op}`);
+    if (!okHours(c.estHours) || !okKind(c.kind) || !okAfter(c.after)) return bad("estHours·kind·after 값이 잘못됨");
+    changes.push(c as Change);
+  });
+  return { changes, errors, questions };
+}
+
+const half = (h: number) => Math.round(h * 2) / 2;
+const RANK: Record<Task["kind"], number> = { study: 0, practice: 1, review: 2 };
+
+export function applyChanges(tasks: Task[], changes: Change[], newId: () => string): Task[] {
+  let out = tasks.map((t) => ({ ...t }));
+  const moves: { id: string; after: string | null }[] = [];
+  const beforeReview: string[] = []; // 위치를 정하지 않은 새 항목: 맨 끝이 아니라 개념 → 문제풀이 → 복습 순서에 맞는 자리에 넣는다
+  for (const c of changes) {
+    if (c.op === "progress") out = out.map((t) => (t.id === c.taskId ? { ...t, doneFraction: c.done / 100 } : t));
+    else if (c.op === "remove") out = out.filter((t) => t.id !== c.taskId);
+    else if (c.op === "update") {
+      out = out.map((t) =>
+        t.id !== c.taskId ? t : {
+          ...t,
+          ...(c.title !== undefined && { title: c.title }),
+          ...(c.estHours !== undefined && { estHours: half(c.estHours) }),
+          ...(c.amount !== undefined && { amount: c.amount }),
+          ...(c.kind !== undefined && { kind: c.kind }),
+        },
+      );
+      if (c.after !== undefined) moves.push({ id: c.taskId, after: c.after === "first" ? null : c.after });
+    } else if (c.op === "add") {
+      const id = newId();
+      out.push({ id, subjectId: c.subjectId, title: c.title, estHours: half(c.estHours), amount: c.amount, kind: c.kind ?? "study", order: Infinity, doneFraction: 0 });
+      if (c.after !== undefined) moves.push({ id, after: c.after === "first" ? null : c.after });
+      else if ((c.kind ?? "study") !== "review") beforeReview.push(id);
+    }
+  }
+  // 과목별로 순서를 다시 매긴 뒤 이동을 적용한다
+  const bySub = new Map<string, Task[]>();
+  for (const t of [...out].sort((a, b) => a.order - b.order)) bySub.set(t.subjectId, [...(bySub.get(t.subjectId) ?? []), t]);
+  // 복습·최종 정리는 시험 직전 몫이라, 그 뒤에 새 공부가 오면 순서를 지킬 수 없다
+  const pendingMove = new Set(moves.map((m) => m.id));
+  for (const id of beforeReview) {
+    const t = out.find((x) => x.id === id)!;
+    const list = bySub.get(t.subjectId)!.filter((x) => x.id !== id);
+    let k = list.length;
+    // 새 개념은 문제풀이·복습 앞, 새 문제풀이는 복습 앞 (곧 옮겨질 항목은 건너뛴다)
+    while (k > 0 && (RANK[list[k - 1].kind] > RANK[t.kind] || pendingMove.has(list[k - 1].id))) k--;
+    list.splice(k, 0, t);
+    bySub.set(t.subjectId, list);
+  }
+  for (const m of moves) {
+    const t = out.find((x) => x.id === m.id);
+    if (!t) continue;
+    const list = bySub.get(t.subjectId)!.filter((x) => x.id !== m.id);
+    const at = m.after === null ? 0 : list.findIndex((x) => x.id === m.after) + 1;
+    if (m.after !== null && at === 0) continue; // 다른 과목 id거나 삭제된 Task면 이동하지 않음
+    list.splice(at, 0, t);
+    bySub.set(t.subjectId, list);
+  }
+  for (const list of bySub.values()) list.forEach((t, i) => (t.order = i));
+  return out;
+}
+
+/** progress 변경을 기록으로 남긴다 (기록을 지우면 진행률이 되돌아가도록 delta로 저장). */
+export function progressLogs(tasks: Task[], changes: Change[], date: string, newId: () => string): ProgressLog[] {
+  return changes.flatMap((c) => {
+    if (c.op !== "progress") return [];
+    const t = tasks.find((x) => x.id === c.taskId);
+    if (!t) return [];
+    return [{ id: newId(), date, taskId: t.id, hoursSpent: c.hoursSpent ?? 0, fractionDelta: c.done / 100 - t.doneFraction }];
+  });
+}
+
+/** Claude가 준 변경 하나를 사람이 읽는 문장으로 */
+export function describeChange(c: Change, tasks: Task[], subjects: Subject[]) {
+  const t = "taskId" in c ? tasks.find((x) => x.id === c.taskId) : undefined;
+  const sub = (id?: string) => subjects.find((s) => s.id === id)?.shortName ?? "";
+  const name = (x?: Task) => (x ? `${sub(x.subjectId)} ${x.title}` : "");
+  const after = (id?: string | null) => (id === undefined ? "" : id === null || id === "first" ? "맨 앞으로" : `'${tasks.find((x) => x.id === id)?.title}' 다음으로`);
+  if (c.op === "progress") return `${name(t)} 진행률: ${Math.round(t!.doneFraction * 100)}% → ${c.done}%${c.hoursSpent ? ` (${fmtH(c.hoursSpent)} 공부)` : ""}`;
+  if (c.op === "pin") return `${fmtMD(c.date)}에 ${name(t)} ${fmtH(c.hours)} 공부 (고정)`;
+  if (c.op === "hours") return `${fmtMD(c.date)} 공부 가능 시간 → ${fmtH(c.hours)}`;
+  if (c.op === "remove") return `${name(t)} 삭제`;
+  if (c.op === "add") return `${sub(c.subjectId)} ${c.title} 추가 · ${KIND[c.kind ?? "study"]} ${fmtH(c.estHours)}${c.after !== undefined ? ` · ${after(c.after)}` : ""}`;
+  const parts = [
+    c.title !== undefined && `이름을 '${c.title}'(으)로`,
+    c.estHours !== undefined && `예상 시간: ${fmtH(t!.estHours)} → ${fmtH(c.estHours)}`,
+    c.kind !== undefined && `${KIND[c.kind]}(으)로`,
+    c.after !== undefined && `순서를 ${after(c.after)}`,
+  ].filter(Boolean);
+  return `${name(t)} ${parts.join(", ")}`;
+}
+
+/** 적용 전후 일정 차이: 추가·삭제·날짜 변경·시간 변화·시험 전 가능 여부 */
+export function scheduleDiff(before: Schedule, after: Schedule, tasksBefore: Task[], tasksAfter: Task[], subjects: Subject[]) {
+  const sub = (id: string) => subjects.find((s) => s.id === id)?.shortName ?? "";
+  const dates = (s: Schedule, id: string) => s.days.filter((d) => d.slots.some((x) => x.taskId === id)).map((d) => d.date);
+  const hours = (s: Schedule, id: string) => s.days.flatMap((d) => d.slots).filter((x) => x.taskId === id).reduce((a, x) => a + x.hours, 0);
+  const range = (ds: string[]) => (ds.length ? (ds.length === 1 ? fmtMD(ds[0]) : `${fmtMD(ds[0])}~${fmtMD(ds.at(-1)!)}`) : "없음");
+  const before0 = new Map(tasksBefore.map((t) => [t.id, t]));
+  const after0 = new Map(tasksAfter.map((t) => [t.id, t]));
+  const added: string[] = [], removed: string[] = [], moved: string[] = [], changed: string[] = [];
+  for (const t of tasksAfter) if (!before0.has(t.id)) added.push(`${sub(t.subjectId)} ${t.title} · ${range(dates(after, t.id))}`);
+  for (const t of tasksBefore) if (!after0.has(t.id)) removed.push(`${sub(t.subjectId)} ${t.title}`);
+  for (const t of tasksAfter) {
+    if (!before0.has(t.id)) continue;
+    const a = dates(before, t.id), b = dates(after, t.id);
+    const ha = hours(before, t.id), hb = hours(after, t.id);
+    if (a.join() !== b.join()) moved.push(`${sub(t.subjectId)} ${t.title}: ${range(a)} → ${range(b)}`);
+    if (ha !== hb) changed.push(`${sub(t.subjectId)} ${t.title}: ${fmtH(ha)} → ${fmtH(hb)}`);
+  }
+  const short = (s: Schedule) => s.shortages.map((x) => `${sub(x.subjectId)} ${fmtH(x.hours)}`);
+  return { added, removed, moved, changed, shortBefore: short(before), shortAfter: short(after) };
+}
+
+/** 적용하면 사용자 데이터가 줄거나 고정이 흔들리는 변경: 기본으로 선택하지 않고 이유를 보여 준다 */
+export function changeRisk(c: Change, tasks: Task[], logs: ProgressLog[], pins: { taskId: string; date: string; hours: number }[], today: string) {
+  const t = "taskId" in c ? tasks.find((x) => x.id === c.taskId) : undefined;
+  if (!t) return "";
+  const pinned = pins.filter((p) => p.taskId === t.id && p.date >= today);
+  if (c.op === "pin" && c.date < today) return "지난 날짜라 넣을 수 없어요.";
+  if (c.op === "remove" && logs.some((l) => l.taskId === t.id)) return "공부 기록이 있는 항목이에요. 지워도 기록은 남지만 진행률을 볼 수 없게 돼요.";
+  if (c.op === "remove" && pinned.length) return "고정한 일정이 있는 항목이에요. 지우면 고정도 풀려요.";
+  if (c.op === "progress" && c.done / 100 < t.doneFraction - 1e-9) return `진행률이 지금(${Math.round(t.doneFraction * 100)}%)보다 낮아져요.`;
+  if (c.op === "update" && c.estHours !== undefined && pinned.some((p) => p.hours > c.estHours! * (1 - t.doneFraction))) return "고정한 시간보다 남은 공부가 적어져서 고정 시간이 줄어요.";
+  return "";
+}
+
+/** 날짜 지정(pin)·공부 가능 시간(hours) 변경을 고정 목록과 공부 가능 시간에 반영한다 (지운 항목의 고정은 뺀다) */
+export function applyPlanChanges(pins: Pin[], availability: Availability, tasks: Task[], changes: Change[]) {
+  let nextPins = pins.filter((p) => tasks.some((t) => t.id === p.taskId));
+  const overrides = { ...availability.overrides };
+  for (const c of changes) {
+    if (c.op === "pin") nextPins = [...nextPins.filter((p) => !(p.taskId === c.taskId && p.date === c.date)), { taskId: c.taskId, date: c.date, hours: Math.round(c.hours * 2) / 2 }];
+    if (c.op === "hours") overrides[c.date] = { hours: Math.round(c.hours * 2) / 2, note: overrides[c.date]?.note ?? "" };
+  }
+  return { pins: nextPins, availability: { ...availability, overrides } };
+}
+
+/** Claude 답에서 사람이 읽을 글과 변경 JSON을 나눈다. JSON(changes 배열)이 없으면 글 전체가 답이다. */
+export function splitReply(text: string) {
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  let json = false;
+  if (a >= 0 && b > a) {
+    try { json = Array.isArray(JSON.parse(text.slice(a, b + 1))?.changes); } catch { /* 글 속의 중괄호 */ }
+  }
+  if (!json) return { prose: text.trim(), json: false };
+  // JSON을 감싼 ``` 울타리도 함께 뺀다
+  const prose = [text.slice(0, a).replace(/```(?:json)?\s*$/, "").trim(), text.slice(b + 1).replace(/^\s*```/, "").trim()].filter(Boolean).join("\n\n");
+  return { prose, json: true };
+}

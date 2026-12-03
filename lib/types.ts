@@ -1,0 +1,58 @@
+export type Subject = {
+  id: string;
+  name: string;
+  shortName: string; // 화면 대부분에서 쓰는 짧은 이름
+  examDate: string;
+  color: string;
+};
+
+export type Task = {
+  id: string;
+  subjectId: string;
+  title: string;
+  estHours: number;
+  amount?: number; // 페이지 수
+  order: number;
+  kind: "study" | "practice" | "review"; // 개념 공부 · 문제풀이 · 복습
+  doneFraction: number;
+  pages?: { materialId: string; start: number; end: number }; // 이 항목을 공부할 자료의 쪽 범위 (진행률을 쪽으로 계산)
+};
+
+export type Override = { hours: number; note: string };
+
+export type Availability = {
+  weekday: number;
+  weekend: number;
+  overrides: Record<string, Override>; // key: YYYY-MM-DD
+};
+
+export type ProgressLog = {
+  id: string;
+  date: string;
+  taskId: string;
+  hoursSpent: number;
+  fractionDelta: number;
+  pagesDone?: number;
+  pageReached?: number; // 자료 쪽 범위가 있는 항목: 어디까지 봤는지
+  // 공부 항목이나 과목을 지운 뒤에도 기록을 알아볼 수 있도록 지울 때 남겨 둔다
+  taskTitle?: string;
+  subjectName?: string;
+};
+
+/** '오늘 공부하기'로 그날 일정에 고정한 항목 */
+export type Pin = { taskId: string; date: string; hours: number };
+
+export type Material = {
+  id: string;
+  subjectId: string;
+  title: string;
+  type: "file" | "link";
+  fileName?: string;
+  mimeType?: string;
+  size?: number;
+  url?: string;
+  addedAt: string;
+  linkedTaskIds: string[];
+  pageRef?: string;
+  noteId?: string; // Claude가 만든 정리본이면 그 작업 id (notes/ 폴더와 연결)
+};

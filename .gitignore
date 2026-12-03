@@ -39,3 +39,19 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 강의자료·정리본은 브라우저 IndexedDB에만 둔다. 실수로 넣지 않게 막아 둔다.
+*.pdf
+public/materials/
+
+# 공유용 단일 HTML (빌드 결과)
+/share/
+
+# 정리본 원본·결과 (강의자료 포함, 올리지 않음)
+/notes/
+
+# 자동 저장 (개인 공부 기록·자료, 올리지 않음)
+/data/
+
+# 시작하기.command 가 받는 실행 도구
+.runtime/

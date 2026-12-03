@@ -1,0 +1,52 @@
+#!/bin/bash
+# Iterleaf 시작하기: 더블클릭하면 필요한 것을 앱 폴더 안에만 설치하고, 앱을 띄운 뒤 브라우저를 연다.
+# 처음 한 번은 5~10분 걸린다. 다음부터는 몇 초. 이 창을 닫으면 앱이 꺼진다.
+cd "$(dirname "$0")" || exit 1
+APP="$PWD"; RT="$APP/.runtime"; PORT=${PORT:-3000}; URL="http://127.0.0.1:$PORT"
+say() { printf "\n\033[1m%s\033[0m\n" "$1"; }
+fail() { printf "\n\033[31m%s\033[0m\n" "$1"; echo "이 창을 캡처해서 만든 사람에게 보내 주세요."; read -r -p "엔터를 누르면 닫혀요." _; exit 1; }
+
+# 이미 켜져 있으면 브라우저만 연다
+if curl -s -o /dev/null "$URL"; then [ -z "$NO_OPEN" ] && open "$URL"; exit 0; fi
+
+# 1) Node.js (앱을 돌리는 프로그램): 앱 폴더 안 .runtime 에만 받는다
+if [ ! -x "$RT/node/bin/node" ]; then
+  say "1/4 앱 실행에 필요한 Node.js를 받는 중이에요"
+  ARCH=$([ "$(uname -m)" = "arm64" ] && echo arm64 || echo x64)
+  BASE="https://nodejs.org/dist/latest-v24.x"
+  LINE=$(curl -fsSL "$BASE/SHASUMS256.txt" | grep "darwin-$ARCH.tar.gz$") || fail "Node.js 정보를 받지 못했어요. 인터넷 연결을 확인해 주세요."
+  SUM=${LINE%% *}; FILE=${LINE##* }
+  mkdir -p "$RT" && curl -fL --progress-bar "$BASE/$FILE" -o "$RT/node.tgz" || fail "Node.js를 받지 못했어요."
+  [ "$(shasum -a 256 "$RT/node.tgz" | cut -d' ' -f1)" = "$SUM" ] || fail "받은 파일이 손상됐어요. 다시 실행해 주세요."
+  rm -rf "$RT/node" && mkdir -p "$RT/node" && tar -xzf "$RT/node.tgz" -C "$RT/node" --strip-components 1 && rm "$RT/node.tgz" || fail "Node.js 압축을 풀지 못했어요."
+fi
+export PATH="$RT/node/bin:$PATH"
+
+# 2) 앱 부품과 Codex(ChatGPT 연결 프로그램)
+if [ ! -d node_modules/next ]; then
+  say "2/4 앱 부품을 설치하는 중이에요"
+  npm ci --no-audit --no-fund || fail "앱 부품을 설치하지 못했어요."
+fi
+if [ ! -x node_modules/.bin/codex ]; then
+  say "   ChatGPT 연결 프로그램(Codex)을 설치하는 중이에요"
+  npm i --no-save --no-audit --no-fund @openai/codex || fail "Codex를 설치하지 못했어요."
+fi
+# 처음이고 Claude Code가 없으면 ChatGPT(Codex)를 기본으로
+if [ ! -f data/ai.json ] && ! command -v claude >/dev/null; then mkdir -p data && echo '{"provider":"codex"}' > data/ai.json; fi
+
+# 3) 앱 만들기 (처음 한 번, 또는 코드가 바뀌었을 때)
+if [ ! -f .next/BUILD_ID ] || [ -n "$(find app components lib package.json -newer .next/BUILD_ID -print -quit)" ]; then
+  say "3/4 앱을 준비하는 중이에요 (1~2분)"
+  npx next build || fail "앱을 준비하지 못했어요."
+fi
+
+# 4) 켜고 브라우저 열기
+say "4/4 앱을 켜는 중이에요"
+npx next start -H 127.0.0.1 -p $PORT &
+PID=$!
+trap 'kill $PID 2>/dev/null' EXIT
+for _ in $(seq 1 60); do curl -s -o /dev/null "$URL" && break; sleep 1; done
+[ -z "$NO_OPEN" ] && open "$URL"
+say "앱이 켜졌어요: $URL"
+echo "이 창을 닫으면 앱이 꺼져요. 공부하는 동안은 열어 두세요(최소화해도 괜찮아요)."
+wait $PID
