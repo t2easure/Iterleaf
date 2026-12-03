@@ -22,7 +22,8 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
   const { addLog, updateLog, removeLog, subjects } = useStore();
   const base = log ? task.doneFraction - log.fractionDelta : task.doneFraction; // 이 기록 전 진행률
   // 타이머로 잰 시간은 초 단위 그대로 둔다 (직접 바꿀 때만 입력값 사용)
-  const [hours, setHours] = useState(initialHours ?? log?.hoursSpent ?? 1);
+  // 시간은 고르기 전까지 0 (진행률만 적고 저장해도 재지 않은 시간이 들어가지 않게)
+  const [hours, setHours] = useState(initialHours ?? log?.hoursSpent ?? 0);
   const [custom, setCustom] = useState(!initialHours && log && !HOURS.includes(log.hoursSpent) ? String(log.hoursSpent) : "");
   const [touched, setTouched] = useState(!!log && !initialHours);
   const [progress, setProgress] = useState(Math.round((log && !initialHours ? task.doneFraction : base) * 100));
@@ -96,7 +97,8 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
         </div>
         {!initialHours && <div>
           <span className={ui.label}>{t("공부한 시간")}</span>
-          <HourChips value={custom ? -1 : hours} onChange={(x) => { setHours(x); setCustom(""); }} options={HOURS} />
+          <HourChips value={custom ? -1 : hours} onChange={(x) => { setHours(hours === x ? 0 : x); setCustom(""); }} options={HOURS} />
+          {!h && <p className="mt-1.5 text-[12px] text-neutral-500">{t("시간을 고르지 않으면 진행률만 저장해요.")}</p>}
           <input className={`${ui.input} mt-2`} inputMode="decimal" placeholder={t("직접 입력 (시간 단위, 예: 2.5)")} aria-label={t("공부한 시간 직접 입력")} value={custom} onChange={(e) => setCustom(e.target.value.replace(/[^\d.]/g, ""))} />
         </div>}
         <div>

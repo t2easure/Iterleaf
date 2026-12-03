@@ -253,5 +253,6 @@ const en: Record<string, string> = {
   "쪽이나 단원, '절반', '다 했어'처럼 편하게 적어요.": "Write a page, a section, 'half' or 'all done', however you like.",
   "계산하지 못했어요. 쪽이나 %로 적어 주세요.": "Couldn't work it out. Try a page or a %.",
   "자료 '{m}' p.{a}–{b}": "material '{m}' p.{a}–{b}",
+  "시간을 고르지 않으면 진행률만 저장해요.": "Pick a time, or only progress is saved.",
 };
 export default en;
