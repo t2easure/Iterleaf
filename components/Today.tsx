@@ -122,10 +122,13 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
           </header>
 
       <Welcome go={go} />
-      <Briefing today={today} goal={goal} firstTitles={rows.filter((r) => r.planned > 0).map((r) => r.task.title)} />
-      <ExamRetro today={today} />
-      <ExamEve subjects={subjects} today={today} />
-      <PatternHint today={today} />
+      {/* 안내 카드는 한 번에 하나만: 시험 전날 > 시험 회고 > 아침 브리핑 > 시간 제안. 해당 없는 카드는 아무것도 그리지 않으므로 첫 번째만 보인다 */}
+      <div className="empty:hidden [&>*+*]:hidden">
+        <ExamEve subjects={subjects} today={today} />
+        <ExamRetro today={today} />
+        <Briefing today={today} goal={goal} firstTitles={rows.filter((r) => r.planned > 0).map((r) => r.task.title)} />
+        <PatternHint today={today} />
+      </div>
 
         <section className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
