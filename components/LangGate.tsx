@@ -23,7 +23,7 @@ function Splash() {
   const [stage, setStage] = useState<"draw" | "out" | "gone">(() => (firstOpen() ? "draw" : "gone"));
   useEffect(() => {
     if (stage !== "draw") return;
-    const id = setTimeout(() => setStage("out"), 2100);
+    const id = setTimeout(() => setStage("out"), 3200);
     return () => clearTimeout(id);
   }, [stage]);
   if (stage === "gone") return null;
@@ -32,9 +32,9 @@ function Splash() {
       onClick={() => setStage("out")} onAnimationEnd={(e) => { if (e.animationName === "splash-out") setStage("gone"); }} aria-hidden="true">
       <div className="aura" style={{ height: "100%", ["--aura" as string]: "var(--color-accent)", ["--aura2" as string]: "#cf7a6d" }} />
       <div className="flex flex-col items-center">
-        <span className="drop-shadow-[0_12px_28px_rgba(91,79,214,.35)]"><LogoDraw size={112} k={0.75} /></span>
-        <span className="animate-rise mt-6 text-[30px] font-bold tracking-tight" style={{ animationDelay: "900ms" }}>Iterleaf</span>
-        <span className="animate-rise mt-1 text-[13px] font-medium tracking-wide text-neutral-500" style={{ animationDelay: "1100ms" }}>Learn. Reflect. Evolve.</span>
+        <span className="drop-shadow-[0_12px_28px_rgba(91,79,214,.35)]"><LogoDraw size={112} /></span>
+        <span className="animate-rise mt-6 text-[30px] font-bold tracking-tight" style={{ animationDelay: "1300ms" }}>Iterleaf</span>
+        <span className="animate-rise mt-1 text-[13px] font-medium tracking-wide text-neutral-500" style={{ animationDelay: "1550ms" }}>Learn. Reflect. Evolve.</span>
       </div>
     </div>
   );
