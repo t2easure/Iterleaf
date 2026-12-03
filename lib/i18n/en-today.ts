@@ -242,5 +242,16 @@ const en: Record<string, string> = {
   "적용하면 시간 설정만 바뀌어요. 공부 속도는 가정이라 적용되지 않아요. 바뀐 일정은 '되돌리기'로 되돌릴 수 있어요.": "Applying changes only your hours. Study speed is just an assumption and isn't applied. You can undo the new plan with 'Undo'.",
   "{n}일 뒤": "{n} days later",
   "준비도 {n}%": "Readiness {n}%",
+  "어디까지 했어요?": "How far did you get?",
+  "예: p.{n}까지 · 절반쯤 · 다 했어 · 5.2절까지": "e.g. up to p.{n} · about half · all done · up to 5.2",
+  "예: 절반쯤 · 70% · 거의 다 · 다 했어": "e.g. about half · 70% · almost done · all done",
+  "→ {n}%로 기록해요": "→ Logs as {n}%",
+  "AI 계산": "calculated by AI",
+  "자료를 보고 계산하는 중…": "Reading the material to work it out…",
+  "AI로 계산하기 (Enter)": "Work it out with AI (Enter)",
+  "쪽, %, '절반', '다 했어'처럼 적어 주세요.": "Try a page, a %, 'half' or 'all done'.",
+  "쪽이나 단원, '절반', '다 했어'처럼 편하게 적어요.": "Write a page, a section, 'half' or 'all done', however you like.",
+  "계산하지 못했어요. 쪽이나 %로 적어 주세요.": "Couldn't work it out. Try a page or a %.",
+  "자료 '{m}' p.{a}–{b}": "material '{m}' p.{a}–{b}",
 };
 export default en;

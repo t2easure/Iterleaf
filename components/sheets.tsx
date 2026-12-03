@@ -7,6 +7,8 @@ import { fmtClock, fmtDay, fmtH } from "@/lib/format";
 import type { ProgressLog, Task } from "@/lib/types";
 import { Dot, HourChips, Icon, Sheet, ui } from "./ui";
 import { t, isEn } from "@/lib/i18n";
+import { parseProgress } from "@/lib/progressText";
+import { canMakeNotes } from "@/lib/notes";
 
 const HOURS = [0.5, 1, 1.5, 2, 3];
 
@@ -27,9 +29,31 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
   const [pages, setPages] = useState(log?.pagesDone != null ? String(log.pagesDone) : "");
   // 자료 쪽 범위가 있으면 "어디까지 봤는지"로 진행률을 계산한다
   const rng = task.pages;
-  const [reached, setReached] = useState(log?.pageReached != null ? String(log.pageReached) : "");
-  const fromReached = rng && reached ? Math.min(100, Math.max(0, Math.round(((+reached - rng.start + 1) / (rng.end - rng.start + 1)) * 100))) : null;
-  const matTitle = useStore((s) => (rng ? s.materials.find((m) => m.id === rng.materialId)?.title : undefined));
+  // 어디까지 했는지 말로: "p.24까지", "절반쯤", "다 했어"는 앱이 바로, "5.2절까지"는 AI가 자료를 보고 계산
+  const [said, setSaid] = useState(log?.pageReached != null ? `p.${log.pageReached}` : "");
+  const [aiPct, setAiPct] = useState<number | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [aiMsg, setAiMsg] = useState("");
+  const parsed = parseProgress(said, { base, rng, amount: task.amount });
+  const fromReached = aiPct ?? parsed?.pct ?? null;
+  const mat = useStore((s) => (rng ? s.materials.find((m) => m.id === rng.materialId) : undefined));
+  const matTitle = mat?.title;
+  async function askAI() {
+    if (asking) return;
+    setAsking(true); setAiMsg("");
+    try {
+      const short = sub?.shortName ?? "";
+      const where = rng ? t("자료 '{m}' p.{a}–{b}", { m: matTitle ?? "", a: rng.start, b: rng.end }) : "";
+      const prompt = [`공부 항목: '${task.title}' ${where}`, `내가 "${said.trim()}"까지 했다고 했어.`, "자료를 보고 이 항목 전체 중 어디까지 했는지 계산해서 JSON 한 줄로만 답해: {\"percent\": 0~100 정수, \"page\": 그 위치의 쪽 번호 또는 null}"].join("\n");
+      const materials = mat?.type === "file" ? [{ id: mat.id, name: `${short}__${mat.fileName || `${mat.title}.pdf`}` }] : [];
+      const r = await fetch("/api/claude", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt, materials }) });
+      const j = await r.json();
+      const m = String(j.text ?? "").match(/"percent"\s*:\s*(\d{1,3})/);
+      if (!r.ok || !m) throw new Error(j.error || "");
+      setAiPct(Math.min(100, +m[1]));
+    } catch { setAiMsg(t("계산하지 못했어요. 쪽이나 %로 적어 주세요.")); }
+    finally { setAsking(false); }
+  }
   const [saving, setSaving] = useState(false);
   const h = custom ? Math.max(0, +custom) : hours;
   const auto = Math.min(100, Math.round((base + h / Math.max(0.01, task.estHours * factor)) * 100));
@@ -40,7 +64,7 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
   function save() {
     if (saving) return;
     setSaving(true);
-    const patch = { hoursSpent: h, fractionDelta: value / 100 - base, pagesDone: fromPages != null ? +pages : undefined, pageReached: fromReached != null ? +reached : undefined };
+    const patch = { hoursSpent: h, fractionDelta: value / 100 - base, pagesDone: fromPages != null ? +pages : undefined, pageReached: aiPct == null ? parsed?.reached : undefined };
     if (log) updateLog(log.id, patch);
     else addLog({ id: uid(), date: today, taskId: task.id, ...patch });
     onClose();
@@ -59,20 +83,32 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
       ) : <p className="mb-5 text-base"><span className="text-neutral-600">{sub?.shortName} ·</span> {task.title}</p>}
       <div className="space-y-5">
         <div>
+          <label className={ui.label} htmlFor="said">{t("어디까지 했어요?")}{rng && <span className="font-normal text-neutral-500"> ({matTitle ?? t("자료")} p.{rng.start}–{rng.end})</span>}</label>
+          <input id="said" autoFocus className={ui.input} value={said} onChange={(e) => { setSaid(e.target.value); setAiPct(null); setAiMsg(""); setTouched(false); }}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && said.trim() && !parsed && canMakeNotes()) { e.preventDefault(); void askAI(); } }}
+            placeholder={rng ? t("예: p.{n}까지 · 절반쯤 · 다 했어 · 5.2절까지", { n: Math.round((rng.start + rng.end) / 2) }) : t("예: 절반쯤 · 70% · 거의 다 · 다 했어")} />
+          <p className="mt-1.5 min-h-5 text-[12.5px] text-neutral-500">
+            {fromReached != null ? <span className="font-medium text-accent">{t("→ {n}%로 기록해요", { n: fromReached })}{aiPct != null && ` (${t("AI 계산")})`}</span>
+              : said.trim() && canMakeNotes() ? <button type="button" className="font-medium text-accent hover:underline disabled:opacity-60" disabled={asking} onClick={askAI}>{asking ? t("자료를 보고 계산하는 중…") : t("AI로 계산하기 (Enter)")}</button>
+              : said.trim() ? t("쪽, %, '절반', '다 했어'처럼 적어 주세요.") : t("쪽이나 단원, '절반', '다 했어'처럼 편하게 적어요.")}
+            {aiMsg && <span className="ml-1 text-[#b3452f]">{aiMsg}</span>}
+          </p>
+        </div>
+        {!initialHours && <div>
           <span className={ui.label}>{t("공부한 시간")}</span>
           <HourChips value={custom ? -1 : hours} onChange={(x) => { setHours(x); setCustom(""); }} options={HOURS} />
           <input className={`${ui.input} mt-2`} inputMode="decimal" placeholder={t("직접 입력 (시간 단위, 예: 2.5)")} aria-label={t("공부한 시간 직접 입력")} value={custom} onChange={(e) => setCustom(e.target.value.replace(/[^\d.]/g, ""))} />
-        </div>
+        </div>}
         <div>
           <div className="mb-1.5 flex items-baseline justify-between">
             <span className="text-sm font-medium text-neutral-700">{t("진행률")}</span>
             <span className="text-base font-semibold tabular-nums">{value}%</span>
           </div>
           <div className="flex items-center gap-3">
-            <input type="range" min={0} max={100} step={5} value={value} disabled={fromPages != null || fromReached != null}
-              onChange={(e) => { setTouched(true); setProgress(+e.target.value); }} className="h-8 min-w-0 flex-1" aria-label={t("진행률")} />
-            <button type="button" disabled={fromPages != null || fromReached != null} aria-pressed={value === 100}
-              className={value === 100 ? ui.primary : ui.secondary} onClick={() => { setTouched(true); setProgress(100); }}>
+            <input type="range" min={0} max={100} step={5} value={value} disabled={fromPages != null}
+              onChange={(e) => { setTouched(true); setProgress(+e.target.value); setSaid(""); setAiPct(null); }} className="h-8 min-w-0 flex-1" aria-label={t("진행률")} />
+            <button type="button" disabled={fromPages != null} aria-pressed={value === 100}
+              className={value === 100 ? ui.primary : ui.secondary} onClick={() => { setTouched(true); setProgress(100); setSaid(""); setAiPct(null); }}>
               {t("다 끝냈어요")}
             </button>
           </div>
@@ -81,16 +117,7 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
             {!touched && fromPages == null && h > 0 && t(" · 예상 {a} 중 {b}이라 {c}%로 계산했어요. 다르면 직접 바꿔 주세요.", { a: fmtH(task.estHours), b: fmtH(h), c: auto })}
           </p>
         </div>
-        {rng ? (
-          <div>
-            <label className={ui.label} htmlFor="reached">{t("어디까지 봤어요?")} <span className="font-normal text-neutral-500">({matTitle ?? t("자료")} p.{rng.start}–{rng.end})</span></label>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-neutral-600">p.</span>
-              <input id="reached" className={ui.input} inputMode="numeric" placeholder={`${rng.start}~${rng.end}`} value={reached} onChange={(e) => setReached(e.target.value.replace(/\D/g, ""))} />
-              <button type="button" className={ui.secondary} onClick={() => setReached(String(rng.end))}>{t("끝까지")}</button>
-            </div>
-          </div>
-        ) : task.amount ? (
+        {!rng && task.amount ? (
           <div>
             <label className={ui.label} htmlFor="pages">{t("이번에 본 쪽수")} <span className="font-normal text-neutral-500">{t("(전체 {n}쪽, 선택)", { n: task.amount })}</span></label>
             <input id="pages" className={ui.input} inputMode="numeric" value={pages} onChange={(e) => setPages(e.target.value.replace(/\D/g, ""))} />
