@@ -11,7 +11,7 @@
 
 <p align="center"><a href="#getting-started-mac"><img src="docs/brand/start-en.svg" height="60" alt="Get Iterleaf"></a> <a href="https://t2easure.github.io/Iterleaf/?lang=en"><img src="docs/brand/demo-en.svg" height="60" alt="Try it online"></a></p>
 
-<p align="center"><a href="https://t2easure.github.io/Iterleaf/?lang=en"><img src="docs/screenshots/tour-en.gif" width="880" alt="Iterleaf tour: today, exam rail, schedule, subjects, study log, search, ask about a subject"></a></p>
+<p align="center"><a href="https://t2easure.github.io/Iterleaf/?lang=en"><img src="docs/screenshots/tour-en.gif" width="880" alt="Iterleaf tour: today, exam rail, schedule, subjects, study log, ask about a subject"></a></p>
 
 <table align="center">
 <tr>
@@ -49,8 +49,20 @@ A single study space where planning and doing, understanding and review are conn
 
 ## Tour
 
+> Everything Iterleaf can **do** (design aside), screen by screen. All animations are recorded with fictional sample data.
+
 ### Today
-Today's tasks, a timer, time studied today with three rings (study, review, quiz), days left until each exam and how ready you are for each subject. Check off a task and its progress goes up and the rest of the schedule is rebuilt.
+- **Continue studying:** reopens the material you were reading at the page you left off, and starts the timer if that subject is on today's plan.
+- **Today's tasks:** check one off to log today's share; progress goes up and the rest of the schedule is rebuilt. You can also log the exact hours or pages.
+- **Timer and focus mode:** start with one click and log when you stop. Focus mode (F) clears the screen; Space pauses and resumes.
+- **Pick today's tasks / change today's hours:** on days that don't go to plan, choose your own tasks or change today's available hours.
+- **Three rings:** how much study, review and quiz you did today at a glance.
+- **Pace suggestion:** if your recent log differs a lot from your set hours, it suggests matching them.
+- **Schedule alerts:** a red box tells you when there isn't enough time before an exam. Acknowledge it or clear it with ✕.
+- **Morning briefing, end-of-day card, exam-eve summary:** what to do in the morning, what you did in the evening, and what to look at last the night before an exam.
+- **Today's review:** up to 5 questions you got wrong come back each day, spaced out. Get one right three times in a row and it leaves your mistake list.
+
+<p align="center"><img src="docs/screenshots/continue-en.gif" width="880" alt="Continue studying: the last notes open and the timer starts"></p>
 
 ### Exam rail
 Everything from today to your last exam on one line. The nearest exam gently pulses; hover over a pin to see readiness, remaining work and the next task.
@@ -58,40 +70,60 @@ Everything from today to your last exam on one line. The nearest exam gently pul
 <p align="center"><img src="docs/screenshots/rail-light-en.jpg" width="880" alt="Exam rail"></p>
 
 ### Schedule
-Tasks are placed within your daily available hours, earliest exam first, so each subject is done by the day before its exam. View it as a calendar, list or timeline. The screen turns dark at night.
+Tasks are placed within your daily available hours, earliest exam first, so each subject is done by the day before its exam.
+- **Calendar, list and timeline** views with a subject filter; the screen turns dark at night.
+- **Click a day** to change its hours, or pin, move and add tasks.
+- **Drag to move:** drag a block on the calendar to another day. A planned block is pinned there (drop it on a past day to log it as done that day); a block you already studied has its log date changed.
+- **Rebuild plan:** write instructions like "Econ on the weekend" and the AI rebuilds the plan. Afterwards it shows the old and new schedule side by side for each day (removed in red, added in green), and you can undo it in one step.
+- **View changes:** when checking off or logging changes the schedule, "View changes" in the notice opens the same side-by-side view.
+- **What if:** take today off, change weekday/weekend hours, or assume you study slower than estimated, and see right away whether you'd still finish before your exams. Apply the hours if you like the result.
 
 <p align="center"><img src="docs/screenshots/plan-night-en.jpg" width="880" alt="Schedule (night)"></p>
+<p align="center"><img src="docs/screenshots/replan-en.gif" width="880" alt="Rebuild plan: write instructions and the schedule changes"></p>
+<p align="center"><img src="docs/screenshots/whatif-en.gif" width="880" alt="What if: time left before exams after taking today off at a slower pace"></p>
 
 ### Subjects
-Estimated time, time left, progress and planned date for each task. Keep lecture materials in each subject's library and link the pages each task covers.
+- Edit subjects (name, exam date, color) and tasks (type, estimate, order).
+- **Library:** keep lecture files and links, and link the pages each task covers.
+- **Complete or delete in place:** click a task's circle to mark it done, or the trash icon to delete it. Your study log stays.
+- **Estimate from materials:** the AI reads your materials and estimates each task. It keeps running in the background, and uses your own pace once you have a log.
 
 <p align="center"><img src="docs/screenshots/subjects-light-en.jpg" width="880" alt="Subjects"></p>
 
 ### Ask about a subject (⌘J)
 Stuck while studying? Just ask. **The AI reads the lecture materials you uploaded** and answers in your language and cites the pages it used as `(material p.N)`. Click a citation to open that page.
 
-- Comparisons as tables, key points in bold: answers you can study from directly.
-- Paste (⌘V) or drop a screenshot of a problem and ask about it.
-- Pick a range for a **quiz** (5 or 10 questions) or a **mock exam** (10–20 questions). One click makes a **weak-spot note** of concepts you keep missing, or a **one-page summary** for the night before. Questions you got wrong come back in the next quiz.
-- Each subject keeps its own conversation, and answers are based on the material you are viewing.
-- Select text in a note or a PDF and an **"Ask AI"** button appears; click it to ask about that passage.
+- **Select to ask:** select text in a note or a PDF and an **Ask ChatGPT/Claude** button appears.
+- **Ask with a picture:** paste (⌘V) or drop a screenshot of a problem.
+- **Quiz and mock exam:** pick a range for a quiz (5 or 10 questions) or a timed mock exam (10–20). Each answer is graded on the spot with an explanation and the source page.
+- **Retry mistakes, weak spots, one-page summary:** redo only what you got wrong, collect concepts you keep missing, or make a printable one-page summary for the night before.
+- **Page memos and image pages:** leave a memo on any page, and insert a pasted image into a PDF as a new page after the one you choose.
+- Each subject keeps its own conversation, answers are based on the material you are viewing, and the chat window can be dragged and resized.
 
-<p align="center"><img src="docs/screenshots/chat-light-en.jpg" width="880" alt="Ask about a subject"></p>
+<p align="center"><img src="docs/screenshots/ask-drag-en.gif" width="880" alt="Select text in notes and ask the AI"></p>
+<p align="center"><img src="docs/screenshots/quiz-en.gif" width="880" alt="Quiz: graded with an explanation as you answer"></p>
+
+### Adjust the plan by chatting
+Say something like "Did 1 more hour of Ch5, almost done. The exam moved 2 days later" and it proposes changes to progress, estimates, pinned dates, exam dates, subjects, or default study hours. Apply only the ones you pick, and undo if needed.
+
+<p align="center"><img src="docs/screenshots/plan-chat-en.gif" width="880" alt="Adjust the plan by chatting: progress and exam date applied"></p>
 
 ### Study notes
-Add lecture materials and lecture transcripts (several, each titled by class), write your instructions, and the AI writes study notes in a pen-color style (definitions blue, exam points red, examples green) along with a task list. **Figures, charts and diagrams from the slides are placed where each one is explained.** If you pick your own handwritten notes PDF as the base, **the original pages stay untouched**, and only the new content is inserted between the right pages. Progress shows in the sidebar while it works.
+Add lecture materials and lecture transcripts (several, each titled by class), write your instructions, and the AI writes study notes in a pen-color style (definitions blue, exam points red, examples green) along with a task list. **Figures, charts and diagrams from the slides are placed where each one is explained.** If you pick your own handwritten notes PDF as the base, **the original pages stay untouched**, and only the new content is inserted between the right pages. Progress shows in the sidebar, and it keeps going if you close the panel.
 
 <p align="center"><img src="docs/screenshots/notes-light-en.jpg" width="880" alt="Study notes"></p>
 
 ### Study log
-Actual study time by day and subject, with a calendar. As your log grows, "Estimate from materials" uses your own pace (time per page, actual vs. estimated) to re-estimate the remaining tasks.
+- Actual study time by day and subject, a calendar heatmap and your study streak.
+- Edit or delete entries. After an exam, an **exam reflection** compares plan vs. actual and keeps your notes.
+- After logging, it offers a **mini quiz** on what you just studied, and checks the real time if a timer ran too long.
 
 <p align="center"><img src="docs/screenshots/records-light-en.jpg" width="880" alt="Study log"></p>
 
 ### Also
-- Adjust the plan by chatting: progress, estimates, pinned dates, exam dates, adding or removing subjects, default study hours
-- Transitions that connect screens, a light that follows the cursor, a focus mode for the timer
-- Automatic dark screen from 10 p.m. to 6 a.m.
+- **Settings:** language (Korean/English; AI answers follow it), AI account, model and effort, default weekday/weekend hours and per-date exceptions, backup export/import (JSON or zip), theme (auto, light, dark), Quit Iterleaf.
+- **AI usage:** your 5-hour and weekly usage shows at the bottom left.
+- **Auto-update and desktop app:** new versions apply on their own; launch from the desktop icon.
 
 ## Getting started (Mac)
 
@@ -150,7 +182,7 @@ npm run build:html   # single HTML file without a server (no AI features)
 ```
 
 - Demo: pushing to main runs [.github/workflows/demo.yml](.github/workflows/demo.yml), which publishes the single HTML file to GitHub Pages.
-- README images: [scripts/readme/](scripts/readme/) (captured with fictional sample data; the animated preview at the top is `tour.mjs`)
+- README images: [scripts/readme/](scripts/readme/) (captured with fictional sample data; animations are `clips.mjs`)
 
 - Scheduling: [lib/scheduler.ts](lib/scheduler.ts)
 - AI runner (shared by Claude Code / Codex): [lib/server/ai.ts](lib/server/ai.ts)
