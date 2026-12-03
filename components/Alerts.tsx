@@ -6,10 +6,10 @@ import { fmtH } from "@/lib/format";
 import { Icon } from "./ui";
 import { t } from "@/lib/i18n";
 
-const KEY = "study-planner-seen-alerts";
-const read = (): string[] => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
+const KEY = "study-planner-seen-alerts", CLEARED = "study-planner-cleared-alerts";
+const read = (k = KEY): string[] => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch { return []; } };
 
-/** 일정 경고: '확인'한 문구는 접어 두고(오늘·전체 일정 공통), 새 경고가 생기면 다시 펼친다 */
+/** 일정 경고: '확인'한 문구는 작은 표시로 접고, '지우기'한 문구는 표시까지 없앤다(오늘·전체 일정 공통). 새 경고가 생기면 다시 펼친다 */
 export function useAlerts(schedule: Schedule) {
   const subjects = useStore((s) => s.subjects);
   const short = (id: string) => subjects.find((s) => s.id === id)?.shortName ?? "";
@@ -17,8 +17,11 @@ export function useAlerts(schedule: Schedule) {
   const [seen, setSeen] = useState<string[]>(read);
   const [reopen, setReopen] = useState(false);
   const open = alerts.length > 0 && (reopen || alerts.some((n) => !seen.includes(n)));
+  const [cleared, setCleared] = useState<string[]>(() => read(CLEARED));
   const dismiss = () => { setSeen(alerts); setReopen(false); localStorage.setItem(KEY, JSON.stringify(alerts)); };
-  return { alerts, open, dismiss, reopen: () => setReopen(true) };
+  const clear = () => { dismiss(); setCleared(alerts); localStorage.setItem(CLEARED, JSON.stringify(alerts)); };
+  const chip = !open && alerts.some((n) => !cleared.includes(n));
+  return { alerts, open, chip, dismiss, clear, reopen: () => setReopen(true) };
 }
 
 export function AlertBox({ a, className = "" }: { a: ReturnType<typeof useAlerts>; className?: string }) {
@@ -29,16 +32,20 @@ export function AlertBox({ a, className = "" }: { a: ReturnType<typeof useAlerts
         {a.alerts.map((n) => <p key={n} className="flex gap-2"><Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />{n}</p>)}
       </div>
       <button aria-label={t("알림 확인")} className="h-7 shrink-0 rounded-md px-2.5 text-[12.5px] font-semibold hover:bg-[#f5ddd5]" onClick={a.dismiss}>{t("확인")}</button>
+      <button aria-label={t("알림 지우기")} title={t("알림 지우기")} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-[#f5ddd5]" onClick={a.clear}><Icon name="x" className="h-4 w-4" /></button>
     </div>
   );
 }
 
 /** 접혀 있을 때 보이는 작은 표시 */
 export function AlertChip({ a }: { a: ReturnType<typeof useAlerts> }) {
-  if (a.open || !a.alerts.length) return null;
+  if (!a.chip) return null;
   return (
-    <button onClick={a.reopen} className="animate-fade flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold text-[#a8402c] transition-colors hover:bg-[#fbefe9]" title={t("일정 알림 보기")}>
-      <Icon name="alert" className="h-3.5 w-3.5" />{t("알림")} {a.alerts.length}
-    </button>
+    <span className="animate-fade flex items-center rounded-full text-[12px] font-semibold text-[#a8402c]">
+      <button onClick={a.reopen} className="flex items-center gap-1 rounded-full py-0.5 pl-2 pr-1 transition-colors hover:bg-[#fbefe9]" title={t("일정 알림 보기")}>
+        <Icon name="alert" className="h-3.5 w-3.5" />{t("알림")} {a.alerts.length}
+      </button>
+      <button onClick={a.clear} className="flex h-5 w-5 items-center justify-center rounded-full opacity-60 transition-opacity hover:bg-[#fbefe9] hover:opacity-100" aria-label={t("알림 지우기")} title={t("알림 지우기")}><Icon name="x" className="h-3 w-3" /></button>
+    </span>
   );
 }
