@@ -108,6 +108,8 @@ const en: Record<string, string> = {
   "폭 맞춤 (⌘0)": "Fit width (⌘0)",
   "{where}에 있는 부분이에요.": "This is from {where}.",
   "인용 빼기": "Remove quote",
+  "{ai} 답변": "{ai}'s answer",
+  "이 부분이 무슨 뜻인지 설명해 줘.": "Explain what this part means.",
   "이 부분에 대해 물어볼 것 (비워 두면 쉽게 설명해 줘요)": "Ask about this part (leave empty for a simple explanation)",
   "내 정리 스타일": "My note style",
   "선택 · 예전에 직접 만든 정리": "optional · notes you made before",

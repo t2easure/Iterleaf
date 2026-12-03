@@ -7,7 +7,7 @@ import { uid, useStore } from "@/lib/store";
 import { useSide } from "@/lib/side";
 import { answerPlan, askPlan, planPrompt, sayPlan } from "@/lib/plan";
 import { fmtH, hash } from "@/lib/format";
-import { Md } from "./SidePanel";
+import { Md, SelectAsk } from "./SidePanel";
 import { Icon, Waiting, ui } from "./ui";
 import { t } from "@/lib/i18n";
 
@@ -38,6 +38,8 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
   const [note, setNote] = useState("");
   const [picked, setPicked] = useState<Record<string, boolean[]>>({});
   const [details, setDetails] = useState(false);
+  const [quote, setQuote] = useState<string | null>(null); // 답변에서 드래그해 붙인 인용
+  const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [planChat.length, planBusy, paste]);
 
@@ -101,12 +103,14 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
     setPaste("");
   }
   async function send(text = memo) {
-    const t = text.trim();
-    if (!t || planBusy) return;
+    // 인용이 붙어 있으면: 「인용」 + 내 말 (비어 있으면 무슨 뜻인지 묻는다)
+    const msg = quote ? `「${quote}」\n\n${text.trim() || t("이 부분이 무슨 뜻인지 설명해 줘.")}` : text.trim();
+    if (!msg || planBusy) return;
     set({ memo: "" });
+    setQuote(null);
     setNote("");
-    if (local) return askPlan(t, { today, schedule });
-    sayPlan(t);
+    if (local) return askPlan(msg, { today, schedule });
+    sayPlan(msg);
     await copyOut();
   }
 
@@ -115,7 +119,8 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
 
   return (
     <section className="flex h-full flex-col" aria-label={t("계획 조정 대화")}>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-2 pr-1">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-2 pr-1">
+      <SelectAsk className="space-y-3" onAsk={(x) => { setQuote(x.slice(0, 1500)); input.current?.focus(); }}>
         {!planChat.length && (
           <div className="rounded-2xl bg-surface p-5 text-[14px] leading-relaxed text-neutral-600">
             <p className="font-semibold text-neutral-900">{t("공부한 내용이나 바꾸고 싶은 걸 편하게 말해 보세요")}</p>
@@ -188,6 +193,7 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
         {planBusy && <Waiting since={planBusy} label={t("계획과 자료를 살펴보는 중")} />}
         {lastError && !planBusy && paste === null && <button className={ui.secondary} onClick={copyOut}><Icon name="copy" className="h-4 w-4" />{t("보낼 내용 복사해서 직접 묻기")}</button>}
         <div ref={end} />
+      </SelectAsk>
       </div>
 
       <div className="shrink-0 pt-2">
@@ -201,12 +207,24 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
             </div>
           </div>
         )}
-        <div className="flex items-end gap-2 rounded-xl bg-surface p-1.5 shadow-soft">
-          <textarea aria-label={t("계획 조정 메시지")} rows={2} value={memo} placeholder={t("공부한 내용이나 바꾸고 싶은 것 (Enter 보내기, Shift+Enter 줄바꿈)")}
+        <div className="rounded-xl bg-surface p-1.5 shadow-soft">
+        {quote && (
+          <div className="animate-rise mx-0.5 mb-1.5 flex items-start gap-2 rounded-lg bg-paper px-2.5 py-2 shadow-soft">
+            <span className="mt-0.5 w-[3px] shrink-0 self-stretch rounded-full bg-accent/60" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11.5px] font-semibold text-accent">{t("{ai} 답변", { ai: aiName })}</span>
+              <span className="line-clamp-2 text-[12.5px] leading-snug text-neutral-600">{quote}</span>
+            </span>
+            <button className={`${ui.icon} h-6 w-6`} onClick={() => setQuote(null)} aria-label={t("인용 빼기")}><Icon name="x" className="h-3.5 w-3.5" /></button>
+          </div>
+        )}
+        <div className="flex items-end gap-2">
+          <textarea ref={input} aria-label={t("계획 조정 메시지")} rows={2} value={memo} placeholder={quote ? t("이 부분에 대해 물어볼 것 (비워 두면 쉽게 설명해 줘요)") : t("공부한 내용이나 바꾸고 싶은 것 (Enter 보내기, Shift+Enter 줄바꿈)")}
             className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-[14px] outline-none placeholder:text-neutral-400"
             onChange={(e) => set({ memo: e.target.value })}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
-          <button className={`${ui.primary} h-9 w-9 px-0`} onClick={() => send()} disabled={!!planBusy || !memo.trim()} aria-label={t("보내기")}><Icon name={local ? "send" : "copy"} className="h-4 w-4" /></button>
+          <button className={`${ui.primary} h-9 w-9 px-0`} onClick={() => send()} disabled={!!planBusy || (!memo.trim() && !quote)} aria-label={t("보내기")}><Icon name={local ? "send" : "copy"} className="h-4 w-4" /></button>
+        </div>
         </div>
         <div className="mt-1.5 flex items-center gap-2 text-[12px] text-neutral-500">
           <span className="min-w-0 flex-1">{local ? t("창을 닫거나 다른 화면을 봐도 답은 여기에 남아요.") : t("파일로 연 앱에서는 복사해서 Claude 채팅에 붙여 넣는 방식으로 써요.")}</span>

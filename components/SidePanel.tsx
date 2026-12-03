@@ -123,6 +123,31 @@ function askAbout(subjectId: string, passage: string, where: string) {
   useSide.setState({ chatSubject: subjectId, chatOpen: true, quote: { subjectId, text: passage.trim().slice(0, 1500), where } });
 }
 
+/** 안에서 글을 드래그하면 그 위에 '물어보기' 버튼을 띄운다 (AI 답변을 다시 물어볼 때) */
+export function SelectAsk({ onAsk, className = "", children }: { onAsk: (text: string) => void; className?: string; children: ReactNode }) {
+  const aiName = useAIName((s) => s.name);
+  const box = useRef<HTMLDivElement>(null);
+  const [sel, setSel] = useState<{ text: string; x: number; y: number } | null>(null);
+  const check = () => setTimeout(() => {
+    const s = window.getSelection(), text = s?.toString().trim() ?? "", el = box.current;
+    if (!text || !s?.rangeCount || !el || !el.contains(s.getRangeAt(0).commonAncestorContainer)) return setSel(null);
+    const r = s.getRangeAt(0).getBoundingClientRect(), host = el.getBoundingClientRect();
+    setSel({ text, x: r.left - host.left + r.width / 2, y: r.top - host.top });
+  }, 0);
+  return (
+    <div ref={box} className={`relative ${className}`} onMouseUp={check} onKeyUp={check}>
+      {children}
+      {sel && (
+        <button className="animate-pop absolute z-20 flex -translate-x-1/2 -translate-y-full items-center gap-1.5 whitespace-nowrap rounded-full bg-neutral-900 px-3 py-1.5 text-[12.5px] font-semibold text-white shadow-pop"
+          style={{ left: sel.x, top: sel.y - 8 }} onMouseDown={(e) => e.preventDefault()} onMouseUp={(e) => e.stopPropagation()}
+          onClick={() => { onAsk(sel.text); setSel(null); window.getSelection()?.removeAllRanges(); }}>
+          <Icon name="chat" className="h-3.5 w-3.5" />{t("{ai}에게 물어보기", { ai: aiName })}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Viewer() {
   const [loaded, setLoaded] = useState<Record<string, boolean>>({}); // 자료별로 다 불러왔는지
   const [sel, setSel] = useState<{ text: string; x: number; y: number } | null>(null); // 정리본에서 드래그한 글
@@ -360,6 +385,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2"
         onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
+      <SelectAsk onAsk={(x) => sid && askAbout(sid, x, t("{ai} 답변", { ai: aiName }))}>
         {!msgs.length && (
           <div className="mt-6 rounded-2xl bg-surface p-5 text-[14px] leading-relaxed text-neutral-600">
             <p className="font-semibold text-neutral-900">{t("{name}에 대해 물어보세요", { name: subject?.name ?? "" })}</p>
@@ -383,6 +409,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
           {err && <p role="alert" className="rounded-lg bg-[#fbebe7] px-3 py-2 text-[13px] text-[#b3452f]">{t("답을 받지 못했어요: {err}", { err })}</p>}
           <div ref={end} />
         </div>
+      </SelectAsk>
       </div>
       <div className="max-h-[80%] shrink-0 overflow-y-auto border-t border-neutral-200/70 p-3">
         {images.length > 0 && (
