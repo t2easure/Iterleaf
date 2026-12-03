@@ -44,7 +44,7 @@ export default function Subjects({ schedule, today, selected, onSelect }: { sche
           <Icon name="plus" className="h-4 w-4" />과목 추가
         </button>
       </header>
-      <div className="grid items-start gap-10 @2xl:grid-cols-[250px_minmax(0,1fr)]">
+      <div className="grid items-start gap-10 @4xl:grid-cols-[250px_minmax(0,1fr)]">
         <ul className="-mx-2 space-y-1 [perspective:900px]">
           {sorted.map((s) => {
             const st = stats(s, tasks, schedule);
@@ -248,9 +248,10 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
           <div className="px-3 py-2"><button className={ui.ghost} onClick={addRow}><Icon name="plus" className="h-4 w-4" />공부 항목 추가</button></div>
         </div>
       ) : (
-        <div className="mt-6">
-          <div className="grid grid-cols-[28px_minmax(0,1fr)_80px_110px_96px_36px] @3xl:grid-cols-[28px_minmax(0,1fr)_80px_90px_90px_150px_110px_36px] items-center gap-x-3 border-b border-neutral-200/70 px-2 pb-2 text-[12px] font-semibold text-neutral-400">
-            <span /><span>공부 항목</span><span className="hidden @3xl:block">유형</span><span className="hidden text-right @3xl:block">예상</span><span className="text-right">남은 시간</span><span>진행률</span><span>예정</span><span />
+        // 표 폭을 기준으로 칸 수를 정한다 (화면 전체 폭이 아니라: 창이 좁거나 옆 패널이 열려도 제목이 눌리지 않게)
+        <div className="@container mt-6">
+          <div className="grid grid-cols-[24px_minmax(0,1fr)_76px_92px] @xl:grid-cols-[28px_minmax(0,1fr)_80px_110px_96px_36px] @3xl:grid-cols-[28px_minmax(0,1fr)_80px_90px_90px_150px_110px_36px] items-center gap-x-3 border-b border-neutral-200/70 px-2 pb-2 text-[12px] font-semibold text-neutral-400">
+            <span /><span>공부 항목</span><span className="hidden @3xl:block">유형</span><span className="hidden text-right @3xl:block">예상</span><span className="text-right">남은 시간</span><span className="hidden @xl:block">진행률</span><span>예정</span><span className="hidden @xl:block" />
           </div>
           <ul ref={listRef}>
             {st.list.map((t) => {
@@ -259,7 +260,7 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
               const doc = t.pages && materials.find((m) => m.id === t.pages!.materialId);
               return (
                 <li key={t.id} data-flip={t.id} className="group border-b border-neutral-200/50 last:border-0">
-                  <div className="grid grid-cols-[28px_minmax(0,1fr)_80px_110px_96px_36px] @3xl:grid-cols-[28px_minmax(0,1fr)_80px_90px_90px_150px_110px_36px] items-center gap-x-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface">
+                  <div className="grid grid-cols-[24px_minmax(0,1fr)_76px_92px] @xl:grid-cols-[28px_minmax(0,1fr)_80px_110px_96px_36px] @3xl:grid-cols-[28px_minmax(0,1fr)_80px_90px_90px_150px_110px_36px] items-center gap-x-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface">
                     {/* 전체 항목 완료 여부 (누를 수 없음: 체크만으로 공부 기록이 생기지 않도록) */}
                     <span title={complete ? "전체 완료" : t.doneFraction > 0 ? "진행 중" : "시작 전"} className="grid place-items-center">
                       <Ring value={t.doneFraction} size={20} stroke={3} color={subject.color} />
@@ -274,13 +275,13 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
                     <span className="hidden text-[13px] text-neutral-500 @3xl:block">{KIND[t.kind]}</span>
                     <span className="hidden text-right text-[13.5px] tabular-nums text-neutral-700 @3xl:block">{fmtH(t.estHours)}</span>
                     <span className="text-right text-[13.5px] tabular-nums text-neutral-500">{complete ? "–" : fmtH(Math.round((schedule.remaining[t.id] ?? 0) * 2) / 2)}</span>
-                    <span className="flex items-center gap-2"><Bar value={t.doneFraction} color={subject.color} className="flex-1" label="진행률" /><span className="w-9 text-right text-[12.5px] font-medium tabular-nums text-neutral-500">{Math.round(t.doneFraction * 100)}%</span></span>
+                    <span className="hidden items-center gap-2 @xl:flex"><Bar value={t.doneFraction} color={subject.color} className="flex-1" label="진행률" /><span className="w-9 text-right text-[12.5px] font-medium tabular-nums text-neutral-500">{Math.round(t.doneFraction * 100)}%</span></span>
                     <span className="text-[13px]">
                       {p.length > 1 ? (
                         <button className="tabular-nums text-accent hover:underline" onClick={() => setOpen(open === t.id ? null : t.id)} aria-expanded={open === t.id}>{when(t)}</button>
                       ) : <span className={`tabular-nums ${when(t) === "미배정" ? "font-semibold text-[#b3452f]" : when(t) === "완료" || when(t) === "미완료" ? "text-neutral-400" : "text-neutral-600"}`}>{when(t)}</span>}
                     </span>
-                    <span className="text-right">
+                    <span className="hidden text-right @xl:block">
                       {!complete && !over && (
                         <button className={`${ui.icon} opacity-0 group-hover:opacity-100 focus:opacity-100`} onClick={() => setPinFor(t)} aria-label={`${t.title} 오늘 공부하기`} title="오늘 공부하기"><Icon name="pin" className="h-4 w-4" /></button>
                       )}
