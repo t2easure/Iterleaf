@@ -16,7 +16,7 @@ export const NOTE_STYLE_GUIDE = `
   <div class="box link"><p class="t">💡 개념 연결</p>…</div>     초록 점선 = 다른 장과의 연결
 - 글자 색: <span class="r">빨강 강조</span> <span class="b">파랑 용어</span> <span class="g">초록 예시</span>
 - 비교는 <table>(첫 행 <th>). 코드·SQL·의사코드는 <pre>.
-- 슬라이드의 그림은 넣을 수 없으니, 그림이 말하는 내용을 표·단계 목록·의사코드로 옮긴다.
+- 슬라이드의 그림·도표는 아래 "그림 넣기" 규칙대로 figure로 넣고, 그림이 말하는 핵심은 옆에 표·단계 목록·의사코드로도 정리한다.
 - 강의 전사본에서 교수님이 "시험에 나온다/중요하다/헷갈린다"고 한 부분은 ★★★ 박스로, 교수님이 든 예시와 비유는 그대로 살린다.
 - "왜 그런가"를 꼭 설명한다 (예: 왜 option 3이 좋은가, 왜 방향이 반대인가).
 - 마지막 장: <section class="chapter"><h1>최종 정리</h1><p class="sub">비교표 & 핵심 체크리스트</p> 비교표들 + <ol class="check">핵심 체크리스트</ol></section>
@@ -51,6 +51,10 @@ th,td{border:1.5px solid #555;padding:6px 10px;vertical-align:top}th{background:
 pre{background:#f6f6f4;border:1px solid #ddd;border-radius:6px;padding:10px 14px;font-size:13px;overflow-x:auto;white-space:pre-wrap}
 code{background:#f0f0ee;border-radius:4px;padding:0 4px;font-size:13px}
 .check li{margin:6px 0}
+figure.slide{margin:16px auto;padding:10px;background:#fff;border:1.5px solid #e3e0ea;border-radius:8px;break-inside:avoid;text-align:center}
+figure.slide img{max-width:100%;max-height:420px;border-radius:4px}
+figure.slide figcaption{margin-top:6px;font-size:13.5px;color:#444;text-align:left}
+figure.slide .src{margin:2px 0 0;font-size:11.5px;color:#999;text-align:right}
 @media print{body{background-size:22px 22px;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{padding:0}}
 `;
 

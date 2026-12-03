@@ -2,19 +2,16 @@
 import { useEffect, useState } from "react";
 import { BrandLoader } from "./States";
 import { useAIName } from "@/lib/aiClient";
-import { loadBlob } from "@/lib/files";
+import { clearEst, startEstimate, useEst, type Est } from "@/lib/estimate";
 import { canMakeNotes } from "@/lib/notes";
 import { orderedTasks } from "@/lib/scheduler";
 import { uid, useStore } from "@/lib/store";
 import { fmtH, KIND } from "@/lib/format";
-import { paceLine, paceRows, paceSum, paceText } from "@/lib/pace";
+import { paceLine, paceRows, paceSum } from "@/lib/pace";
 import type { Subject, Task } from "@/lib/types";
 import { Icon, Sheet, ui } from "./ui";
 
-type Est = { taskId?: string; title?: string; kind?: Task["kind"]; doc: string; start: number; end: number; estHours: number; difficulty?: string; reason?: string };
 const half = (h: number) => Math.max(0.5, Math.round(h * 2) / 2);
-/** 서버가 올린 파일에 붙이는 이름과 같은 규칙 (docN + 원래 확장자) */
-const extOf = (name: string) => /\.[^./\\]*$/.exec(name)?.[0] || ".pdf";
 const DIFF: Record<string, string> = { 쉬움: "bg-[#e6f2ea] text-[#24603f]", 보통: "bg-neutral-100 text-neutral-600", 어려움: "bg-[#fbebe7] text-[#a8402c]" };
 
 /** 자료함 문서 기준으로 공부 항목의 쪽 범위·예상 시간 정하기 */
@@ -22,11 +19,11 @@ export default function EstimateSheet({ subject, onClose }: { subject: Subject; 
   const { materials, tasks, logs, commit } = useStore();
   const docs = materials.filter((m) => m.subjectId === subject.id && m.type === "file");
   const list = orderedTasks(tasks, subject.id);
-  const [busy, setBusy] = useState(false);
-  const [since, setSince] = useState(0);
   const ai = useAIName((s) => s.name);
-  const [err, setErr] = useState("");
-  const [res, setRes] = useState<{ tasks: Est[]; missing: Est[]; docIds: string[] } | null>(null);
+  // 계산은 창과 따로 돈다 (lib/estimate.ts): 창을 닫아도 이어지고, 다시 열면 결과가 남아 있다
+  const job = useEst((s) => s.jobs[subject.id]);
+  const busy = job?.status === "running", since = job?.since ?? 0, err = job?.status === "failed" ? job.error ?? "" : "";
+  const res = job?.status === "done" ? job.res ?? null : null;
   const [on, setOn] = useState<boolean[]>([]);
   // 읽을 자료: 기본은 전부, 필요한 것만 골라서 계산할 수 있다
   const [use, setUse] = useState<string[]>(() => docs.map((m) => m.id));
@@ -38,35 +35,9 @@ export default function EstimateSheet({ subject, onClose }: { subject: Subject; 
   /** 적용할 시간: 끝낸 항목은 실제 기록으로 구한 값(있으면)을 그대로 쓴다. 그래야 일정의 속도 보정과 겹치지 않는다 */
   const hoursOf = (e: Est) => { const r = rowOf(e.taskId); return half(r?.state === "done" && r.impliedTotal != null ? r.impliedTotal : e.estHours); };
 
-  async function run() {
-    setBusy(true);
-    setSince(Date.now());
-    setErr("");
-    try {
-      const fd = new FormData();
-      fd.set("subjectName", subject.name);
-      fd.set("tasks", JSON.stringify(list.map((t) => ({ taskId: t.id, title: t.title, kind: t.kind, 현재예상: t.estHours, 완료율: Math.round(t.doneFraction * 100) }))));
-      const ids: string[] = [], names: string[] = [];
-      for (const m of chosenDocs) {
-        const b = await loadBlob(m.id);
-        const fileName = m.fileName ?? `${m.title}.pdf`;
-        if (b) { fd.append("files", new File([b], fileName, { type: m.mimeType })); ids.push(m.id); names.push(`doc${ids.length}${extOf(fileName)}`); }
-      }
-      // 이미 한 공부의 실제 시간·진도·쪽당 속도 (이 과목 자세히 + 전체 요약)
-      fd.set("history", paceText({ subjectId: subject.id, tasks: [...list, ...tasks.filter((t) => t.subjectId !== subject.id)], logs, docName: (id) => names[ids.indexOf(id)] }));
-      const r = await fetch("/api/estimate", { method: "POST", body: fd });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error);
-      const t: Est[] = (j.tasks ?? []).filter((x: Est) => list.some((y) => y.id === x.taskId) && x.end >= x.start && x.estHours > 0);
-      const mi: Est[] = (j.missing ?? []).filter((x: Est) => x.title && x.end >= x.start && x.estHours > 0);
-      setRes({ tasks: t, missing: mi, docIds: ids });
-      setOn([...t.map(() => true), ...mi.map(() => false)]);
-    } catch (e) {
-      setErr((e as Error).message || "계산하지 못했어요.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const run = () => startEstimate({ subject, docs: chosenDocs, list, tasks, logs });
+  // 결과가 오면 기존 항목은 골라 둔 채로, 새 항목 제안은 고르지 않은 채로
+  useEffect(() => { if (res) setOn([...res.tasks.map(() => true), ...res.missing.map(() => false)]); }, [res]);
 
   const docId = (doc: string) => res?.docIds[+doc.replace(/\D/g, "") - 1];
   const docTitle = (doc: string) => materials.find((m) => m.id === docId(doc))?.title ?? doc;
@@ -83,6 +54,7 @@ export default function EstimateSheet({ subject, onClose }: { subject: Subject; 
       else next.push({ id: uid(), subjectId: subject.id, title: e.title!, kind: (["study", "practice", "review"].includes(e.kind ?? "") ? e.kind : "study") as Task["kind"], estHours: half(e.estHours), order: order++, doneFraction: 0, pages });
     });
     commit("자료 기준으로 예상 시간을 맞췄어요", { tasks: next });
+    clearEst(subject.id);
     onClose();
   }
 
@@ -151,7 +123,10 @@ export default function EstimateSheet({ subject, onClose }: { subject: Subject; 
             })}
             {!all.length && <li className="text-neutral-600">맞는 쪽 범위를 찾지 못했어요.</li>}
           </ul>
-          <button className={`${ui.primary} w-full`} disabled={!on.some(Boolean)} onClick={apply}>고른 {on.filter(Boolean).length}개 적용</button>
+          <div className="flex gap-2">
+            <button className={ui.ghost} onClick={() => clearEst(subject.id)}>결과 버리기</button>
+            <button className={`${ui.primary} flex-1`} disabled={!on.some(Boolean)} onClick={apply}>고른 {on.filter(Boolean).length}개 적용</button>
+          </div>
         </div>
       )}
     </Sheet>
@@ -180,7 +155,7 @@ function Reading({ docs, since, ai }: { docs: string[]; since: number; ai: strin
           </li>
         ))}
       </ul>
-      <p className="mt-2.5 text-[12px] text-neutral-500">자료 분량에 따라 보통 2~10분 걸려요. 이 창은 열어 두세요.</p>
+      <p className="mt-2.5 text-[12px] text-neutral-500">자료 분량에 따라 보통 2~10분 걸려요. 창을 닫아도 계속 계산하고, 끝나면 왼쪽 바에 알려 드려요.</p>
     </div>
   );
 }

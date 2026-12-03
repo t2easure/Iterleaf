@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { StateCard } from "./States";
 import { AIConnect, useAIStatus } from "./AIConnect";
 import { PatternHint } from "./Review";
 import { useSide } from "@/lib/side";
@@ -29,6 +30,7 @@ export default function Settings({ today }: { today: string }) {
         <p className="text-[13px] text-neutral-500">정리본 만들기·시간 계산·질문하기·계획 조정에 쓸 AI예요. 내 계정의 플랜으로 돌아가고, 유료 API 키는 쓰지 않아요.</p>
         <AIConnect {...ai} full />
       </section>
+      <QuitApp />
       <ThemePicker />
       <div className="grid items-start gap-4 @2xl:grid-cols-2">
       <section className="space-y-3">
@@ -161,5 +163,20 @@ function ThemePicker() {
         options={[{ value: "auto", label: "자동" }, { value: "light", label: "낮" }, { value: "night", label: "밤" }]} />
       <p className="text-[12.5px] text-neutral-500">{theme === "auto" ? "밤 10시부터 아침 6시까지 어둡게 바뀌어요." : theme === "night" ? "항상 어두운 화면이에요." : "항상 밝은 화면이에요."}</p>
     </section>
+  );
+}
+
+/** 바탕화면 아이콘으로 켠 경우에만: 뒤에서 도는 서버를 끈다 */
+function QuitApp() {
+  const [can, setCan] = useState(false);
+  const [off, setOff] = useState(false);
+  useEffect(() => { fetch("/api/app").then((r) => r.json()).then((j) => setCan(!!j.canQuit)).catch(() => {}); }, []);
+  if (!can) return null;
+  if (off) return <StateCard tone="success" icon="moon" title="Iterleaf를 껐어요" desc="이 창은 닫아도 돼요. 다시 쓰려면 바탕화면의 Iterleaf 아이콘을 누르세요." />;
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
+      <p className="flex-1 text-[13.5px] text-neutral-600">Iterleaf는 창을 닫아도 뒤에서 켜져 있어요(정리본이 계속 만들어지도록). 다 썼으면 끌 수 있어요.</p>
+      <button className={ui.secondary} onClick={() => confirm("Iterleaf를 끌까요? 만드는 중인 정리본이 있으면 멈춰요.") && fetch("/api/app", { method: "POST" }).then(() => setOff(true))}>Iterleaf 끄기</button>
+    </div>
   );
 }

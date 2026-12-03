@@ -116,8 +116,17 @@ export function ChatWindow({ defaultSubject }: { defaultSubject?: string | null 
   );
 }
 
+/** 자료에서 고른 글을 그 과목 질문 창으로 보낸다 (창이 열려 있으면 바로 거기서 묻는다) */
+function askAbout(subjectId: string, passage: string, where: string) {
+  const text = `「${passage.trim().slice(0, 1500)}」\n\n${where}에 있는 이 부분을 시험공부하는 사람이 이해하기 쉽게 설명해 줘.`;
+  useSide.setState({ chatSubject: subjectId, chatOpen: true, pendingAsk: { subjectId, mode: "chat", text } });
+}
+
 function Viewer() {
   const [loaded, setLoaded] = useState<Record<string, boolean>>({}); // 자료별로 다 불러왔는지
+  const [sel, setSel] = useState<{ text: string; x: number; y: number } | null>(null); // 정리본에서 드래그한 글
+  const [clipMsg, setClipMsg] = useState("");
+  const aiName = useAIName((s) => s.name);
   const { viewer, frames } = useSide();
   const { materials, subjects } = useStore();
   if (!viewer) {
@@ -157,8 +166,22 @@ function Viewer() {
           ))}
         </div>
         {viewer.page && <span key={viewer.page} className="animate-pop shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-[12.5px] font-semibold tabular-nums text-accent-strong">p.{viewer.page}</span>}
+        {pdfOf(m) && (
+          <button className={`${ui.ghost} shrink-0`} title="PDF에서 글을 드래그해 ⌘C로 복사한 뒤 누르세요"
+            onClick={async () => {
+              setClipMsg("");
+              try {
+                const t = (await navigator.clipboard.readText()).trim();
+                if (!t) return setClipMsg("PDF에서 물어볼 글을 드래그하고 ⌘C로 복사한 뒤 눌러 주세요.");
+                askAbout(m.subjectId, t, `'${m.title}'${viewer.page ? ` p.${viewer.page}` : ""}`);
+              } catch { setClipMsg("복사한 글을 읽지 못했어요. 브라우저가 붙여넣기 권한을 물으면 허용해 주세요."); }
+            }}>
+            <Icon name="chat" className="h-4 w-4" />복사한 글 물어보기
+          </button>
+        )}
         <button className={`${ui.ghost} shrink-0`} onClick={() => openMaterial(m, viewer.page, true)} title="새 탭으로 열기"><Icon name="external" className="h-4 w-4" />새 탭</button>
       </div>
+      {clipMsg && <p className="animate-fade mx-1 mb-1.5 rounded-lg bg-accent-soft px-3 py-1.5 text-[12.5px] text-accent-strong">{clipMsg}</p>}
       <div className="flex flex-wrap items-start gap-x-1">
         <MemoBar material={m} page={viewer.page} />
         {pdfOf(m) && <ImageInsert material={m} page={viewer.page} />}
@@ -178,8 +201,34 @@ function Viewer() {
           // 자료를 바꾸면 새 자료가 살짝 옆에서 들어온다
           return <iframe key={f.material.id} src={f.src} title={f.material.title} aria-hidden={!on} tabIndex={on ? 0 : -1} onLoad={() => setLoaded((x) => ({ ...x, [f.material.id]: true }))}
             className={`absolute inset-0 h-full w-full rounded-xl bg-white shadow-soft transition-[opacity,transform] duration-[var(--dur-m)] ease-[var(--ease-out)] ${on ? "translate-x-0 opacity-100" : "invisible translate-x-3 opacity-0"}`}
-            {...(!isPdf && { sandbox: "allow-popups allow-modals" })} />;
+            {...(!isPdf && { sandbox: "allow-popups allow-modals allow-same-origin" })}
+            ref={(el) => {
+              // 정리본(HTML): 드래그하면 고른 글 위에 '물어보기' 버튼을 띄운다 (스크립트는 여전히 막혀 있다)
+              if (!el || isPdf || (el as HTMLIFrameElement & { _sel?: boolean })._sel) return;
+              (el as HTMLIFrameElement & { _sel?: boolean })._sel = true;
+              const hook = () => {
+                const doc = el.contentDocument;
+                if (!doc) return;
+                doc.addEventListener("mouseup", () => setTimeout(() => {
+                  const s = doc.getSelection(), t = s?.toString().trim() ?? "";
+                  if (!t || !s?.rangeCount) return setSel(null);
+                  const r = s.getRangeAt(0).getBoundingClientRect(), box = el.getBoundingClientRect(), host = el.parentElement!.getBoundingClientRect();
+                  setSel({ text: t, x: box.left - host.left + r.left + r.width / 2, y: box.top - host.top + r.top });
+                }, 0));
+                doc.addEventListener("mousedown", () => setSel(null));
+                doc.addEventListener("scroll", () => setSel(null), true);
+              };
+              el.addEventListener("load", hook);
+              hook();
+            }} />;
         })}
+        {sel && (
+          <button className="animate-pop absolute z-20 flex -translate-x-1/2 -translate-y-full items-center gap-1.5 whitespace-nowrap rounded-full bg-neutral-900 px-3 py-1.5 text-[12.5px] font-semibold text-white shadow-pop"
+            style={{ left: sel.x, top: sel.y - 8 }} onMouseDown={(e) => e.preventDefault()}
+            onClick={() => { askAbout(m.subjectId, sel.text, `'${m.title}'${viewer.page ? ` p.${viewer.page}` : ""}`); setSel(null); }}>
+            <Icon name="chat" className="h-3.5 w-3.5" />{aiName}에게 물어보기
+          </button>
+        )}
       </div>
     </div>
   );
@@ -268,9 +317,10 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
     }
   };
   // 모의고사 범위: 공부한 곳까지 미리 고르고, 진행 중인 항목은 본 쪽까지만
-  const [mock, setMock] = useState<null | { sel: string[]; whole: boolean; extra: string; count: number }>(null);
+  // 퀴즈(kind: quiz)도 같은 범위 고르기를 쓴다
+  const [mock, setMock] = useState<null | { kind: "mock" | "quiz"; sel: string[]; whole: boolean; extra: string; count: number }>(null);
   const ranges = sid ? mockRanges(tasks, logs, materials, sid) : [];
-  const openMock = (whole = false) => setMock({ sel: ranges.filter((r) => r.studied).map((r) => r.id), whole, extra: "", count: 15 });
+  const openMock = (whole = false, kind: "mock" | "quiz" = "mock") => setMock({ kind, sel: ranges.filter((r) => r.studied).map((r) => r.id), whole, extra: "", count: kind === "quiz" ? 5 : 15 });
   useEffect(() => setMock(null), [sid]); // 과목을 바꾸면 범위도 다시 고른다
   const startMock = () => {
     if (!mock) return;
@@ -279,7 +329,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
     const q = mock.whole ? extra : [...rows.map(rangeText), extra].filter(Boolean).join("; ");
     const short = mock.whole ? "전체 범위" : rows.length ? rows.slice(0, 2).map((r) => r.title).join(", ") + (rows.length > 2 ? ` 외 ${rows.length - 2}개` : "") : extra;
     setMock(null);
-    ask("mock", { text: q, count: mock.count, label: `모의고사 ${mock.count}문제 · ${short}` });
+    ask(mock.kind, { text: q, count: mock.count, label: `${mock.kind === "quiz" ? "퀴즈" : "모의고사"} ${mock.count}문제 · ${short}` });
   };
   const wrongAll = useSide((s) => s.wrong); // 선택자 안에서 filter하면 매번 새 배열이라 무한 렌더
   const wrongHere = wrongAll.filter((w) => w.subjectId === sid);
@@ -343,9 +393,9 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
           </div>
         )}
         {mock && (
-          <div className="animate-rise mb-2.5 rounded-2xl bg-surface p-3" role="group" aria-label="모의고사 범위">
+          <div className="animate-rise mb-2.5 rounded-2xl bg-surface p-3" role="group" aria-label={`${mock.kind === "quiz" ? "퀴즈" : "모의고사"} 범위`}>
             <div className="mb-2 flex items-center gap-2">
-              <p className="text-[13.5px] font-semibold">모의고사 범위</p>
+              <p className="text-[13.5px] font-semibold">{mock.kind === "quiz" ? "퀴즈" : "모의고사"} 범위</p>
               <span className="min-w-0 truncate text-[12px] text-neutral-500">{mock.whole ? "자료 전체에서 내요" : ranges.some((r) => r.studied) ? "공부한 곳까지 골라 뒀어요" : "아직 공부 기록이 없어요. 범위를 골라 주세요"}</span>
               <button className={`${ui.icon} ml-auto h-7 w-7`} onClick={() => setMock(null)} aria-label="범위 선택 닫기"><Icon name="x" className="h-3.5 w-3.5" /></button>
             </div>
@@ -377,14 +427,14 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
             <input aria-label="범위 직접 쓰기" value={mock.extra} onChange={(e) => setMock({ ...mock, extra: e.target.value })} placeholder="더 적을 범위·주제 (예: p.9~30, 2PL 위주)" className={`${ui.input} mt-2 h-8 text-[13px]`}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) startMock(); }} />
             <div className="mt-2 flex items-center gap-2">
-              <Segmented label="문제 수" value={String(mock.count)} onChange={(v) => setMock({ ...mock, count: +v })} options={[{ value: "10", label: "10문제" }, { value: "15", label: "15문제" }, { value: "20", label: "20문제" }]} />
+              <Segmented label="문제 수" value={String(mock.count)} onChange={(v) => setMock({ ...mock, count: +v })} options={(mock.kind === "quiz" ? [5, 10] : [10, 15, 20]).map((n) => ({ value: String(n), label: `${n}문제` }))} />
               <button className={`${ui.primary} ml-auto`} disabled={busy || (!mock.whole && !mock.sel.length && !mock.extra.trim())} onClick={startMock}>시작</button>
             </div>
           </div>
         )}
         <div className="mb-2 flex flex-wrap gap-1.5">
-          <button className={`${ui.soft} h-7 text-[12.5px]`} disabled={busy} onClick={() => ask("quiz")} title="입력 칸에 범위를 적으면 그 범위로 내요"><Icon name="check" className="h-3.5 w-3.5" />퀴즈 5문제</button>
-          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => (mock ? setMock(null) : openMock())} aria-expanded={!!mock} title="범위를 고르고 시간을 재며 풀기">모의고사</button>
+          <button className={`${ui.soft} h-7 text-[12.5px]`} disabled={busy} onClick={() => (text.trim() ? ask("quiz") : mock?.kind === "quiz" ? setMock(null) : openMock(false, "quiz"))} aria-expanded={mock?.kind === "quiz"} title="범위를 고르고 퀴즈 풀기 (입력 칸에 범위를 적으면 바로 그 범위로)"><Icon name="check" className="h-3.5 w-3.5" />퀴즈</button>
+          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => (mock?.kind === "mock" ? setMock(null) : openMock())} aria-expanded={mock?.kind === "mock"} title="범위를 고르고 시간을 재며 풀기">모의고사</button>
           <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => ask("weak")} title="질문 기록·틀린 문제·메모로 한 장 정리"><Icon name="sparkles" className="h-3.5 w-3.5" />약점 노트</button>
           <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => ask("sheet", { text: "" })} title="시험 직전에 볼 A4 한 장">한 장 요약</button>
           {wrongHere.length > 0 && <button className={`${ui.ghost} h-7 text-[12.5px] text-[#b3452f]`} onClick={retry}>틀린 문제 {wrongHere.length}개 다시 풀기</button>}

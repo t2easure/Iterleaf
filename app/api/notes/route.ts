@@ -1,5 +1,6 @@
 import { aiName, startAI } from "@/lib/server/ai";
 import { htmlToPdf, mergeInserts, pdfBrowser, splitSections } from "@/lib/server/htmlpdf";
+import { fillFigures } from "@/lib/server/figures";
 import { PDFDocument } from "pdf-lib";
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readdir, readFile, writeFile, stat } from "node:fs/promises";
@@ -126,6 +127,11 @@ export async function POST(req: Request) {
           ].join("\n")
         : "다 읽은 뒤 아래 양식대로 정리본 본문을 body.html에 써. 길면 Write로 처음 부분을 쓰고 Edit로 장마다 이어 붙여. 자료의 모든 절을 빠짐없이 다뤄.",
     NOTE_STYLE_GUIDE,
+    "# 그림 넣기 (반드시 지킬 것)",
+    "강의자료 PDF의 그림·도표·다이어그램·그래프·표 이미지와, 첨부한 사진·캡처는 정리본에 반드시 넣어. 글로만 옮기지 말고, 그 개념을 설명하는 바로 그 자리에 넣어.",
+    "넣는 법: <figure class=\"slide\" data-src=\"src/파일이름\" data-page=\"PDF 쪽 번호(1부터)\"><figcaption>이 그림이 보여 주는 것과 볼 포인트 한두 줄</figcaption></figure>. 사진·캡처 파일(png·jpg)은 data-page 없이 data-src만. 앱이 그 쪽을 실제 그림으로 바꿔 넣는다.",
+    "기준: 장(chapter)마다 최소 1개, 그림이 많은 장은 핵심 그림 위주로 2~4개. 구조도·흐름도·그래프·비교 그림·예제 그림은 빠뜨리지 마. 글만 있는 쪽은 넣지 마.",
+    "다 쓴 뒤 body.html 의 figure 개수를 장마다 세어 보고, 그림이 있는 자료인데 figure가 없는 장이 있으면 추가해.",
     "# 공부 항목 제안",
     "정리본을 다 쓴 뒤 items.json에 이 자료를 시험 전에 공부할 항목을 제안해: {\"items\":[{\"title\":\"Ch13 Storage\",\"kind\":\"study|practice|review\",\"estHours\":2,\"reason\":\"슬라이드 40쪽, 계산 예제 많음\"}]}.",
     "estHours는 0.5 단위로, 자료 분량·난이도를 보고 정리본을 읽고 이해하는 데 걸릴 현실적인 시간으로.",
@@ -142,7 +148,9 @@ export async function POST(req: Request) {
   running.add(id);
   const finish = async (error?: string, err = "") => {
     running.delete(id);
-    const body = existsSync(path.join(base, "body.html")) ? await readFile(path.join(base, "body.html"), "utf8") : "";
+    let body = existsSync(path.join(base, "body.html")) ? await readFile(path.join(base, "body.html"), "utf8") : "";
+    // 그림 자리를 강의자료의 실제 그림으로 채운다 (body.html 은 자리 표시 그대로 두어 다음 업데이트에서도 쓴다)
+    if (body.includes("<figure")) { try { body = (await fillFigures(body, base)).html; } catch { /* 그림 없이 */ } }
     if (!body.trim()) error ??= "정리본 본문이 만들어지지 않았어요.";
     if (!error) await writeFile(path.join(base, "정리본.html"), noteDocument(title, body));
     let pdf = false;

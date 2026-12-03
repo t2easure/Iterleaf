@@ -316,8 +316,8 @@ input[type="range"] {
 
 /* Iterleaf 로딩: 오른쪽 책장이 가운데를 축으로 넘어간다 */
 .brand-loader { perspective: 120px; }
-.brand-page { position: absolute; left: 50%; top: 29%; width: 23%; height: 42%; border-radius: 1px 4px 4px 1px; background: color-mix(in srgb, #fff 85%, var(--color-accent)); transform-origin: 0 50%; animation: page-turn 1.6s var(--ease-in-out) infinite; }
-@keyframes page-turn { 0%, 15% { transform: rotateY(0); opacity: .95; } 50% { opacity: .7; } 85%, 100% { transform: rotateY(-180deg); opacity: .95; } }
+.bl-page { transform-box: view-box; transform-origin: 24px 24px; animation: page-flip 1.6s var(--ease-in-out) infinite; }
+@keyframes page-flip { 0%, 12% { transform: scaleX(1); } 50% { transform: scaleX(0.04); } 88%, 100% { transform: scaleX(-1); } }
 /* 자리 잡기: 은은한 빛이 지나간다 */
 .skeleton { background: linear-gradient(90deg, var(--color-neutral-200) 0%, color-mix(in srgb, var(--color-neutral-200) 40%, var(--color-paper)) 50%, var(--color-neutral-200) 100%) 0 0 / 200% 100%; animation: skeleton 1.4s ease-in-out infinite; }
 @keyframes skeleton { from { background-position: 100% 0; } to { background-position: -100% 0; } }

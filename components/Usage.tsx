@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useAIName } from "@/lib/aiClient";
 import { canMakeNotes } from "@/lib/notes";
 import type { Usage, UsageWin } from "@/lib/usage";
 import { Icon } from "./ui";
@@ -15,13 +16,13 @@ const ago = (ms: number) => (ms < 60_000 ? "방금" : ms < 3600_000 ? `${Math.fl
 
 /** 사이드바: Claude 플랜 사용량 (현재 5시간 세션 · 이번 주). 이 Mac에서 연 앱에서만 보인다. */
 export function UsageMini() {
+  const ai = useAIName((s) => s.name);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const last = useRef(0); // 마지막으로 확인(시도)한 시각
   const running = useRef(false);
-  const off = useRef(false); // ChatGPT 모드: 사용량을 묻지 않는다
   const refresh = async () => {
     if (running.current) return;
     running.current = true; last.current = Date.now();
@@ -37,12 +38,11 @@ export function UsageMini() {
     if (!canMakeNotes()) return;
     const auto = !navigator.webdriver; // 자동화 테스트에서는 저절로 Claude를 부르지 않는다 (할당량 보호)
     fetch("/api/usage").then((r) => r.json()).then((j) => {
-      if (j.provider && j.provider !== "claude") { off.current = true; return; } // ChatGPT로 쓰면 사용량 표시는 없다
       if (j.usage) { setUsage(j.usage); last.current = Date.parse(j.usage.at) || 0; }
       if (auto && Date.now() - last.current > EVERY) refresh();
     }).catch(() => {});
     // 화면을 보고 있을 때만, 30분이 지났으면 다시 확인
-    const t = setInterval(() => { setNow(Date.now()); if (auto && !off.current && document.visibilityState === "visible" && Date.now() - last.current > EVERY) refresh(); }, 60_000);
+    const t = setInterval(() => { setNow(Date.now()); if (auto && document.visibilityState === "visible" && Date.now() - last.current > EVERY) refresh(); }, 60_000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -62,11 +62,11 @@ export function UsageMini() {
     );
   };
   return (
-    <div className="mb-2 space-y-1 px-2.5" role="group" aria-label="Claude 플랜 사용량">
+    <div className="mb-2 space-y-1 px-2.5" role="group" aria-label={`${ai} 플랜 사용량`}>
       <p className="flex items-center text-[11.5px] font-semibold tracking-[0.04em] text-neutral-400">
-        Claude 사용량
+        {ai} 사용량
         <span className="ml-1.5 font-normal tracking-normal">{busy ? "확인 중…" : err && !usage ? "확인 실패" : usage ? ago(now - Date.parse(usage.at)) : ""}</span>
-        <button onClick={refresh} disabled={busy} aria-label="사용량 새로 고침" title="지금 다시 확인 (Claude를 한 번 짧게 불러요)"
+        <button onClick={refresh} disabled={busy} aria-label="사용량 새로 고침" title={`지금 다시 확인 (${ai}를 한 번 짧게 불러요)`}
           className="ml-auto grid h-5 w-5 place-items-center rounded text-neutral-400 transition-colors hover:text-neutral-700 disabled:opacity-40"><Icon name="refresh" className={`h-3 w-3 ${busy ? "animate-spin" : ""}`} /></button>
       </p>
       <Row label="세션" w={usage?.five_hour} />

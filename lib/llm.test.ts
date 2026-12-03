@@ -129,3 +129,31 @@ describe("시험 날짜 바꾸기 (exam)", () => {
     expect(describeChange(changes[0], tasks, subjects)).toContain("시험 날짜");
   });
 });
+
+describe("계획 조정에서 앱 설정 바꾸기", () => {
+  it("새 과목과 그 과목의 Task, 과목 정보, 기본 시간, 고정 풀기, 과목 삭제", async () => {
+    const { parseChanges, applySubjectChanges, applyChanges, applyPlanChanges, changeRisk } = await import("./llm");
+    const subjects = [{ id: "ec", name: "경제", shortName: "경제", examDate: "2026-12-17", color: "#000000" }, { id: "db", name: "DB", shortName: "DB", examDate: "2026-12-14", color: "#111111", sample: true }];
+    const tasks = [{ id: "ec-0", subjectId: "ec", title: "수요", estHours: 2, kind: "study" as const, order: 0, doneFraction: 0 }, { id: "db-0", subjectId: "db", title: "SQL", estHours: 1, kind: "study" as const, order: 0, doneFraction: 0 }];
+    const json = JSON.stringify({ changes: [
+      { op: "addSubject", subjectId: "os", name: "운영체제", examDate: "2026-12-19" },
+      { op: "add", subjectId: "os", title: "프로세스", estHours: 2 },
+      { op: "subject", subjectId: "db", shortName: "데베", color: "#6d8ec3" },
+      { op: "weekly", weekday: 4.2 },
+      { op: "unpin", taskId: "ec-0", date: "2026-12-05" },
+      { op: "removeSubject", subjectId: "ec" },
+    ] });
+    const { changes, errors } = parseChanges(json, tasks, subjects);
+    expect(errors).toEqual([]);
+    const subs = applySubjectChanges(subjects, changes);
+    expect(subs.map((s) => s.id)).toEqual(["db", "os"]);
+    expect(subs[0]).toMatchObject({ shortName: "데베", color: "#6d8ec3" });
+    expect(subs[0].sample).toBeUndefined();
+    const next = applyChanges(tasks, changes, () => "new-1");
+    expect(next.map((t) => t.subjectId).sort()).toEqual(["db", "os"]);
+    const plan = applyPlanChanges([{ taskId: "ec-0", date: "2026-12-05", hours: 1 }], { weekday: 3, weekend: 6, overrides: {} }, next, changes);
+    expect(plan.availability.weekday).toBe(4);
+    expect(plan.pins).toEqual([]);
+    expect(changeRisk(changes[5], tasks, [], [], "2026-12-03")).toContain("사라져요");
+  });
+});

@@ -9,7 +9,12 @@ export type Change =
   | { op: "progress"; taskId: string; done: number; hoursSpent?: number; reason?: string } // done = 누적 완료 %
   | { op: "pin"; taskId: string; date: string; hours: number; reason?: string } // 그 날짜에 그 항목을 몇 시간 (고정)
   | { op: "hours"; date: string; hours: number; reason?: string } // 그 날짜의 공부 가능 시간
-  | { op: "exam"; subjectId: string; date: string; reason?: string }; // 과목 시험 날짜 바꾸기
+  | { op: "exam"; subjectId: string; date: string; reason?: string } // 과목 시험 날짜 바꾸기
+  | { op: "subject"; subjectId: string; name?: string; shortName?: string; examDate?: string; color?: string; reason?: string } // 과목 정보 바꾸기
+  | { op: "addSubject"; subjectId: string; name: string; shortName?: string; examDate: string; color?: string; reason?: string } // 새 과목
+  | { op: "removeSubject"; subjectId: string; reason?: string } // 과목 지우기 (공부 항목도)
+  | { op: "weekly"; weekday?: number; weekend?: number; reason?: string } // 평일·주말 기본 공부 가능 시간
+  | { op: "unpin"; taskId: string; date: string; reason?: string }; // 그 날짜 고정 풀기
 
 export function buildPrompt(p: {
   today: string; subjects: Subject[]; tasks: Task[]; availability: Availability; logs: ProgressLog[]; schedule: Schedule;
@@ -30,6 +35,8 @@ export function buildPrompt(p: {
     "2) 계획 조정 (필요할 때만): 예상 시간 조정, Task 쪼개기·추가·삭제, 과목 안 순서 변경, 종류 구분(study=개념 공부, practice=문제풀이·실습, review=복습·최종 정리).",
     "3) 날짜 지정: 내가 '오늘은 X랑 Y 할래', '토요일에 Z 몰아서'처럼 말하면 pin으로 그 날짜에 그 Task를 몇 시간 할지 정해. 하루 2과목, 그날 공부 가능 시간 안에서 정하고, 넘치면 어떻게 할지 먼저 물어봐. 공부 가능 시간 자체를 바꾸자고 하면 hours로.",
     "4) 시험 날짜: 내가 시험 날짜가 바뀌었다거나 틀렸다고 하면(예: '경제 시험 12일이야') exam으로 그 과목의 시험 날짜를 바꿔. 날짜만 바꾸면 앱이 그 날짜 기준으로 다시 배치해. 연도가 없으면 오늘 이후 가장 가까운 그 날짜로.",
+    "5) 그 밖의 앱 설정도 전부 바꿀 수 있어: 과목 정보(subject: 이름·짧은 이름·시험일·색), 새 과목(addSubject, subjectId는 영문 소문자로 새로 지어. 같은 답에서 그 과목의 Task를 add로 함께 넣어도 돼), 과목 삭제(removeSubject), 평일·주말 기본 공부 시간(weekly), 날짜 고정 풀기(unpin).",
+    "앱에서 바꿀 수 있는 건 '앱에서 직접 바꿔'라고 하지 말고 네가 JSON으로 바꿔. 정말 못 하는 것(파일 올리기, 정리본 만들기 같은 것)만 어디서 하는지 알려 줘.",
     "판단 근거: 문서에서 보이는 분량·난이도, 선후 관계, 진도 기록에서 보이는 실제 속도, 약한 곳.",
     "",
     `오늘: ${p.today}`,
@@ -80,6 +87,12 @@ export function buildPrompt(p: {
           { op: "pin", taskId: "db-1", date: p.today, hours: 2, reason: "예시: 오늘 하기로 함" },
           { op: "hours", date: p.today, hours: 5, reason: "예시: 오늘 공부 시간을 늘림" },
           { op: "exam", subjectId: "db", date: p.today, reason: "예시: 시험 날짜가 바뀜" },
+          { op: "subject", subjectId: "db", shortName: "DB", color: "#6d8ec3", reason: "예시: 이름·색 바꾸기" },
+          { op: "addSubject", subjectId: "os", name: "운영체제", shortName: "운체", examDate: p.today, reason: "예시: 새 과목" },
+          { op: "add", subjectId: "os", title: "예시 Task", estHours: 2, kind: "study", reason: "예시: 새 과목의 Task" },
+          { op: "removeSubject", subjectId: "dv", reason: "예시: 과목 지우기" },
+          { op: "weekly", weekday: 4, weekend: 7, reason: "예시: 기본 공부 시간" },
+          { op: "unpin", taskId: "db-1", date: p.today, reason: "예시: 고정 풀기" },
         ],
       },
       null,
@@ -98,6 +111,10 @@ export function parseChanges(text: string, tasks: Task[], subjects: Subject[]) {
   if (!Array.isArray(raw?.changes)) throw new Error("changes 배열이 없습니다.");
   const taskIds = new Set(tasks.map((t) => t.id));
   const subIds = new Set(subjects.map((s) => s.id));
+  // 같은 답에서 새로 만드는 과목도 Task 추가에 쓸 수 있다
+  if (Array.isArray(raw?.changes)) for (const c of raw.changes) if (c?.op === "addSubject" && typeof c.subjectId === "string" && /^[a-z0-9-]{1,30}$/.test(c.subjectId)) subIds.add(c.subjectId);
+  const okColor = (x: unknown) => x === undefined || (typeof x === "string" && /^#[0-9a-fA-F]{6}$/.test(x));
+  const okText = (x: unknown) => x === undefined || (typeof x === "string" && x.trim().length > 0 && x.length <= 60);
   const okHours = (h: unknown) => h === undefined || (typeof h === "number" && h >= 0 && h <= 100);
   const okKind = (k: unknown) => k === undefined || k === "study" || k === "practice" || k === "review";
   const okDate = (d: unknown) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
@@ -116,6 +133,19 @@ export function parseChanges(text: string, tasks: Task[], subjects: Subject[]) {
     } else if (c.op === "exam") {
       if (!subIds.has(c.subjectId as string)) return bad(`없는 과목 id ${c.subjectId}`);
       if (!okDate(c.date)) return bad("date(YYYY-MM-DD) 값이 잘못됨");
+    } else if (c.op === "subject") {
+      if (!subjects.some((s) => s.id === c.subjectId)) return bad(`없는 과목 id ${c.subjectId}`);
+      if (!okText(c.name) || !okText(c.shortName) || !okColor(c.color) || (c.examDate !== undefined && !okDate(c.examDate))) return bad("이름·색·시험일 값이 잘못됨");
+    } else if (c.op === "addSubject") {
+      if (subjects.some((s) => s.id === c.subjectId) || !/^[a-z0-9-]{1,30}$/.test(String(c.subjectId))) return bad("새 과목 id가 잘못됐거나 이미 있음");
+      if (!okText(c.name) || c.name === undefined || !okText(c.shortName) || !okColor(c.color) || !okDate(c.examDate)) return bad("새 과목의 이름·시험일 값이 잘못됨");
+    } else if (c.op === "removeSubject") {
+      if (!subjects.some((s) => s.id === c.subjectId)) return bad(`없는 과목 id ${c.subjectId}`);
+    } else if (c.op === "weekly") {
+      const okH = (h: unknown) => h === undefined || (typeof h === "number" && h >= 0 && h <= 24);
+      if (!okH(c.weekday) || !okH(c.weekend) || (c.weekday === undefined && c.weekend === undefined)) return bad("weekday·weekend 값이 잘못됨");
+    } else if (c.op === "unpin") {
+      if (!taskIds.has(c.taskId as string) || !okDate(c.date)) return bad("taskId·date 값이 잘못됨");
     } else if (c.op === "hours") {
       if (!okDate(c.date) || typeof c.hours !== "number" || !(c.hours >= 0 && c.hours <= 24)) return bad("date·hours 값이 잘못됨");
     } else if (c.op === "update" || c.op === "remove") {
@@ -140,6 +170,7 @@ export function applyChanges(tasks: Task[], changes: Change[], newId: () => stri
   for (const c of changes) {
     if (c.op === "progress") out = out.map((t) => (t.id === c.taskId ? { ...t, doneFraction: c.done / 100 } : t));
     else if (c.op === "remove") out = out.filter((t) => t.id !== c.taskId);
+    else if (c.op === "removeSubject") out = out.filter((t) => t.subjectId !== c.subjectId);
     else if (c.op === "update") {
       out = out.map((t) =>
         t.id !== c.taskId ? t : {
@@ -204,6 +235,11 @@ export function describeChange(c: Change, tasks: Task[], subjects: Subject[]) {
   if (c.op === "progress") return `${name(t)} 진행률: ${Math.round(t!.doneFraction * 100)}% → ${c.done}%${c.hoursSpent ? ` (${fmtH(c.hoursSpent)} 공부)` : ""}`;
   if (c.op === "pin") return `${fmtMD(c.date)}에 ${name(t)} ${fmtH(c.hours)} 공부 (고정)`;
   if (c.op === "hours") return `${fmtMD(c.date)} 공부 가능 시간 → ${fmtH(c.hours)}`;
+  if (c.op === "subject") return `${sub(c.subjectId)} 과목: ${[c.name && `이름 '${c.name}'`, c.shortName && `짧은 이름 '${c.shortName}'`, c.examDate && `시험 ${fmtMD(c.examDate)}`, c.color && "색"].filter(Boolean).join(", ")}로 바꾸기`;
+  if (c.op === "addSubject") return `새 과목 '${c.name}' 추가 · 시험 ${fmtMD(c.examDate)}`;
+  if (c.op === "removeSubject") return `${sub(c.subjectId)} 과목 삭제 (공부 항목 포함)`;
+  if (c.op === "weekly") return `기본 공부 시간: ${[c.weekday !== undefined && `평일 ${fmtH(c.weekday)}`, c.weekend !== undefined && `주말 ${fmtH(c.weekend)}`].filter(Boolean).join(", ")}`;
+  if (c.op === "unpin") return `${fmtMD(c.date)} ${name(t)} 고정 풀기`;
   if (c.op === "exam") return `${sub(c.subjectId)} 시험 날짜: ${fmtMD(subjects.find((s) => s.id === c.subjectId)?.examDate ?? c.date)} → ${fmtMD(c.date)}`;
   if (c.op === "remove") return `${name(t)} 삭제`;
   if (c.op === "add") return `${sub(c.subjectId)} ${c.title} 추가 · ${KIND[c.kind ?? "study"]} ${fmtH(c.estHours)}${c.after !== undefined ? ` · ${after(c.after)}` : ""}`;
@@ -240,6 +276,7 @@ export function scheduleDiff(before: Schedule, after: Schedule, tasksBefore: Tas
 
 /** 적용하면 사용자 데이터가 줄거나 고정이 흔들리는 변경: 기본으로 선택하지 않고 이유를 보여 준다 */
 export function changeRisk(c: Change, tasks: Task[], logs: ProgressLog[], pins: { taskId: string; date: string; hours: number }[], today: string) {
+  if (c.op === "removeSubject") return logs.some((l) => tasks.find((x) => x.id === l.taskId)?.subjectId === c.subjectId) ? "공부 기록이 있는 과목이에요. 지워도 기록은 남지만 과목과 공부 항목은 사라져요." : "과목과 공부 항목이 모두 사라져요.";
   const t = "taskId" in c ? tasks.find((x) => x.id === c.taskId) : undefined;
   if (!t) return "";
   const pinned = pins.filter((p) => p.taskId === t.id && p.date >= today);
@@ -253,10 +290,17 @@ export function changeRisk(c: Change, tasks: Task[], logs: ProgressLog[], pins: 
 
 /** 시험 날짜(exam) 변경을 과목 목록에 반영한다 */
 export function applySubjectChanges(subjects: Subject[], changes: Change[]) {
-  return subjects.map((s) => {
-    const c = [...changes].reverse().find((x): x is Extract<Change, { op: "exam" }> => x.op === "exam" && x.subjectId === s.id);
-    return c ? { ...s, examDate: c.date } : s;
-  });
+  const PALETTE = ["#cf7a6d", "#cfa258", "#5f9e85", "#6d8ec3", "#9a85c6", "#8a8f99"];
+  let out = subjects.map((s) => ({ ...s }));
+  for (const c of changes) {
+    if (c.op === "exam") out = out.map((s) => (s.id === c.subjectId ? { ...s, examDate: c.date } : s));
+    else if (c.op === "subject") {
+      const { sample: _x, ...rest } = out.find((s) => s.id === c.subjectId) ?? ({} as Subject); // 고치면 예시가 아니라 내 과목
+      out = out.map((s) => (s.id !== c.subjectId ? s : { ...rest, id: s.id, name: c.name ?? s.name, shortName: c.shortName ?? s.shortName, examDate: c.examDate ?? s.examDate, color: c.color ?? s.color }));
+    } else if (c.op === "addSubject") out.push({ id: c.subjectId, name: c.name, shortName: c.shortName || c.name.slice(0, 4), examDate: c.examDate, color: c.color ?? PALETTE.find((p) => !out.some((s) => s.color === p)) ?? PALETTE[out.length % PALETTE.length] });
+    else if (c.op === "removeSubject") out = out.filter((s) => s.id !== c.subjectId);
+  }
+  return out;
 }
 
 /** 날짜 지정(pin)·공부 가능 시간(hours) 변경을 고정 목록과 공부 가능 시간에 반영한다 (지운 항목의 고정은 뺀다) */
@@ -266,8 +310,11 @@ export function applyPlanChanges(pins: Pin[], availability: Availability, tasks:
   for (const c of changes) {
     if (c.op === "pin") nextPins = [...nextPins.filter((p) => !(p.taskId === c.taskId && p.date === c.date)), { taskId: c.taskId, date: c.date, hours: Math.round(c.hours * 2) / 2 }];
     if (c.op === "hours") overrides[c.date] = { hours: Math.round(c.hours * 2) / 2, note: overrides[c.date]?.note ?? "" };
+    if (c.op === "unpin") nextPins = nextPins.filter((p) => !(p.taskId === c.taskId && p.date === c.date));
   }
-  return { pins: nextPins, availability: { ...availability, overrides } };
+  const weekly = [...changes].reverse().find((c): c is Extract<Change, { op: "weekly" }> => c.op === "weekly");
+  const half = (h: number) => Math.round(h * 2) / 2;
+  return { pins: nextPins, availability: { ...availability, overrides, ...(weekly?.weekday !== undefined && { weekday: half(weekly.weekday) }), ...(weekly?.weekend !== undefined && { weekend: half(weekly.weekend) }) } };
 }
 
 /** Claude 답에서 사람이 읽을 글과 변경 JSON을 나눈다. JSON(changes 배열)이 없으면 글 전체가 답이다. */

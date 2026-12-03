@@ -10,8 +10,9 @@ export function BrandLoader({ label, sub, size = 40 }: { label?: ReactNode; sub?
         <svg viewBox="0 0 48 48" className="absolute inset-0">
           <rect width="48" height="48" rx="12" fill="var(--color-accent)" />
           <path d="M24 16c-3-2.6-7.6-3.4-11-2.4v17c3.4-1 8 .4 11 3.4 3-3 7.6-4.4 11-3.4v-17c-3.4-1-8-.2-11 2.4z" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinejoin="round" />
+          {/* 오른쪽 책장과 똑같은 모양이 책등(x=24)을 축으로 넘어간다 */}
+          <path className="bl-page" d="M24 16c3-2.6 7.6-3.4 11-2.4v17c-3.4-1-8 .4-11 3.4z" fill="color-mix(in srgb, #fff 82%, var(--color-accent))" stroke="#fff" strokeWidth="2.4" strokeLinejoin="round" />
         </svg>
-        <span className="brand-page" />
       </span>
       {(label || sub) && <span className="min-w-0"><span className="block text-[13.5px] font-semibold">{label}</span>{sub && <span className="block text-[12px] text-neutral-500">{sub}</span>}</span>}
     </div>

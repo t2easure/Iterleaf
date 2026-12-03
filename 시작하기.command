@@ -9,6 +9,27 @@ fail() { printf "\n\033[31m%s\033[0m\n" "$1"; echo "이 창을 캡처해서 만�
 # 이미 켜져 있으면 브라우저만 연다
 if curl -s -o /dev/null "$URL"; then [ -z "$NO_OPEN" ] && open "$URL"; exit 0; fi
 
+# 0) 새 버전 받기: 설치 한 줄로 받은 폴더면(개발용 git 폴더가 아니면) GitHub의 최신 버전과 비교해 바뀌었으면 받는다.
+#    내 데이터(data·notes)와 설치된 도구(.runtime·node_modules)는 그대로 둔다. 인터넷이 없으면 건너뛴다.
+if [ ! -d .git ] && [ -z "$NO_UPDATE" ]; then
+  LATEST=$(curl -fsS --max-time 8 https://api.github.com/repos/t2easure/Iterleaf/commits/main 2>/dev/null | grep -m1 '"sha"' | sed 's/.*"sha": *"\([0-9a-f]*\)".*/\1/')
+  CUR=$(cat .runtime/version 2>/dev/null)
+  if [ -n "$LATEST" ] && [ "$LATEST" != "$CUR" ]; then
+    say "새 버전을 받는 중이에요"
+    LOCK=$(shasum package-lock.json 2>/dev/null)
+    TMP=$(mktemp -d)
+    if curl -fsSL --max-time 120 https://github.com/t2easure/Iterleaf/archive/refs/heads/main.tar.gz | tar -xzm --strip-components 1 -C "$TMP"; then
+      # 지금 돌고 있는 이 스크립트는 덮어쓰지 않고 이름 바꾸기로 교체한 뒤, 새 스크립트로 다시 시작한다
+      rsync -a --exclude "시작하기.command" "$TMP/" "$APP/" && mv -f "$TMP/시작하기.command" "$APP/시작하기.command" && chmod +x "$APP/시작하기.command"
+      mkdir -p .runtime && echo "$LATEST" > .runtime/version
+      [ "$LOCK" != "$(shasum package-lock.json)" ] && rm -rf node_modules/next  # 부품 목록이 바뀌었으면 다시 설치
+      rm -rf "$TMP"
+      exec env NO_UPDATE=1 bash "$APP/시작하기.command"
+    fi
+    rm -rf "$TMP"
+  fi
+fi
+
 # 1) Node.js (앱을 돌리는 프로그램): 앱 폴더 안 .runtime 에만 받는다
 if [ ! -x "$RT/node/bin/node" ]; then
   say "1/4 앱 실행에 필요한 Node.js를 받는 중이에요"

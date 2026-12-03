@@ -48,9 +48,8 @@ export default function App() {
   const upcoming = [...subjects].filter((s) => s.examDate >= today).sort((a, b) => a.examDate.localeCompare(b.examDate));
   const pickColor = (s?: { color: string }) => s?.color ?? "var(--color-accent)";
   const selSub = subjects.find((s) => s.id === subjectSel) ?? upcoming[0];
-  const aura = tab === "subjects" ? [pickColor(selSub), pickColor(upcoming.find((s) => s.id !== selSub?.id))]
-    : tab === "dashboard" ? [pickColor(upcoming[0]), pickColor(upcoming[1])]
-    : ["var(--color-accent)", pickColor(upcoming[0])];
+  // 색 번짐: 기본은 Iterleaf 보라. 과목 화면에서만 지금 보는 과목 색 (뜻이 분명할 때만 과목 색을 쓴다)
+  const aura = tab === "subjects" ? [pickColor(selSub), "var(--color-accent)"] : ["var(--color-accent)", "#9a85c6"];
   const [toast, setToast] = useState<{ id: number; label: string; detail: string } | null>(null);
   const prev = useRef<{ schedule: Schedule; tasks: typeof tasks } | null>(null);
   const shown = useRef<number | null>(null);
@@ -199,7 +198,7 @@ export default function App() {
           <Icon name="sparkles" className="h-4 w-4" />검색·이동<kbd className="ml-auto rounded bg-neutral-200/70 px-1.5 text-[11px] font-medium">⌘K</kbd>
         </button>
         <TimerMini today={today} />
-        <div className="mt-auto"><NotesMini onOpen={(sid) => { go("subjects", sid); useSide.setState({ openNotes: sid }); }} /><UsageMini /></div>
+        <div className="mt-auto"><NotesMini onOpen={(sid) => { go("subjects", sid); useSide.setState({ openNotes: sid }); }} onOpenEst={(sid) => { go("subjects", sid); useSide.setState({ openEst: sid }); }} /><UsageMini /></div>
         <button onClick={() => useSide.setState({ planOpen: !side.planOpen, planUnread: false })} aria-pressed={side.planOpen}
           className={`flex h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] font-medium ${side.planOpen ? "bg-paper text-neutral-900 shadow-soft" : "text-neutral-600 hover:bg-neutral-200/50 hover:text-neutral-900"}`}>
           <Icon name="sparkles" className="h-[18px] w-[18px] text-accent" />{aiName}로 계획 조정

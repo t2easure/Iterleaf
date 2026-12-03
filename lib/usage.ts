@@ -22,3 +22,36 @@ export function parseUsage(out: string, at = new Date().toISOString()): Usage | 
   if (one && (info.rateLimitType === "five_hour" || info.rateLimitType === "seven_day") && !usage[info.rateLimitType]) usage[info.rateLimitType] = one;
   return usage.five_hour || usage.seven_day ? usage : null;
 }
+
+/**
+ * ChatGPT 플랜(Codex) 사용량: `codex exec --json` 출력 어딘가의 rate_limits { primary, secondary } 에서 읽는다.
+ * primary·secondary 각각 { used_percent, window_minutes, resets_at(초) 또는 resets_in_seconds }. 없으면 null.
+ */
+export function parseCodexUsage(out: string, at = new Date().toISOString()): Usage | null {
+  let rl: Record<string, unknown> | null = null;
+  const find = (x: unknown): void => {
+    if (!x || typeof x !== "object") return;
+    const o = x as Record<string, unknown>;
+    if (o.rate_limits && typeof o.rate_limits === "object") rl = o.rate_limits as Record<string, unknown>;
+    for (const v of Object.values(o)) if (v && typeof v === "object") find(v);
+  };
+  for (const line of out.split("\n")) {
+    if (!line.includes("rate_limits")) continue;
+    try { find(JSON.parse(line)); } catch { /* 잘린 줄 */ }
+  }
+  if (!rl) return null;
+  const now = Date.parse(at) / 1000;
+  const win = (w: unknown): (UsageWin & { minutes?: number }) | undefined => {
+    const x = w as { used_percent?: number; window_minutes?: number; resets_at?: number; resets_in_seconds?: number } | undefined;
+    if (!x || typeof x.used_percent !== "number") return undefined;
+    const resetsAt = typeof x.resets_at === "number" ? x.resets_at : typeof x.resets_in_seconds === "number" ? now + x.resets_in_seconds : now;
+    return { utilization: x.used_percent / 100, resetsAt, minutes: x.window_minutes, status: x.used_percent >= 100 ? "rejected" : undefined };
+  };
+  const a = win((rl as Record<string, unknown>).primary), b = win((rl as Record<string, unknown>).secondary);
+  // 창 길이로 '5시간'과 '이번 주'를 나눈다 (모르면 primary=5시간, secondary=주)
+  const wins = [a, b].filter(Boolean) as (UsageWin & { minutes?: number })[];
+  const short = wins.find((w) => (w.minutes ?? 0) <= 600) ?? a, long = wins.find((w) => (w.minutes ?? 0) > 600) ?? b;
+  const strip = (w?: UsageWin & { minutes?: number }) => w && { utilization: w.utilization, resetsAt: w.resetsAt, status: w.status };
+  const usage: Usage = { at, five_hour: strip(short), seven_day: strip(long !== short ? long : undefined) };
+  return usage.five_hour || usage.seven_day ? usage : null;
+}

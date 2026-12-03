@@ -4,6 +4,7 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { pdfToTextFile } from "./pdftext";
+import { parseCodexUsage } from "../usage";
 
 // AI 엔진: 이 컴퓨터에 로그인된 Claude Code(Claude 플랜) 또는 Codex(ChatGPT 플랜). 유료 API 키는 쓰지 않는다.
 export type Provider = "claude" | "codex";
@@ -87,7 +88,7 @@ export async function startAI(o: AIOpts): Promise<{ child: ChildProcess; done: P
   const imgs = files.filter((f) => IMG.test(f)).slice(0, 12);
   const tmp = await mkdtemp(path.join(os.tmpdir(), "sp-codex-"));
   const last = path.join(tmp, "last.txt");
-  const args = ["exec", "--skip-git-repo-check", "--ephemeral", "--color", "never", "-C", o.cwd,
+  const args = ["exec", "--json", "--skip-git-repo-check", "--ephemeral", "--color", "never", "-C", o.cwd,
     "-s", o.tools === "write" ? "workspace-write" : "read-only",
     "-c", `model_reasoning_effort="${effort}"`, ...(model ? ["-m", model] : []), "-o", last,
     ...imgs.flatMap((f) => ["-i", f]), "-"];
@@ -95,8 +96,9 @@ export async function startAI(o: AIOpts): Promise<{ child: ChildProcess; done: P
   const done = collect(child, CODEX_NOTE + o.prompt, o.timeoutMs).then(async (r) => {
     const out = existsSync(last) ? await readFile(last, "utf8") : "";
     await rm(tmp, { recursive: true, force: true });
+    saveCodexUsage(r.out); // 실행 기록(--json)에 딸려 온 ChatGPT 플랜 사용량을 남겨 둔다
     if (empty) await rm(empty, { recursive: true, force: true });
-    return { ...r, out: out || r.out };
+    return { ...r, out };
   });
   return { child, done };
 }
@@ -124,6 +126,15 @@ async function listFiles(dir: string): Promise<string[]> {
     }
     return out;
   } catch { return []; }
+}
+
+/** Codex 실행 기록에서 사용량을 읽어 data/usage-codex.json 에 둔다 (왼쪽 바 표시용) */
+export function saveCodexUsage(jsonl: string) {
+  const u = parseCodexUsage(jsonl);
+  if (!u) return null;
+  mkdirSync(path.dirname(CFG), { recursive: true });
+  writeFileSync(path.join(path.dirname(CFG), "usage-codex.json"), JSON.stringify(u));
+  return u;
 }
 
 export const aiName = (p: Provider = getProvider()) => (p === "codex" ? "ChatGPT" : "Claude");

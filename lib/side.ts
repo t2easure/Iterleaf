@@ -37,8 +37,9 @@ type Side = {
   focus: boolean;
   palette: boolean;
   openNotes: string | null; // 왼쪽 바에서 누른 정리본: 그 과목의 정리본 만들기 패널을 연다
+  openEst: string | null; // 왼쪽 바에서 누른 시간 계산: 그 과목의 시간 계산 창을 연다
   /** 다른 화면에서 질문 창에 맡기는 요청 (예: 기록 뒤 미니 퀴즈) */
-  pendingAsk: { subjectId: string; mode: "quiz" | "weak" | "mock" | "sheet"; text: string; count?: number } | null;
+  pendingAsk: { subjectId: string; mode: "chat" | "quiz" | "weak" | "mock" | "sheet"; text: string; count?: number } | null;
   /** 질문 창 첨부 이미지를 자료 패널의 '이미지 넣기'로 넘긴다 (data URL) */
   pendingInsert: string | null;
   show: (panel: Side["panel"]) => void;
@@ -72,6 +73,7 @@ export const useSide = create<Side>()(
       focus: false,
       palette: false,
       openNotes: null,
+      openEst: null,
       pendingAsk: null,
       pendingInsert: null,
       show: (panel) => set({ panel }),

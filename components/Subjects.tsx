@@ -86,7 +86,12 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
   const [list, setList] = useState<Draft[]>([]);
   const [showFiles, setShowFiles] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
-  const openNotes = useSide((x) => x.openNotes);
+  const openNotes = useSide((x) => x.openNotes), openEst = useSide((x) => x.openEst);
+  useEffect(() => {
+    if (openEst !== subject.id) return;
+    setEstOpen(true);
+    useSide.setState({ openEst: null });
+  }, [openEst, subject.id]);
   useEffect(() => {
     if (openNotes !== subject.id) return;
     setNotesOpen(true);
