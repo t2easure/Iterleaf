@@ -13,6 +13,7 @@ import type { Subject, Task } from "@/lib/types";
 import { Bar, CountUp, Dot, Drawer, Icon, Ring, tint, ui } from "./ui";
 import { MaterialBox } from "./Materials";
 import { PinSheet } from "./sheets";
+import { t } from "@/lib/i18n";
 import NotesPanel from "./NotesPanel";
 import EstimateSheet from "./EstimateSheet";
 
@@ -39,9 +40,9 @@ export default function Subjects({ schedule, today, selected, onSelect }: { sche
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-3">
-        <h1 className={ui.h1}>과목</h1>
+        <h1 className={ui.h1}>{t("과목")}</h1>
         <button className={`${ui.secondary} ml-auto`} onClick={() => setDraft(blank())}>
-          <Icon name="plus" className="h-4 w-4" />과목 추가
+          <Icon name="plus" className="h-4 w-4" />{t("과목 추가")}
         </button>
       </header>
       <div className="grid items-start gap-10 @4xl:grid-cols-[250px_minmax(0,1fr)]">
@@ -59,11 +60,11 @@ export default function Subjects({ schedule, today, selected, onSelect }: { sche
                   <span className="flex items-center gap-2">
                     <Dot color={s.color} className="h-2.5 w-2.5" />
                     <span className="text-[14.5px] font-semibold">{s.shortName}</span>
-                    {s.sample && <span className="rounded-md bg-accent-soft px-1.5 py-px text-[11px] font-semibold text-accent">예시</span>}
-                    <span className="ml-auto whitespace-nowrap text-[12px] tabular-nums text-neutral-600">{fmtMD(s.examDate)} · <b className={s.examDate === today ? "text-[#b3452f]" : "text-neutral-800"}>{s.examDate < today ? "시험 종료" : dday(today, s.examDate)}</b></span>
+                    {s.sample && <span className="rounded-md bg-accent-soft px-1.5 py-px text-[11px] font-semibold text-accent">{t("예시")}</span>}
+                    <span className="ml-auto whitespace-nowrap text-[12px] tabular-nums text-neutral-600">{fmtMD(s.examDate)} · <b className={s.examDate === today ? "text-[#b3452f]" : "text-neutral-800"}>{s.examDate < today ? t("시험 종료") : dday(today, s.examDate)}</b></span>
                   </span>
-                  <Bar value={st.progress} color={s.color} className="my-1.5" label={`${s.shortName} 진행률`} />
-                  <span className="block text-[12px] text-neutral-600">{Math.round(st.progress * 100)}% · {st.done}/{st.list.length}개 완료 · {s.examDate < today ? (st.unfinished > 0.01 ? `미완료 ${fmtH(Math.round(st.unfinished * 2) / 2)}` : "모두 완료") : `${fmtH(Math.round(st.left * 2) / 2)} 남음`}</span>
+                  <Bar value={st.progress} color={s.color} className="my-1.5" label={t("{name} 진행률", { name: s.shortName })} />
+                  <span className="block text-[12px] text-neutral-600">{Math.round(st.progress * 100)}% · {t("{done}/{total}개 완료", { done: st.done, total: st.list.length })} · {s.examDate < today ? (st.unfinished > 0.01 ? t("미완료 {h}", { h: fmtH(Math.round(st.unfinished * 2) / 2) }) : t("모두 완료")) : t("{h} 남음", { h: fmtH(Math.round(st.left * 2) / 2) })}</span>
                 </button>
               </li>
             );
@@ -154,33 +155,33 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
       <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
         {editing ? (
           <div className="grid flex-1 grid-cols-2 gap-2 @xl:grid-cols-[1fr_120px_150px_80px]">
-            <label className="text-[12px] text-neutral-500">과목명<input className={`${ui.input} mt-0.5`} value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} placeholder="예: 데이터베이스" /></label>
-            <label className="text-[12px] text-neutral-500">짧은 이름<input className={`${ui.input} mt-0.5`} value={s.shortName} onChange={(e) => setS({ ...s, shortName: e.target.value })} placeholder="예: 데베" /></label>
-            <label className="text-[12px] text-neutral-500">시험일<input type="date" className={`${ui.input} mt-0.5`} value={s.examDate} onChange={(e) => setS({ ...s, examDate: e.target.value })} /></label>
-            <label className="text-[12px] text-neutral-500">색상<input type="color" className="mt-0.5 h-9 w-full cursor-pointer rounded-lg bg-paper p-1 shadow-soft" value={s.color} onChange={(e) => setS({ ...s, color: e.target.value })} /></label>
+            <label className="text-[12px] text-neutral-500">{t("과목명")}<input className={`${ui.input} mt-0.5`} value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} placeholder={t("예: 데이터베이스")} /></label>
+            <label className="text-[12px] text-neutral-500">{t("짧은 이름")}<input className={`${ui.input} mt-0.5`} value={s.shortName} onChange={(e) => setS({ ...s, shortName: e.target.value })} placeholder={t("예: 데베")} /></label>
+            <label className="text-[12px] text-neutral-500">{t("시험일")}<input type="date" className={`${ui.input} mt-0.5`} value={s.examDate} onChange={(e) => setS({ ...s, examDate: e.target.value })} /></label>
+            <label className="text-[12px] text-neutral-500">{t("색상")}<input type="color" className="mt-0.5 h-9 w-full cursor-pointer rounded-lg bg-paper p-1 shadow-soft" value={s.color} onChange={(e) => setS({ ...s, color: e.target.value })} /></label>
           </div>
         ) : (
           <div className="min-w-64 flex-1">
             <span className="mb-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold" style={{ ...tint(subject.color, 16), viewTransitionName: `subj-${subject.id}` }}><Dot color={subject.color} className="h-2 w-2" />{subject.shortName}</span>
             <h2 className="w-fit text-[26px] font-bold leading-tight tracking-[-0.03em] [view-transition-name:subj-title]">{subject.name}</h2>
-            {subject.sample && <p className="animate-fade mt-2 w-fit rounded-lg bg-accent-soft px-2.5 py-1 text-[12.5px] text-accent-strong">예시 과목이에요. &apos;수정&apos;을 눌러 내 과목으로 바꾸거나, 수정 화면에서 지워도 돼요.</p>}
-            <p className="mt-1.5 text-[14px] text-neutral-500">{fmtDayLong(subject.examDate)} 시험 · <b className={subject.examDate === today ? "text-[#b3452f]" : "text-neutral-800"}>{subject.examDate < today ? "시험 종료" : dday(today, subject.examDate)}</b>
+            {subject.sample && <p className="animate-fade mt-2 w-fit rounded-lg bg-accent-soft px-2.5 py-1 text-[12.5px] text-accent-strong">{t("예시 과목이에요. '수정'을 눌러 내 과목으로 바꾸거나, 수정 화면에서 지워도 돼요.")}</p>}
+            <p className="mt-1.5 text-[14px] text-neutral-500">{t("{date} 시험", { date: fmtDayLong(subject.examDate) })} · <b className={subject.examDate === today ? "text-[#b3452f]" : "text-neutral-800"}>{subject.examDate < today ? t("시험 종료") : dday(today, subject.examDate)}</b>
 </p>
           </div>
         )}
         <div className="flex gap-1.5">
           {editing ? (
             <>
-              {!isNew && <button className={ui.danger} onClick={() => confirm(`'${subject.name}' 과목을 지울까요? 공부 기록은 남아요.`) && (removeSubject(subject.id), onDone())}>과목 삭제</button>}
-              <button className={ui.ghost} onClick={() => (isNew ? onDone() : setEditing(false))}>취소</button>
-              <button className={ui.primary} onClick={save} disabled={!valid}>저장</button>
+              {!isNew && <button className={ui.danger} onClick={() => confirm(t("'{name}' 과목을 지울까요? 공부 기록은 남아요.", { name: subject.name })) && (removeSubject(subject.id), onDone())}>{t("과목 삭제")}</button>}
+              <button className={ui.ghost} onClick={() => (isNew ? onDone() : setEditing(false))}>{t("취소")}</button>
+              <button className={ui.primary} onClick={save} disabled={!valid}>{t("저장")}</button>
             </>
           ) : (
             <>
-              <button className={ui.primary} onClick={() => setNotesOpen(true)}><Icon name="sparkles" className="h-4 w-4" />정리본 만들기</button>
-              <button className={ui.secondary} onClick={() => setEstOpen(true)}>자료로 시간 계산</button>
-              <button className={ui.secondary} onClick={() => setShowFiles(!showFiles)} aria-expanded={showFiles}><Icon name="folder" className="h-4 w-4" />자료함{files ? ` ${files}` : ""}</button>
-              <button className={ui.secondary} onClick={startEdit}><Icon name="pencil" className="h-4 w-4" />수정</button>
+              <button className={ui.primary} onClick={() => setNotesOpen(true)}><Icon name="sparkles" className="h-4 w-4" />{t("정리본 만들기")}</button>
+              <button className={ui.secondary} onClick={() => setEstOpen(true)}>{t("자료로 시간 계산")}</button>
+              <button className={ui.secondary} onClick={() => setShowFiles(!showFiles)} aria-expanded={showFiles}><Icon name="folder" className="h-4 w-4" />{t("자료함")}{files ? ` ${files}` : ""}</button>
+              <button className={ui.secondary} onClick={startEdit}><Icon name="pencil" className="h-4 w-4" />{t("수정")}</button>
             </>
           )}
         </div>
@@ -190,16 +191,16 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
         <div className="spot mt-6 flex items-center gap-5 rounded-2xl bg-surface px-5 py-4" style={{ ["--spot" as string]: subject.color }}>
           <Ring value={st.progress} size={56} stroke={6} color={subject.color}><span className="text-[12px] font-bold tabular-nums"><CountUp value={Math.round(st.progress * 100)} suffix="%" /></span></Ring>
           <dl className="grid flex-1 grid-cols-4 gap-4">
-            <div><dt className="text-[12px] font-medium text-neutral-500">완료한 항목</dt><dd className="text-[18px] font-bold tabular-nums">{st.done}<span className="text-[14px] font-medium text-neutral-400"> / {st.list.length}</span></dd></div>
-            <div><dt className="text-[12px] font-medium text-neutral-500">남은 공부</dt><dd className="text-[18px] font-bold tabular-nums">{fmtH(Math.round(st.left * 2) / 2)}</dd></div>
-            <div title={rd.acc != null ? `진행률 ${Math.round(rd.progress * 100)}% · 퀴즈 정답률 ${Math.round(rd.acc * 100)}% (최근 ${rd.answered}문제)` : "퀴즈를 3문제 이상 풀면 정답률도 반영돼요"}><dt className="text-[12px] font-medium text-neutral-500">준비도</dt><dd className="text-[18px] font-bold tabular-nums"><CountUp value={Math.round(rd.score * 100)} suffix="%" /></dd></div>
-            <div><dt className="text-[12px] font-medium text-neutral-500">시험까지</dt><dd className="text-[18px] font-bold tabular-nums">{subject.examDate < today ? "종료" : dday(today, subject.examDate)}</dd></div>
+            <div><dt className="text-[12px] font-medium text-neutral-500">{t("완료한 항목")}</dt><dd className="text-[18px] font-bold tabular-nums">{st.done}<span className="text-[14px] font-medium text-neutral-400"> / {st.list.length}</span></dd></div>
+            <div><dt className="text-[12px] font-medium text-neutral-500">{t("남은 공부")}</dt><dd className="text-[18px] font-bold tabular-nums">{fmtH(Math.round(st.left * 2) / 2)}</dd></div>
+            <div title={rd.acc != null ? t("진행률 {p}% · 퀴즈 정답률 {a}% (최근 {n}문제)", { p: Math.round(rd.progress * 100), a: Math.round(rd.acc * 100), n: rd.answered }) : t("퀴즈를 3문제 이상 풀면 정답률도 반영돼요")}><dt className="text-[12px] font-medium text-neutral-500">{t("준비도")}</dt><dd className="text-[18px] font-bold tabular-nums"><CountUp value={Math.round(rd.score * 100)} suffix="%" /></dd></div>
+            <div><dt className="text-[12px] font-medium text-neutral-500">{t("시험까지")}</dt><dd className="text-[18px] font-bold tabular-nums">{subject.examDate < today ? t("종료") : dday(today, subject.examDate)}</dd></div>
           </dl>
         </div>
       )}
       {weak.length > 0 && !editing && (
         <div className="animate-rise mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-[#fbefe9] px-4 py-3 text-[13.5px] text-[#8a3a28]">
-          <Icon name="alert" className="h-4 w-4 shrink-0" /><b>약한 단원</b>
+          <Icon name="alert" className="h-4 w-4 shrink-0" /><b>{t("약한 단원")}</b>
           {weak.slice(0, 4).map(([tid, v]) => {
             const t = tasks.find((x) => x.id === tid);
             const m = t?.pages && materials.find((x) => x.id === t.pages!.materialId);
@@ -210,9 +211,9 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
       {suggestEst && !editing && canMakeNotes() && (
         <div className="animate-rise mt-4 flex items-center gap-3 rounded-2xl bg-accent-soft py-3 pl-4 pr-2.5 text-[13.5px]">
           <Icon name="sparkles" className="h-4 w-4 shrink-0 text-accent" />
-          <p className="flex-1">새 자료가 들어왔어요. 공부 항목마다 볼 쪽과 걸릴 시간을 자료로 다시 계산할까요?</p>
-          <button className={ui.primary} onClick={() => { setSuggestEst(false); setEstOpen(true); }}>계산하기</button>
-          <button className={ui.ghost} onClick={() => setSuggestEst(false)}>나중에</button>
+          <p className="flex-1">{t("새 자료가 들어왔어요. 공부 항목마다 볼 쪽과 걸릴 시간을 자료로 다시 계산할까요?")}</p>
+          <button className={ui.primary} onClick={() => { setSuggestEst(false); setEstOpen(true); }}>{t("계산하기")}</button>
+          <button className={ui.ghost} onClick={() => setSuggestEst(false)}>{t("나중에")}</button>
         </div>
       )}
       {showFiles && !editing && <div className="animate-fade mt-4 rounded-2xl bg-surface px-5 py-3"><MaterialBox subjectId={subject.id} tasks={st.list} /></div>}
@@ -221,73 +222,73 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
         <div className="mt-6 overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-neutral-200/70"><tr>
-              <th className={`${ui.th} w-16`}>순서</th><th className={ui.th}>공부 항목</th><th className={`${ui.th} w-28`}>유형</th>
-              <th className={`${ui.th} w-24`}>예상 시간</th><th className={`${ui.th} w-24`}>진행률(%)</th><th className={`${ui.th} w-20`}>쪽수</th><th className="w-10" />
+              <th className={`${ui.th} w-16`}>{t("순서")}</th><th className={ui.th}>{t("공부 항목")}</th><th className={`${ui.th} w-28`}>{t("유형")}</th>
+              <th className={`${ui.th} w-24`}>{t("예상 시간")}</th><th className={`${ui.th} w-24`}>{t("진행률(%)")}</th><th className={`${ui.th} w-20`}>{t("쪽수")}</th><th className="w-10" />
             </tr></thead>
             <tbody className="divide-y divide-neutral-100">
-              {list.map((t, i) => (
-                <tr key={t.id}>
+              {list.map((task, i) => (
+                <tr key={task.id}>
                   <td className="px-2 py-1 whitespace-nowrap">
-                    <button className={`${ui.icon} h-7 w-7`} onClick={() => move(i, -1)} disabled={i === 0} aria-label="위로"><Icon name="up" className="h-4 w-4" /></button>
-                    <button className={`${ui.icon} h-7 w-7`} onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="아래로"><Icon name="down" className="h-4 w-4" /></button>
+                    <button className={`${ui.icon} h-7 w-7`} onClick={() => move(i, -1)} disabled={i === 0} aria-label={t("위로")}><Icon name="up" className="h-4 w-4" /></button>
+                    <button className={`${ui.icon} h-7 w-7`} onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label={t("아래로")}><Icon name="down" className="h-4 w-4" /></button>
                   </td>
-                  <td className="px-2 py-1"><input className={ui.input} value={t.title} aria-label="공부 항목 이름" onChange={(e) => patch(i, { title: e.target.value })} placeholder="공부 항목 이름" /></td>
+                  <td className="px-2 py-1"><input className={ui.input} value={task.title} aria-label={t("공부 항목 이름")} onChange={(e) => patch(i, { title: e.target.value })} placeholder={t("공부 항목 이름")} /></td>
                   <td className="px-2 py-1">
-                    <select className={ui.input} value={t.kind} aria-label="유형" onChange={(e) => patch(i, { kind: e.target.value as Task["kind"] })}>
-                      <option value="study">공부</option><option value="practice">문제풀이</option><option value="review">복습</option>
+                    <select className={ui.input} value={task.kind} aria-label={t("유형")} onChange={(e) => patch(i, { kind: e.target.value as Task["kind"] })}>
+                      <option value="study">{t("공부")}</option><option value="practice">{t("문제풀이")}</option><option value="review">{t("복습")}</option>
                     </select>
                   </td>
-                  <td className="px-2 py-1"><input className={ui.input} inputMode="decimal" aria-label="예상 시간" value={t.est} onChange={(e) => patch(i, { est: e.target.value.replace(/[^\d.]/g, "") })} /></td>
-                  <td className="px-2 py-1"><input className={ui.input} inputMode="numeric" aria-label="진행률" value={t.pct} onChange={(e) => patch(i, { pct: e.target.value.replace(/\D/g, "") })} /></td>
-                  <td className="px-2 py-1"><input className={ui.input} inputMode="numeric" aria-label="쪽수" placeholder="선택" value={t.amount ?? ""} onChange={(e) => patch(i, { amount: e.target.value ? +e.target.value.replace(/\D/g, "") : undefined })} /></td>
-                  <td className="px-1"><button className={`${ui.icon} hover:text-red-600`} onClick={() => setList(list.filter((_, j) => j !== i))} aria-label="삭제"><Icon name="trash" className="h-4 w-4" /></button></td>
+                  <td className="px-2 py-1"><input className={ui.input} inputMode="decimal" aria-label={t("예상 시간")} value={task.est} onChange={(e) => patch(i, { est: e.target.value.replace(/[^\d.]/g, "") })} /></td>
+                  <td className="px-2 py-1"><input className={ui.input} inputMode="numeric" aria-label={t("진행률")} value={task.pct} onChange={(e) => patch(i, { pct: e.target.value.replace(/\D/g, "") })} /></td>
+                  <td className="px-2 py-1"><input className={ui.input} inputMode="numeric" aria-label={t("쪽수")} placeholder={t("선택")} value={task.amount ?? ""} onChange={(e) => patch(i, { amount: e.target.value ? +e.target.value.replace(/\D/g, "") : undefined })} /></td>
+                  <td className="px-1"><button className={`${ui.icon} hover:text-red-600`} onClick={() => setList(list.filter((_, j) => j !== i))} aria-label={t("삭제")}><Icon name="trash" className="h-4 w-4" /></button></td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="px-3 py-2"><button className={ui.ghost} onClick={addRow}><Icon name="plus" className="h-4 w-4" />공부 항목 추가</button></div>
+          <div className="px-3 py-2"><button className={ui.ghost} onClick={addRow}><Icon name="plus" className="h-4 w-4" />{t("공부 항목 추가")}</button></div>
         </div>
       ) : (
         // 표 폭을 기준으로 칸 수를 정한다 (화면 전체 폭이 아니라: 창이 좁거나 옆 패널이 열려도 제목이 눌리지 않게)
         <div className="@container mt-6">
           <div className="grid grid-cols-[24px_minmax(0,1fr)_76px_92px] @xl:grid-cols-[28px_minmax(0,1fr)_80px_110px_96px_36px] @3xl:grid-cols-[28px_minmax(0,1fr)_80px_90px_90px_150px_110px_36px] items-center gap-x-3 border-b border-neutral-200/70 px-2 pb-2 text-[12px] font-semibold text-neutral-400">
-            <span /><span>공부 항목</span><span className="hidden @3xl:block">유형</span><span className="hidden text-right @3xl:block">예상</span><span className="text-right">남은 시간</span><span className="hidden @xl:block">진행률</span><span>예정</span><span className="hidden @xl:block" />
+            <span /><span>{t("공부 항목")}</span><span className="hidden @3xl:block">{t("유형")}</span><span className="hidden text-right @3xl:block">{t("예상")}</span><span className="text-right">{t("남은 시간")}</span><span className="hidden @xl:block">{t("진행률")}</span><span>{t("예정")}</span><span className="hidden @xl:block" />
           </div>
           <ul ref={listRef}>
-            {st.list.map((t) => {
-              const complete = t.doneFraction >= 1;
-              const p = plan(t.id);
-              const doc = t.pages && materials.find((m) => m.id === t.pages!.materialId);
+            {st.list.map((task) => {
+              const complete = task.doneFraction >= 1;
+              const p = plan(task.id);
+              const doc = task.pages && materials.find((m) => m.id === task.pages!.materialId);
               return (
-                <li key={t.id} data-flip={t.id} className="group border-b border-neutral-200/50 last:border-0">
+                <li key={task.id} data-flip={task.id} className="group border-b border-neutral-200/50 last:border-0">
                   <div className="grid grid-cols-[24px_minmax(0,1fr)_76px_92px] @xl:grid-cols-[28px_minmax(0,1fr)_80px_110px_96px_36px] @3xl:grid-cols-[28px_minmax(0,1fr)_80px_90px_90px_150px_110px_36px] items-center gap-x-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface">
                     {/* 전체 항목 완료 여부 (누를 수 없음: 체크만으로 공부 기록이 생기지 않도록) */}
-                    <span title={complete ? "전체 완료" : t.doneFraction > 0 ? "진행 중" : "시작 전"} className="grid place-items-center">
-                      <Ring value={t.doneFraction} size={20} stroke={3} color={subject.color} />
+                    <span title={complete ? t("전체 완료") : task.doneFraction > 0 ? t("진행 중") : t("시작 전")} className="grid place-items-center">
+                      <Ring value={task.doneFraction} size={20} stroke={3} color={subject.color} />
                     </span>
                     <span className="min-w-0">
-                      <span className={`block text-[15px] font-semibold leading-snug tracking-[-0.01em] ${complete ? "text-neutral-400 line-through decoration-neutral-300" : ""}`}>{t.title}</span>
-                      {doc && <span className="mt-0.5 block truncate text-[12px] text-neutral-500">{doc.title} · p.{t.pages!.start}–{t.pages!.end}</span>}
-                      {ch[t.id] && (() => { const v = ch[t.id], pct = v.right / v.total; return (
-                        <span title="이 범위에서 나온 퀴즈 정답" className="mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-px text-[11.5px] font-semibold tabular-nums"
-                          style={{ background: pct >= 0.8 ? "#e6f2ea" : pct >= 0.5 ? "#f8eedb" : "#fbebe7", color: pct >= 0.8 ? "#24603f" : pct >= 0.5 ? "#8a6216" : "#a8402c" }}>퀴즈 {v.right}/{v.total}</span>); })()}
+                      <span className={`block text-[15px] font-semibold leading-snug tracking-[-0.01em] ${complete ? "text-neutral-400 line-through decoration-neutral-300" : ""}`}>{task.title}</span>
+                      {doc && <span className="mt-0.5 block truncate text-[12px] text-neutral-500">{doc.title} · p.{task.pages!.start}–{task.pages!.end}</span>}
+                      {ch[task.id] && (() => { const v = ch[task.id], pct = v.right / v.total; return (
+                        <span title={t("이 범위에서 나온 퀴즈 정답")} className="mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-px text-[11.5px] font-semibold tabular-nums"
+                          style={{ background: pct >= 0.8 ? "#e6f2ea" : pct >= 0.5 ? "#f8eedb" : "#fbebe7", color: pct >= 0.8 ? "#24603f" : pct >= 0.5 ? "#8a6216" : "#a8402c" }}>{t("퀴즈 {r}/{n}", { r: v.right, n: v.total })}</span>); })()}
                     </span>
-                    <span className="hidden text-[13px] text-neutral-500 @3xl:block">{KIND[t.kind]}</span>
-                    <span className="hidden text-right text-[13.5px] tabular-nums text-neutral-700 @3xl:block">{fmtH(t.estHours)}</span>
-                    <span className="text-right text-[13.5px] tabular-nums text-neutral-500">{complete ? "–" : fmtH(Math.round((schedule.remaining[t.id] ?? 0) * 2) / 2)}</span>
-                    <span className="hidden items-center gap-2 @xl:flex"><Bar value={t.doneFraction} color={subject.color} className="flex-1" label="진행률" /><span className="w-9 text-right text-[12.5px] font-medium tabular-nums text-neutral-500">{Math.round(t.doneFraction * 100)}%</span></span>
+                    <span className="hidden text-[13px] text-neutral-500 @3xl:block">{KIND[task.kind]}</span>
+                    <span className="hidden text-right text-[13.5px] tabular-nums text-neutral-700 @3xl:block">{fmtH(task.estHours)}</span>
+                    <span className="text-right text-[13.5px] tabular-nums text-neutral-500">{complete ? "–" : fmtH(Math.round((schedule.remaining[task.id] ?? 0) * 2) / 2)}</span>
+                    <span className="hidden items-center gap-2 @xl:flex"><Bar value={task.doneFraction} color={subject.color} className="flex-1" label={t("진행률")} /><span className="w-9 text-right text-[12.5px] font-medium tabular-nums text-neutral-500">{Math.round(task.doneFraction * 100)}%</span></span>
                     <span className="text-[13px]">
                       {p.length > 1 ? (
-                        <button className="tabular-nums text-accent hover:underline" onClick={() => setOpen(open === t.id ? null : t.id)} aria-expanded={open === t.id}>{when(t)}</button>
-                      ) : <span className={`tabular-nums ${when(t) === "미배정" ? "font-semibold text-[#b3452f]" : when(t) === "완료" || when(t) === "미완료" ? "text-neutral-400" : "text-neutral-600"}`}>{when(t)}</span>}
+                        <button className="tabular-nums text-accent hover:underline" onClick={() => setOpen(open === task.id ? null : task.id)} aria-expanded={open === task.id}>{when(task)}</button>
+                      ) : <span className={`tabular-nums ${when(task) === "미배정" ? "font-semibold text-[#b3452f]" : when(task) === "완료" || when(task) === "미완료" ? "text-neutral-400" : "text-neutral-600"}`}>{t(when(task))}</span>}
                     </span>
                     <span className="hidden text-right @xl:block">
                       {!complete && !over && (
-                        <button className={`${ui.icon} opacity-0 group-hover:opacity-100 focus:opacity-100`} onClick={() => setPinFor(t)} aria-label={`${t.title} 오늘 공부하기`} title="오늘 공부하기"><Icon name="pin" className="h-4 w-4" /></button>
+                        <button className={`${ui.icon} opacity-0 group-hover:opacity-100 focus:opacity-100`} onClick={() => setPinFor(task)} aria-label={t("{title} 오늘 공부하기", { title: task.title })} title={t("오늘 공부하기")}><Icon name="pin" className="h-4 w-4" /></button>
                       )}
                     </span>
                   </div>
-                  {open === t.id && (
+                  {open === task.id && (
                     <p className="animate-fade pb-3 pl-[52px] text-[13px] text-neutral-600">
                       {p.map((x) => `${fmtMD(x.date)} ${wdName(x.date)} ${fmtH(x.hours)}`).join("  ·  ")}
                     </p>
@@ -295,13 +296,13 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
                 </li>
               );
             })}
-            {!st.list.length && <li className="px-4 py-10 text-center text-neutral-500">공부 항목이 없어요. 수정을 눌러 추가해 주세요.</li>}
+            {!st.list.length && <li className="px-4 py-10 text-center text-neutral-500">{t("공부 항목이 없어요. 수정을 눌러 추가해 주세요.")}</li>}
           </ul>
         </div>
       )}
       {pinFor && <PinSheet task={pinFor} date={today} today={today} schedule={schedule} onClose={() => setPinFor(null)} />}
       {estOpen && <EstimateSheet subject={subject} onClose={() => setEstOpen(false)} />}
-      {notesOpen && <Drawer title={`${subject.shortName} 정리본 만들기`} onClose={() => setNotesOpen(false)}><NotesPanel subject={subject} /></Drawer>}
+      {notesOpen && <Drawer title={t("{name} 정리본 만들기", { name: subject.shortName })} onClose={() => setNotesOpen(false)}><NotesPanel subject={subject} /></Drawer>}
     </section>
   );
 }

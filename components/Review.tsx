@@ -7,6 +7,10 @@ import { suggestAvailability } from "@/lib/review";
 import { openMaterial } from "@/lib/files";
 import { fmtH, fmtMD } from "@/lib/format";
 import { Dot, Icon, ui } from "./ui";
+import { t, isEn } from "@/lib/i18n";
+
+// "보통" 같은 짧은 말은 다른 화면 사전과 뜻이 겹쳐 여기서 바로 고른다
+const FEELS = isEn ? ["Bombed", "Not great", "OK", "Good", "Nailed it"] : ["망함", "아쉬움", "보통", "괜찮음", "잘 봄"];
 
 /** 오늘의 복습: 다시 볼 날이 된 틀린 문제를 하루 5개까지, 한 문제씩 */
 export function TodayReview({ today }: { today: string }) {
@@ -32,12 +36,12 @@ export function TodayReview({ today }: { today: string }) {
     <section className="animate-rise rounded-2xl bg-surface p-4">
       <div className="mb-2.5 flex items-center gap-2">
         <Icon name="sparkles" className="h-4 w-4 text-accent" />
-        <p className="text-[14px] font-semibold">오늘의 복습</p>
-        <span className="cursor-help text-[12.5px] text-neutral-400" title="틀렸던 문제를 1일·3일·7일 뒤에 다시 내요. 3번 연속 맞히면 졸업이에요.">{ids.length}문제</span>
+        <p className="text-[14px] font-semibold">{t("오늘의 복습")}</p>
+        <span className="cursor-help text-[12.5px] text-neutral-400" title={t("틀렸던 문제를 1일·3일·7일 뒤에 다시 내요. 3번 연속 맞히면 졸업이에요.")}>{t("{n}문제", { n: ids.length })}</span>
         <span className="ml-auto flex gap-1">{ids.map((_, k) => <span key={k} className={`h-1.5 w-4 rounded-full transition-colors ${k < i ? "bg-accent" : k === i ? "bg-accent/40" : "bg-neutral-200"}`} />)}</span>
       </div>
       {doneAll || !w ? (
-        <p className="animate-pop py-2 text-[14px] font-semibold">오늘 복습 끝! {ids.length}문제 중 {right}개 맞혔어요. 틀린 건 내일 다시 나와요.</p>
+        <p className="animate-pop py-2 text-[14px] font-semibold">{t("오늘 복습 끝! {n}문제 중 {r}개 맞혔어요. 틀린 건 내일 다시 나와요.", { n: ids.length, r: right })}</p>
       ) : (
         <div key={w.id} className="animate-fade">
           <p className="mb-2 text-[14.5px] font-semibold leading-snug">{s && <span className="mr-1.5 text-[12px] font-semibold" style={{ color: s.color }}>{s.shortName}</span>}{w.q}</p>
@@ -54,10 +58,10 @@ export function TodayReview({ today }: { today: string }) {
           </div>
           {picked !== null && (
             <div className="animate-fade mt-2.5 flex flex-wrap items-end gap-2 text-[13px] text-neutral-600">
-              <p className="flex-1">{picked === w.answer ? "맞았어요. " : "아쉬워요. "}{w.why}
+              <p className="flex-1">{picked === w.answer ? t("맞았어요. ") : t("아쉬워요. ")}{w.why}
                 {w.page && (() => { const m = materials.find((x) => x.subjectId === w.subjectId && x.type === "file"); return m && <button onClick={() => openMaterial(m, w.page)} className="ml-1 rounded-md bg-accent-soft px-1 font-semibold text-accent-strong hover:bg-accent hover:text-white">p.{w.page}</button>; })()}
               </p>
-              <button className={`${ui.primary} ml-auto`} onClick={next}>{i + 1 < ids.length ? "다음" : "끝내기"}</button>
+              <button className={`${ui.primary} ml-auto`} onClick={next}>{i + 1 < ids.length ? t("다음") : t("끝내기")}</button>
             </div>
           )}
         </div>
@@ -79,15 +83,15 @@ export function ExamRetro({ today }: { today: string }) {
   const save = () => useSide.setState((st) => ({ retros: [...st.retros, { subjectId: s.id, feel, note: note.trim(), planned, actual, at: new Date().toISOString() }] }));
   return (
     <section className="animate-rise rounded-2xl p-4" style={{ background: `color-mix(in srgb, ${s.color} 9%, var(--color-paper))` }}>
-      <p className="flex items-center gap-2 text-[14.5px] font-bold"><Dot color={s.color} />{s.shortName} 시험 어땠어요?</p>
-      <p className="mt-1 text-[13px] text-neutral-600">예상 {fmtH(planned)} · 실제 {fmtH(Math.round(actual * 2) / 2)} 공부했어요.</p>
+      <p className="flex items-center gap-2 text-[14.5px] font-bold"><Dot color={s.color} />{t("{name} 시험 어땠어요?", { name: s.shortName })}</p>
+      <p className="mt-1 text-[13px] text-neutral-600">{t("예상 {a} · 실제 {b} 공부했어요.", { a: fmtH(planned), b: fmtH(Math.round(actual * 2) / 2) })}</p>
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        {["망함", "아쉬움", "보통", "괜찮음", "잘 봄"].map((x, k) => (
+        {FEELS.map((x, k) => (
           <button key={x} onClick={() => setFeel(k + 1)} aria-pressed={feel === k + 1}
             className={`h-8 rounded-full px-3 text-[13px] font-medium transition-colors ${feel === k + 1 ? "bg-neutral-900 text-white" : "bg-paper text-neutral-600 shadow-soft hover:text-neutral-900"}`}>{x}</button>
         ))}
-        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="한 줄 (다음엔 이렇게 하자)" aria-label="시험 회고 한 줄" className={`${ui.input} h-8 min-w-40 flex-1`} />
-        <button className={ui.primary} disabled={!feel} onClick={save}>남기기</button>
+        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("한 줄 (다음엔 이렇게 하자)")} aria-label={t("시험 회고 한 줄")} className={`${ui.input} h-8 min-w-40 flex-1`} />
+        <button className={ui.primary} disabled={!feel} onClick={save}>{t("남기기")}</button>
       </div>
     </section>
   );
@@ -99,16 +103,16 @@ export function RetroList() {
   if (!retros.length) return null;
   return (
     <section>
-      <h2 className={`${ui.h2} mb-3`}>시험 회고</h2>
+      <h2 className={`${ui.h2} mb-3`}>{t("시험 회고")}</h2>
       <ul className="space-y-2">
         {retros.map((r) => {
           const s = subjects.find((x) => x.id === r.subjectId);
           return (
             <li key={r.subjectId + r.at} className="flex items-center gap-3 rounded-xl bg-surface px-4 py-3 text-[13.5px]">
               <Dot color={s?.color ?? "#999"} /><b>{s?.shortName}</b>
-              <span className="text-neutral-500">{["", "망함", "아쉬움", "보통", "괜찮음", "잘 봄"][r.feel]}</span>
+              <span className="text-neutral-500">{["", ...FEELS][r.feel]}</span>
               <span className="min-w-0 flex-1 truncate text-neutral-700">{r.note}</span>
-              <span className="shrink-0 tabular-nums text-neutral-500">예상 {fmtH(r.planned)} · 실제 {fmtH(Math.round(r.actual * 2) / 2)}{r.planned > 0 && ` (${Math.round((r.actual / r.planned) * 100)}%)`}</span>
+              <span className="shrink-0 tabular-nums text-neutral-500">{t("예상 {a} · 실제 {b}", { a: fmtH(r.planned), b: fmtH(Math.round(r.actual * 2) / 2) })}{r.planned > 0 && ` (${Math.round((r.actual / r.planned) * 100)}%)`}</span>
             </li>
           );
         })}
@@ -124,16 +128,16 @@ export function PatternHint({ today }: { today: string }) {
   useEffect(() => setHidden(localStorage.getItem("study-planner-pattern-seen") === today), [today]);
   const sg = suggestAvailability(logs, availability, today);
   if (!sg || hidden) return null;
-  const parts = [sg.weekday != null && `평일 실제 평균 ${fmtH(Math.round(sg.avgWeekday! * 2) / 2)} (설정 ${fmtH(availability.weekday)})`, sg.weekend != null && `주말 실제 평균 ${fmtH(Math.round(sg.avgWeekend! * 2) / 2)} (설정 ${fmtH(availability.weekend)})`].filter(Boolean);
+  const parts = [sg.weekday != null && t("평일 실제 평균 {a} (설정 {b})", { a: fmtH(Math.round(sg.avgWeekday! * 2) / 2), b: fmtH(availability.weekday) }), sg.weekend != null && t("주말 실제 평균 {a} (설정 {b})", { a: fmtH(Math.round(sg.avgWeekend! * 2) / 2), b: fmtH(availability.weekend) })].filter(Boolean);
   const close = () => { localStorage.setItem("study-planner-pattern-seen", today); setHidden(true); };
   return (
     <div className="animate-rise flex flex-wrap items-center gap-3 rounded-2xl bg-surface py-3 pl-4 pr-2.5 text-[13.5px]">
       <Icon name="clock" className="h-4 w-4 shrink-0 text-accent" />
-      <p className="min-w-0 flex-1">최근 2주 기록을 보면 {parts.join(", ")}이에요. 계획을 실제에 맞추면 덜 밀려요.</p>
-      <button className={ui.primary} onClick={() => { commit("공부 시간을 실제에 맞췄어요", { availability: { ...availability, ...(sg.weekday != null && { weekday: sg.weekday }), ...(sg.weekend != null && { weekend: sg.weekend }) } }); close(); }}>
-        {[sg.weekday != null && `평일 ${fmtH(sg.weekday)}`, sg.weekend != null && `주말 ${fmtH(sg.weekend)}`].filter(Boolean).join(" · ")}로 맞추기
+      <p className="min-w-0 flex-1">{t("최근 2주 기록을 보면 {list}이에요. 계획을 실제에 맞추면 덜 밀려요.", { list: parts.join(", ") })}</p>
+      <button className={ui.primary} onClick={() => { commit(t("공부 시간을 실제에 맞췄어요"), { availability: { ...availability, ...(sg.weekday != null && { weekday: sg.weekday }), ...(sg.weekend != null && { weekend: sg.weekend }) } }); close(); }}>
+        {t("{x}로 맞추기", { x: [sg.weekday != null && t("평일 {h}", { h: fmtH(sg.weekday) }), sg.weekend != null && t("주말 {h}", { h: fmtH(sg.weekend) })].filter(Boolean).join(" · ") })}
       </button>
-      <button className={ui.ghost} onClick={close}>그대로</button>
+      <button className={ui.ghost} onClick={close}>{t("그대로")}</button>
     </div>
   );
 }

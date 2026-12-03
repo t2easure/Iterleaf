@@ -9,6 +9,7 @@ import { uid, useStore } from "@/lib/store";
 import { fmtH, KIND } from "@/lib/format";
 import type { Subject } from "@/lib/types";
 import { Icon, Segmented, ui } from "./ui";
+import { locale, t } from "@/lib/i18n";
 
 /** 단계 카드와 체크 표시 (컴포넌트 밖에 두어야 입력 중 다시 그려져도 포커스를 잃지 않는다) */
 const Step = ({ n, title, hint, children }: { n: number; title: string; hint?: string; children: ReactNode }) => (
@@ -32,7 +33,7 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [trs, setTrs] = useState<{ title: string; text: string }[]>([]); // 녹취 전사본 여러 개, 각각 제목(강의 날짜 등)을 붙인다
-  const [title, setTitle] = useState(`${subject.shortName} 필기본`);
+  const [title, setTitle] = useState(t("{name} 필기본", { name: subject.shortName }));
   const [scope, setScope] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -89,10 +90,10 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
       if (base?.noteId) fd.set("baseNoteId", base.noteId);
       else if (base) {
         const b = await loadBlob(base.id);
-        if (!b) throw new Error("기준 필기본 파일이 이 기기에 없어요.");
+        if (!b) throw new Error(t("기준 필기본 파일이 이 기기에 없어요."));
         fd.set("baseFile", new File([b], base.fileName ?? `${base.title}.pdf`, { type: base.mimeType }));
       }
-      if (mode === "update" && !base) throw new Error("업데이트할 정리본을 골라 주세요.");
+      if (mode === "update" && !base) throw new Error(t("업데이트할 정리본을 골라 주세요."));
       for (const id of picked) {
         const m = materials.find((x) => x.id === id);
         const b = m && (await loadBlob(m.id));
@@ -104,15 +105,15 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
       setMsg(mode === "update"
-        ? base?.noteId ? "업데이트를 시작했어요. 끝나면 같은 정리본이 새 내용으로 바뀌어요 (이전 버전은 notes 폴더에 남아요)." : "시작했어요. 끝나면 원본 쪽 사이에 추가 쪽이 끼워진 새 PDF가 자료함에 들어가요. 원본 PDF는 그대로예요."
-        : "만들기 시작했어요. 자료 분량에 따라 5~30분쯤 걸려요. 창을 닫아도 계속 만들어지고, 끝나면 자료함에 들어가요.");
+        ? base?.noteId ? t("업데이트를 시작했어요. 끝나면 같은 정리본이 새 내용으로 바뀌어요 (이전 버전은 notes 폴더에 남아요).") : t("시작했어요. 끝나면 원본 쪽 사이에 추가 쪽이 끼워진 새 PDF가 자료함에 들어가요. 원본 PDF는 그대로예요.")
+        : t("만들기 시작했어요. 자료 분량에 따라 5~30분쯤 걸려요. 창을 닫아도 계속 만들어지고, 끝나면 자료함에 들어가요."));
       setFiles([]);
       setPicked([]);
       setBaseId("");
       setTrs([]);
       refresh();
     } catch (e) {
-      setMsg((e as Error).message || "시작하지 못했어요.");
+      setMsg((e as Error).message || t("시작하지 못했어요."));
     } finally {
       setBusy(false);
     }
@@ -124,47 +125,47 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
     if (!chosen.length) return;
     let order = (existing.at(-1)?.order ?? -1) + 1;
     const fresh = chosen.map((x) => ({ id: uid(), subjectId: subject.id, title: x.title, estHours: Math.round(x.estHours * 2) / 2, kind: (["study", "practice", "review"].includes(x.kind) ? x.kind : "study") as typeof x.kind, order: order++, doneFraction: 0 }));
-    commit(`공부 항목 ${fresh.length}개를 추가했어요`, { tasks: [...tasks, ...fresh] });
+    commit(t("공부 항목 {n}개를 추가했어요", { n: fresh.length }), { tasks: [...tasks, ...fresh] });
     setItems((m) => ({ ...m, [jobId]: { ...m[jobId], on: m[jobId].on.map(() => false) } }));
   }
 
   if (!canMakeNotes()) {
-    return <p className="text-sm text-neutral-700">정리본 만들기는 이 Mac에서 서버로 연 앱(http://localhost:3000)에서만 쓸 수 있어요.</p>;
+    return <p className="text-sm text-neutral-700">{t("정리본 만들기는 이 Mac에서 서버로 연 앱(http://localhost:3000)에서만 쓸 수 있어요.")}</p>;
   }
 
   const nNew = picked.length + files.length + trs.filter((t) => t.text.trim()).length;
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-[13.5px] leading-relaxed text-neutral-600">강의자료와 녹취 전사본을 넣으면 {aiName}가 다 읽고 필기본 양식으로 정리해 줘요. 창을 닫아도 계속 만들어져요.</p>
+      <p className="text-[13.5px] leading-relaxed text-neutral-600">{t("강의자료와 녹취 전사본을 넣으면 {ai}가 다 읽고 필기본 양식으로 정리해 줘요. 창을 닫아도 계속 만들어져요.", { ai: aiName })}</p>
 
-      <Step n={1} title="어떻게 정리할까요">
-        <Segmented label="정리 방식" value={mode} onChange={setMode} options={[{ value: "new", label: "새 정리본" }, { value: "update", label: "기존 정리본에 더하기" }]} />
+      <Step n={1} title={t("어떻게 정리할까요")}>
+        <Segmented label={t("정리 방식")} value={mode} onChange={setMode} options={[{ value: "new", label: t("새 정리본") }, { value: "update", label: t("기존 정리본에 더하기") }]} />
         {mode === "update" && (
           <div className="mt-3 space-y-1">
             {bases.map((m) => {
               const on = baseId === m.id;
               return (
-                <button key={m.id} onClick={() => { setBaseId(m.id); setTitle(m.noteId ? m.title : `${m.title} (업데이트)`); }} aria-pressed={on}
+                <button key={m.id} onClick={() => { setBaseId(m.id); setTitle(m.noteId ? m.title : t("{title} (업데이트)", { title: m.title })); }} aria-pressed={on}
                   className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] transition-colors ${on ? "bg-paper shadow-[inset_0_0_0_1.5px_var(--color-accent)]" : "hover:bg-paper"}`}>
                   <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full ${on ? "bg-accent" : "shadow-[inset_0_0_0_1.5px_var(--color-neutral-300)]"}`}>{on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">{m.title}</span>
-                  <span className="shrink-0 rounded-md bg-neutral-100 px-1.5 py-px text-[11.5px] text-neutral-500">{m.noteId ? "정리본" : "PDF"}</span>
+                  <span className="shrink-0 rounded-md bg-neutral-100 px-1.5 py-px text-[11.5px] text-neutral-500">{m.noteId ? t("정리본") : "PDF"}</span>
                 </button>
               );
             })}
-            {!bases.length && <p className="text-[13px] text-neutral-500">자료함에 정리본이나 필기본 PDF가 없어요. 필기본 PDF를 먼저 올려 주세요.</p>}
-            {base && <p className="px-1 pt-1 text-[12.5px] text-neutral-500">{base.noteId ? "이 정리본에 새 자료 내용을 넣어 보강해요. 기존 내용은 지우지 않아요." : "원본 PDF는 한 쪽도 바꾸지 않아요. 새 자료에서 원본에 없는 내용만 같은 펜 색 양식으로 정리해, 알맞은 쪽 사이에 끼운 새 PDF를 만들어요."}</p>}
+            {!bases.length && <p className="text-[13px] text-neutral-500">{t("자료함에 정리본이나 필기본 PDF가 없어요. 필기본 PDF를 먼저 올려 주세요.")}</p>}
+            {base && <p className="px-1 pt-1 text-[12.5px] text-neutral-500">{base.noteId ? t("이 정리본에 새 자료 내용을 넣어 보강해요. 기존 내용은 지우지 않아요.") : t("원본 PDF는 한 쪽도 바꾸지 않아요. 새 자료에서 원본에 없는 내용만 같은 펜 색 양식으로 정리해, 알맞은 쪽 사이에 끼운 새 PDF를 만들어요.")}</p>}
           </div>
         )}
       </Step>
 
-      <Step n={2} title={mode === "update" ? "더할 자료" : "정리할 자료"} hint={nNew ? `${nNew}개 골랐어요` : undefined}>
+      <Step n={2} title={mode === "update" ? t("더할 자료") : t("정리할 자료")} hint={nNew ? t("{n}개 골랐어요", { n: nNew }) : undefined}>
         {sources.length > 0 && (
           <>
             <div className="mb-1 flex items-center">
-              <p className="text-[12.5px] text-neutral-500">자료함</p>
+              <p className="text-[12.5px] text-neutral-500">{t("자료함")}</p>
               <button className="ml-auto text-[12.5px] font-medium text-accent" onClick={() => setPicked(picked.length === sources.length ? [] : sources.map((m) => m.id))}>
-                {picked.length === sources.length ? "전체 해제" : "전체 선택"}
+                {picked.length === sources.length ? t("전체 해제") : t("전체 선택")}
               </button>
             </div>
             <ul className="mb-2.5 max-h-44 space-y-0.5 overflow-y-auto">
@@ -189,11 +190,11 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
           onDrop={(e) => { e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files); }}
           className={`flex flex-wrap items-center gap-2 rounded-xl px-3 py-2.5 transition-colors ${drag ? "bg-accent-soft shadow-[inset_0_0_0_1.5px_var(--color-accent)]" : "bg-paper shadow-[inset_0_0_0_1px_var(--color-neutral-200)]"}`}>
           <Icon name="upload" className="h-4 w-4 text-neutral-400" />
-          <span className="flex-1 text-[12.5px] text-neutral-500">새 파일은 끌어다 놓거나</span>
-          <label className={`${ui.ghost} h-7 cursor-pointer text-[12.5px]`}>파일 고르기
+          <span className="flex-1 text-[12.5px] text-neutral-500">{t("새 파일은 끌어다 놓거나")}</span>
+          <label className={`${ui.ghost} h-7 cursor-pointer text-[12.5px]`}>{t("파일 고르기")}
             <input type="file" multiple accept=".pdf,.txt,.md" className="sr-only" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
           </label>
-          <label className={`${ui.ghost} h-7 cursor-pointer text-[12.5px]`}>폴더째
+          <label className={`${ui.ghost} h-7 cursor-pointer text-[12.5px]`}>{t("폴더째")}
             <input type="file" multiple className="sr-only" {...({ webkitdirectory: "", directory: "" } as object)} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
           </label>
         </div>
@@ -202,49 +203,46 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
             {files.map((f, i) => (
               <li key={f.name + i} className="animate-rise flex items-center gap-2 rounded-lg px-2 py-1 text-[13px]">
                 <Check on /><span className="min-w-0 flex-1 truncate">{f.name}</span>
-                <button className={`${ui.icon} h-6 w-6`} onClick={() => setFiles(files.filter((_, k) => k !== i))} aria-label={`${f.name} 빼기`}><Icon name="x" className="h-3.5 w-3.5" /></button>
+                <button className={`${ui.icon} h-6 w-6`} onClick={() => setFiles(files.filter((_, k) => k !== i))} aria-label={t("{name} 빼기", { name: f.name })}><Icon name="x" className="h-3.5 w-3.5" /></button>
               </li>
             ))}
           </ul>
         )}
-        {trs.map((t, i) => (
+        {trs.map((tr, i) => (
           <div key={i} className="animate-rise mt-2.5 rounded-xl bg-paper p-2 shadow-[inset_0_0_0_1px_var(--color-neutral-200)]">
             <div className="flex items-center gap-1.5">
               <Icon name="file" className="ml-1 h-3.5 w-3.5 shrink-0 text-neutral-400" />
-              <input aria-label={`전사본 ${i + 1} 제목`} className="min-w-0 flex-1 bg-transparent px-1 py-1 text-[13px] font-semibold outline-none placeholder:font-normal placeholder:text-neutral-400"
-                value={t.title} onChange={(e) => setTrs(trs.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} placeholder={`전사본 ${i + 1} 제목 (예: 12/1 수업)`} />
-              <button className={`${ui.icon} h-6 w-6`} onClick={() => setTrs(trs.filter((_, k) => k !== i))} aria-label={`전사본 ${i + 1} 빼기`}><Icon name="x" className="h-3.5 w-3.5" /></button>
+              <input aria-label={t("전사본 {n} 제목", { n: i + 1 })} className="min-w-0 flex-1 bg-transparent px-1 py-1 text-[13px] font-semibold outline-none placeholder:font-normal placeholder:text-neutral-400"
+                value={tr.title} onChange={(e) => setTrs(trs.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} placeholder={t("전사본 {n} 제목 (예: 12/1 수업)", { n: i + 1 })} />
+              <button className={`${ui.icon} h-6 w-6`} onClick={() => setTrs(trs.filter((_, k) => k !== i))} aria-label={t("전사본 {n} 빼기", { n: i + 1 })}><Icon name="x" className="h-3.5 w-3.5" /></button>
             </div>
-            <textarea aria-label={`전사본 ${i + 1} 내용`} className={`${ui.input} mt-1 h-24 resize-y py-2`} value={t.text} onChange={(e) => setTrs(trs.map((x, k) => (k === i ? { ...x, text: e.target.value } : x)))}
-              placeholder="클로바노트 등에서 받은 전사본을 그대로 붙여 넣어 주세요." autoFocus={!t.text && i === trs.length - 1} />
+            <textarea aria-label={t("전사본 {n} 내용", { n: i + 1 })} className={`${ui.input} mt-1 h-24 resize-y py-2`} value={tr.text} onChange={(e) => setTrs(trs.map((x, k) => (k === i ? { ...x, text: e.target.value } : x)))}
+              placeholder={t("클로바노트 등에서 받은 전사본을 그대로 붙여 넣어 주세요.")} autoFocus={!tr.text && i === trs.length - 1} />
           </div>
         ))}
-        <button className={`${ui.ghost} mt-1.5 h-7 text-[12.5px]`} onClick={() => setTrs([...trs, { title: "", text: "" }])}><Icon name="plus" className="h-3.5 w-3.5" />{trs.length ? "전사본 하나 더" : "녹취 전사본 붙여넣기"}</button>
+        <button className={`${ui.ghost} mt-1.5 h-7 text-[12.5px]`} onClick={() => setTrs([...trs, { title: "", text: "" }])}><Icon name="plus" className="h-3.5 w-3.5" />{trs.length ? t("전사본 하나 더") : t("녹취 전사본 붙여넣기")}</button>
       </Step>
 
-      <Step n={3} title="마무리">
+      <Step n={3} title={t("마무리")}>
         <div className="space-y-2">
-          <input aria-label="제목" className={ui.input} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="제목" />
+          <input aria-label={t("제목")} className={ui.input} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("제목")} />
           <label className="block">
-            <span className="mb-1 flex items-baseline gap-2 text-[12.5px] font-semibold text-neutral-600">지시사항<span className="font-normal text-neutral-400">기본 양식보다 우선해서 따라요</span></span>
-            <textarea aria-label="지시사항" className={`${ui.input} h-28 resize-y py-2 leading-relaxed`} value={scope} onChange={(e) => setScope(e.target.value)}
-              placeholder={`${aiName}에게 말하듯 자유롭게 적어 주세요.
-예) Ch13~Ch19만. 시험범위 필기에서 강조한 부분 위주로
-증명은 단계별로 자세히, 계산 예제는 숫자 대입까지
-교수님이 말한 팁은 따로 박스로 모아 줘`} />
+            <span className="mb-1 flex items-baseline gap-2 text-[12.5px] font-semibold text-neutral-600">{t("지시사항")}<span className="font-normal text-neutral-400">{t("기본 양식보다 우선해서 따라요")}</span></span>
+            <textarea aria-label={t("지시사항")} className={`${ui.input} h-28 resize-y py-2 leading-relaxed`} value={scope} onChange={(e) => setScope(e.target.value)}
+              placeholder={t("{ai}에게 말하듯 자유롭게 적어 주세요.\n예) Ch13~Ch19만. 시험범위 필기에서 강조한 부분 위주로\n증명은 단계별로 자세히, 계산 예제는 숫자 대입까지\n교수님이 말한 팁은 따로 박스로 모아 줘", { ai: aiName })} />
           </label>
         </div>
       </Step>
 
       <button className={`${ui.primary} h-10 w-full text-[14px]`} onClick={start} disabled={busy || !nNew || (mode === "update" && !base)}>
-        <Icon name="sparkles" className="h-4 w-4" />{busy ? "보내는 중…" : mode === "update" ? (base ? `'${base.title}'에 ${nNew}개 더하기` : "더할 정리본을 골라 주세요") : nNew ? `자료 ${nNew}개로 정리본 만들기` : "자료를 골라 주세요"}
+        <Icon name="sparkles" className="h-4 w-4" />{busy ? t("보내는 중…") : mode === "update" ? (base ? t("'{title}'에 {n}개 더하기", { title: base.title, n: nNew }) : t("더할 정리본을 골라 주세요")) : nNew ? t("자료 {n}개로 정리본 만들기", { n: nNew }) : t("자료를 골라 주세요")}
       </button>
       {msg && <p className="animate-rise rounded-xl bg-accent-soft px-3.5 py-2.5 text-[13px] text-neutral-800">{msg}</p>}
-      <p className="text-[12px] text-neutral-400">녹음 파일은 전사본으로 붙여 넣어 주세요. 결과는 자료함과 study-planner/notes 폴더에 저장돼요.</p>
+      <p className="text-[12px] text-neutral-400">{t("녹음 파일은 전사본으로 붙여 넣어 주세요. 결과는 자료함과 앱 폴더의 notes 폴더에 저장돼요.")}</p>
 
       <section className="pt-3">
-        <h3 className={`${ui.h2} mb-2`}>이 과목 정리본</h3>
-        {!loaded ? <Skeleton lines={3} className="rounded-2xl bg-surface p-4" /> : !mine.length && <StateCard compact icon="file" title="아직 만든 정리본이 없어요" desc="위에서 자료를 고르고 만들면 여기에 진행 상황과 결과가 보여요." />}
+        <h3 className={`${ui.h2} mb-2`}>{t("이 과목 정리본")}</h3>
+        {!loaded ? <Skeleton lines={3} className="rounded-2xl bg-surface p-4" /> : !mine.length && <StateCard compact icon="file" title={t("아직 만든 정리본이 없어요")} desc={t("위에서 자료를 고르고 만들면 여기에 진행 상황과 결과가 보여요.")} />}
         <ul className="space-y-2">
           {mine.map((j) => {
             const m = materials.find((x) => x.noteId === j.id);
@@ -260,18 +258,18 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-semibold">{j.title}</span>
-                    <span className="block text-[12px] text-neutral-500">{new Date(j.createdAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} · {j.baseNoteId ? "업데이트" : j.baseFile ? "필기본 PDF +" : "새 정리본"} · 자료 {j.sources.length}개</span>
+                    <span className="block text-[12px] text-neutral-500">{new Date(j.createdAt).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} · {j.baseNoteId ? t("업데이트") : j.baseFile ? t("필기본 PDF +") : t("새 정리본")} · {t("자료 {n}개", { n: j.sources.length })}</span>
                   </span>
-                  {j.status === "running" && <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[12px] font-semibold text-accent-strong">만드는 중</span>}
-                  {j.status === "failed" && <span className="rounded-full bg-[#fbebe7] px-2.5 py-1 text-[12px] font-semibold text-[#b3452f]">실패</span>}
-                  {j.status === "done" && m && <button className={ui.soft} onClick={() => openMaterial(m)}>열기</button>}
+                  {j.status === "running" && <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[12px] font-semibold text-accent-strong">{t("만드는 중")}</span>}
+                  {j.status === "failed" && <span className="rounded-full bg-[#fbebe7] px-2.5 py-1 text-[12px] font-semibold text-[#b3452f]">{t("실패")}</span>}
+                  {j.status === "done" && m && <button className={ui.soft} onClick={() => openMaterial(m)}>{t("열기")}</button>}
                 </div>
                 {/* 만드는 중: 흐르는 막대 + 실제로 진행되는지 (걸린 시간, 쓴 분량, 마지막으로 쓴 때) */}
                 {j.status === "running" ? <RunningInfo job={j} /> : <div className="h-3" />}
                 {j.status === "failed" && <p className="-mt-1 px-3.5 pb-3 text-[12px] text-[#b3452f]">{j.error}</p>}
                 {it && it.list.length > 0 && (
                   <div className="border-t border-neutral-200/70 px-3.5 py-2.5">
-                    <p className="mb-1.5 text-[12.5px] font-semibold text-neutral-500">제안된 공부 항목 {it.list.length}개</p>
+                    <p className="mb-1.5 text-[12.5px] font-semibold text-neutral-500">{t("제안된 공부 항목 {n}개", { n: it.list.length })}</p>
                     <div className="divide-y divide-neutral-200/70">
                     {it.list.map((x, i) => {
                       const dup = existing.find((e) => e.title.trim() === x.title.trim());
@@ -285,8 +283,8 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
                             <span className="shrink-0 text-[12.5px] font-semibold tabular-nums">{fmtH(Math.round(x.estHours * 2) / 2)}</span>
                           </span>
                           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px]">
-                            <span className="rounded-md bg-paper px-1.5 py-px text-neutral-600">{KIND[x.kind] ?? "공부"}</span>
-                            {dup && <span className="rounded-md bg-paper px-1.5 py-px text-neutral-500">이미 있음 · 지금 {fmtH(dup.estHours)}</span>}
+                            <span className="rounded-md bg-paper px-1.5 py-px text-neutral-600">{KIND[x.kind] ?? t("공부")}</span>
+                            {dup && <span className="rounded-md bg-paper px-1.5 py-px text-neutral-500">{t("이미 있음 · 지금 {h}", { h: fmtH(dup.estHours) })}</span>}
                           </span>
                           {x.reason && <span className="mt-1 line-clamp-2 block text-[12px] leading-relaxed text-neutral-500" title={x.reason}>{x.reason}</span>}
                         </span>
@@ -294,7 +292,7 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
                       );
                     })}
                     </div>
-                    <button className={`${ui.secondary} mt-1.5`} onClick={() => addItems(j.id)} disabled={!it.on.some(Boolean)}>고른 항목 추가</button>
+                    <button className={`${ui.secondary} mt-1.5`} onClick={() => addItems(j.id)} disabled={!it.on.some(Boolean)}>{t("고른 항목 추가")}</button>
                   </div>
                 )}
               </li>
@@ -331,7 +329,7 @@ function RunningInfo({ job }: { job: NoteJob }) {
         </div>
         <div className="min-w-0 flex-1">
           <ol className="flex items-center gap-1.5 text-[12px] font-medium">
-            {["자료 읽기", "정리본 쓰기", "다듬기"].map((x, i) => (
+            {[t("자료 읽기"), t("정리본 쓰기"), t("다듬기")].map((x, i) => (
               <li key={x} className="flex items-center gap-1.5">
                 {i > 0 && <span className={`h-px w-3 ${i <= stage ? "bg-accent" : "bg-neutral-300"}`} />}
                 <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 transition-colors ${i === stage ? "bg-accent-soft text-accent-strong" : i < stage ? "text-accent" : "text-neutral-400"}`}>
@@ -343,9 +341,9 @@ function RunningInfo({ job }: { job: NoteJob }) {
           </ol>
           <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-neutral-200"><div className="note-flow h-full w-1/3 rounded-full bg-accent" /></div>
           <p role="status" className="mt-1.5 flex flex-wrap gap-x-2 text-[12px] tabular-nums text-neutral-500">
-            <span>{Math.floor(sec / 60)}분 {String(sec % 60).padStart(2, "0")}초째</span>
-            {kb > 0 && <span>· <b key={kb} className="animate-pop inline-block font-semibold text-neutral-700">{kb}KB</b> 작성{since != null ? ` · ${since < 10 ? "방금" : since < 60 ? `${since}초 전` : `${Math.floor(since / 60)}분 전`} 갱신` : ""}</span>}
-            <span className="text-neutral-400">· 보통 5~30분 · 창을 닫아도 계속돼요</span>
+            <span>{t("{m}분 {s}초째", { m: Math.floor(sec / 60), s: String(sec % 60).padStart(2, "0") })}</span>
+            {kb > 0 && <span>· <b key={kb} className="animate-pop inline-block font-semibold text-neutral-700">{kb}KB</b> {t("작성")}{since != null ? ` · ${t("{when} 갱신", { when: since < 10 ? t("방금") : since < 60 ? t("{n}초 전", { n: since }) : t("{n}분 전", { n: Math.floor(since / 60) }) })}` : ""}</span>}
+            <span className="text-neutral-400">· {t("보통 5~30분 · 창을 닫아도 계속돼요")}</span>
           </p>
         </div>
       </div>

@@ -27,15 +27,16 @@ import { useSide } from "@/lib/side";
 import { TimerMini } from "./Timer";
 import { offerRestore, startAutosave } from "@/lib/sync";
 import { RecordSheet } from "./sheets";
+import { t } from "@/lib/i18n";
 import { canMakeNotes, importable, importNote, listNoteJobs } from "@/lib/notes";
 
 export type Tab = "dashboard" | "plan" | "subjects" | "records" | "settings";
 const NAV: { key: Tab; label: string; icon: IconName }[] = [
-  { key: "dashboard", label: "오늘", icon: "today" },
-  { key: "plan", label: "전체 일정", icon: "calendar" },
-  { key: "subjects", label: "과목", icon: "book" },
-  { key: "records", label: "공부 기록", icon: "clock" },
-  { key: "settings", label: "설정", icon: "settings" },
+  { key: "dashboard", label: t("오늘"), icon: "today" },
+  { key: "plan", label: t("전체 일정"), icon: "calendar" },
+  { key: "subjects", label: t("과목"), icon: "book" },
+  { key: "records", label: t("공부 기록"), icon: "clock" },
+  { key: "settings", label: t("설정"), icon: "settings" },
 ];
 
 export default function App() {
@@ -103,10 +104,10 @@ export default function App() {
       shown.current = lastChange.id;
       const d = scheduleDiff(prev.current.schedule, schedule, prev.current.tasks, tasks, subjects);
       const moved = d.moved.length + d.added.length + d.removed.length;
-      setToast({ id: lastChange.id, label: lastChange.label, detail: moved ? `공부 일정 ${moved}개 변경 · ${d.moved[0] ?? d.added[0] ?? d.removed[0]}` : "" });
-      const t = setTimeout(() => setToast((x) => (x?.id === lastChange.id ? null : x)), 7000);
+      setToast({ id: lastChange.id, label: lastChange.label, detail: moved ? `${t("공부 일정 {n}개 변경", { n: moved })} · ${d.moved[0] ?? d.added[0] ?? d.removed[0]}` : "" });
+      const tm = setTimeout(() => setToast((x) => (x?.id === lastChange.id ? null : x)), 7000);
       prev.current = { schedule, tasks };
-      return () => clearTimeout(t);
+      return () => clearTimeout(tm);
     }
     prev.current = { schedule, tasks };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -169,7 +170,7 @@ export default function App() {
           <Logo className="h-11 w-11 drop-shadow-[0_3px_10px_rgba(91,79,214,.35)]" />
           Iterleaf
         </p>
-        <nav aria-label="메뉴" className="space-y-0.5">
+        <nav aria-label={t("메뉴")} className="space-y-0.5">
           {NAV.map((n) => (
             <button key={n.key} onClick={() => go(n.key)} aria-current={tab === n.key ? "page" : undefined}
               className={`relative isolate flex h-9 w-full items-center gap-3 rounded-[10px] px-2.5 text-[14px] transition-[color] duration-150 ${tab === n.key ? "font-semibold text-neutral-900" : "font-medium text-neutral-600 hover:bg-neutral-200/50 hover:text-neutral-900"}`}>
@@ -179,7 +180,7 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <p className="mb-1.5 mt-7 px-2.5 text-[11.5px] font-semibold tracking-[0.04em] text-neutral-400">과목</p>
+        <p className="mb-1.5 mt-7 px-2.5 text-[11.5px] font-semibold tracking-[0.04em] text-neutral-400">{t("과목")}</p>
         <ul className="space-y-0.5">
           {sorted.map((s) => {
             const active = tab === "subjects" && subjectSel === s.id;
@@ -189,31 +190,31 @@ export default function App() {
                   className={`flex h-8 w-full items-center gap-3 rounded-[10px] px-2.5 text-[14px] transition-[background,box-shadow] duration-150 ${active ? "bg-paper font-semibold shadow-soft" : "text-neutral-700 hover:bg-neutral-200/50"}`}>
                   <Dot color={s.color} className="h-2.5 w-2.5" />
                   <span className="flex-1 truncate text-left">{s.shortName}</span>
-                  <span className={`text-[12px] font-medium tabular-nums ${s.examDate === today ? "text-[#b3452f]" : s.examDate < today ? "text-neutral-300" : "text-neutral-400"}`}>{s.examDate < today ? "종료" : dday(today, s.examDate)}</span>
+                  <span className={`text-[12px] font-medium tabular-nums ${s.examDate === today ? "text-[#b3452f]" : s.examDate < today ? "text-neutral-300" : "text-neutral-400"}`}>{s.examDate < today ? t("종료") : dday(today, s.examDate)}</span>
                 </button>
               </li>
             );
           })}
         </ul>
         <button onClick={() => useSide.setState({ palette: true })} className="mt-5 flex h-9 items-center gap-2.5 rounded-[10px] bg-paper/60 px-2.5 text-[13.5px] text-neutral-500 shadow-soft transition-colors hover:bg-paper hover:text-neutral-800">
-          <Icon name="sparkles" className="h-4 w-4" />검색·이동<kbd className="ml-auto rounded bg-neutral-200/70 px-1.5 text-[11px] font-medium">⌘K</kbd>
+          <Icon name="sparkles" className="h-4 w-4" />{t("검색·이동")}<kbd className="ml-auto rounded bg-neutral-200/70 px-1.5 text-[11px] font-medium">⌘K</kbd>
         </button>
         <TimerMini today={today} />
         <div className="mt-auto"><NotesMini onOpen={(sid) => { go("subjects", sid); useSide.setState({ openNotes: sid }); }} onOpenEst={(sid) => { go("subjects", sid); useSide.setState({ openEst: sid }); }} /><UsageMini /></div>
         <button onClick={() => useSide.setState({ planOpen: !side.planOpen, planUnread: false })} aria-pressed={side.planOpen}
           className={`flex h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] font-medium ${side.planOpen ? "bg-paper text-neutral-900 shadow-soft" : "text-neutral-600 hover:bg-neutral-200/50 hover:text-neutral-900"}`}>
-          <Icon name="sparkles" className="h-[18px] w-[18px] text-accent" />{aiName}로 계획 조정
+          <Icon name="sparkles" className="h-[18px] w-[18px] shrink-0 text-accent" /><span className="truncate">{t("{ai}로 계획 조정", { ai: aiName })}</span>
           {/* 창을 닫아도 요청은 계속된다: 기다리는 중이면 숨 쉬는 점, 닫힌 사이 답이 왔으면 강조 점 */}
-          {side.planBusy ? <span className="animate-breathe ml-auto h-2 w-2 rounded-full bg-accent" title={`${aiName}가 답을 쓰는 중`} />
-            : side.planUnread ? <span className="animate-pop ml-auto h-2 w-2 rounded-full bg-[#cf7a6d]" title="새 답이 왔어요" /> : null}
+          {side.planBusy ? <span className="animate-breathe ml-auto h-2 w-2 rounded-full bg-accent" title={t("{ai}가 답을 쓰는 중", { ai: aiName })} />
+            : side.planUnread ? <span className="animate-pop ml-auto h-2 w-2 rounded-full bg-[#cf7a6d]" title={t("새 답이 왔어요")} /> : null}
         </button>
         <button onClick={() => side.show(side.panel ? null : "viewer")} aria-pressed={!!side.panel}
           className={`flex h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] font-medium ${side.panel ? "bg-paper text-neutral-900 shadow-soft" : "text-neutral-600 hover:bg-neutral-200/50 hover:text-neutral-900"}`}>
-          <Icon name="file" className="h-[18px] w-[18px] text-accent" />자료 보기
+          <Icon name="file" className="h-[18px] w-[18px] text-accent" />{t("자료 보기")}
         </button>
         <button onClick={() => side.toggleChat()} aria-pressed={side.chatOpen}
           className={`flex h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] font-medium ${side.chatOpen ? "bg-paper text-neutral-900 shadow-soft" : "text-neutral-600 hover:bg-neutral-200/50 hover:text-neutral-900"}`}>
-          <Icon name="chat" className="h-[18px] w-[18px] text-accent" />과목 질문하기
+          <Icon name="chat" className="h-[18px] w-[18px] text-accent" />{t("과목 질문하기")}
         </button>
       </aside>
 
@@ -253,7 +254,7 @@ export default function App() {
       <SessionHelpers today={today} quiz={quizOffer} onQuizDone={() => setQuizOffer(null)} />
       <CommandPalette go={go} today={today} />
       {side.planOpen && (
-        <Drawer passive title={`${aiName}로 계획 조정`} onClose={() => useSide.setState({ planOpen: false })}>
+        <Drawer passive title={t("{ai}로 계획 조정", { ai: aiName })} onClose={() => useSide.setState({ planOpen: false })}>
           <ClaudePanel schedule={schedule} today={today} />
         </Drawer>
       )}
@@ -264,13 +265,13 @@ export default function App() {
             {toast.label}
             {toast.detail && <span className="block truncate text-[13px] text-neutral-300">{toast.detail}</span>}
           </span>
-          {history.length > 0 && <button className="h-8 shrink-0 rounded-md px-2.5 font-semibold text-indigo-300 hover:bg-white/10" onClick={() => { undo(); setToast(null); }}>되돌리기</button>}
-          <button className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-neutral-400 hover:bg-white/10" onClick={() => setToast(null)} aria-label="알림 닫기"><Icon name="x" className="h-4 w-4" /></button>
+          {history.length > 0 && <button className="h-8 shrink-0 rounded-md px-2.5 font-semibold text-indigo-300 hover:bg-white/10" onClick={() => { undo(); setToast(null); }}>{t("되돌리기")}</button>}
+          <button className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-neutral-400 hover:bg-white/10" onClick={() => setToast(null)} aria-label={t("알림 닫기")}><Icon name="x" className="h-4 w-4" /></button>
         </div>
       )}
 
       {/* 작은 화면용 메뉴 (PC가 기본) */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="하단 메뉴">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label={t("하단 메뉴")}>
         {NAV.map((n) => (
           <button key={n.key} onClick={() => go(n.key)} aria-current={tab === n.key ? "page" : undefined}
             className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${tab === n.key ? "text-accent" : "text-neutral-500"}`}>

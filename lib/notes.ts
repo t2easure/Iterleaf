@@ -1,6 +1,7 @@
 import { saveBlob } from "./files";
 import { uid, useStore } from "./store";
 import type { Task } from "./types";
+import { t as tr } from "./i18n";
 
 export type NoteJob = {
   id: string; subjectId: string; shortName: string; title: string; createdAt: string;
@@ -16,7 +17,7 @@ export const canMakeNotes = () =>
 
 export async function listNoteJobs(): Promise<NoteJob[]> {
   const r = await fetch("/api/notes");
-  if (!r.ok) throw new Error("정리본 목록을 불러오지 못했어요.");
+  if (!r.ok) throw new Error(tr("정리본 목록을 불러오지 못했어요."));
   return (await r.json()).jobs;
 }
 

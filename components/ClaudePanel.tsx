@@ -9,10 +9,11 @@ import { answerPlan, askPlan, planPrompt, sayPlan } from "@/lib/plan";
 import { fmtH, hash } from "@/lib/format";
 import { Md } from "./SidePanel";
 import { Icon, Waiting, ui } from "./ui";
+import { t } from "@/lib/i18n";
 
 // 이 Mac에서 띄운 앱(localhost)일 때만 로컬 Claude Code를 부를 수 있다. 파일로 연 HTML에서는 복사·붙여넣기로 쓴다.
 const canAskLocal = () => typeof location !== "undefined" && location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname);
-const EXAMPLES = ["RP 치트시트 1시간 했고 절반쯤 끝냈어", "데베 계획에 Ch14가 없는데 추가해 줘", "토요일에 데시 몰아서 하고 싶어"];
+const EXAMPLES = [t("RP 치트시트 1시간 했고 절반쯤 끝냈어"), t("데베 계획에 Ch14가 없는데 추가해 줘"), t("토요일에 데시 몰아서 하고 싶어")];
 
 async function copyText(text: string) {
   try {
@@ -87,7 +88,7 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
   function apply() {
     if (!preview || !activeMsg) return;
     // 기록은 지우지 않고 추가만 한다
-    commit("제안을 적용했어요", { subjects: preview.nextSubjects, tasks: preview.next, logs: [...logs, ...preview.newLogs], pins: preview.keptPins, availability: preview.nextAvailability });
+    commit(t("제안을 적용했어요"), { subjects: preview.nextSubjects, tasks: preview.next, logs: [...logs, ...preview.newLogs], pins: preview.keptPins, availability: preview.nextAvailability });
     set({ appliedAnswers: [...appliedAnswers.slice(-49), hash(activeMsg.text.trim())] });
     useSide.setState((s) => ({ planChat: s.planChat.map((m) => (m.at === activeMsg.at ? { ...m, applied: chosen.length } : m)) }));
     setDetails(false);
@@ -96,7 +97,7 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
   /** 복사해서 Claude 채팅에 직접 붙여 넣는 길 (파일로 연 앱, 또는 바로 묻기가 실패했을 때) */
   async function copyOut() {
     await copyText(planPrompt({ today, schedule }));
-    setNote("보낼 내용을 복사했어요. Claude 채팅에 붙여 넣고, Claude의 답을 아래 칸에 붙여 넣어 주세요.");
+    setNote(t("보낼 내용을 복사했어요. Claude 채팅에 붙여 넣고, Claude의 답을 아래 칸에 붙여 넣어 주세요."));
     setPaste("");
   }
   async function send(text = memo) {
@@ -113,12 +114,12 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
   const lastError = planChat.at(-1)?.error;
 
   return (
-    <section className="flex h-full flex-col" aria-label="계획 조정 대화">
+    <section className="flex h-full flex-col" aria-label={t("계획 조정 대화")}>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-2 pr-1">
         {!planChat.length && (
           <div className="rounded-2xl bg-surface p-5 text-[14px] leading-relaxed text-neutral-600">
-            <p className="font-semibold text-neutral-900">공부한 내용이나 바꾸고 싶은 걸 편하게 말해 보세요</p>
-            <p className="mt-1">{aiName}가 지금 계획과 올린 자료를 보고, 헷갈리면 되묻고, 정해지면 바꿀 내용을 제안해요. 제안은 골라서 적용할 수 있어요.</p>
+            <p className="font-semibold text-neutral-900">{t("공부한 내용이나 바꾸고 싶은 걸 편하게 말해 보세요")}</p>
+            <p className="mt-1">{t("{ai}가 지금 계획과 올린 자료를 보고, 헷갈리면 되묻고, 정해지면 바꿀 내용을 제안해요. 제안은 골라서 적용할 수 있어요.", { ai: aiName })}</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {EXAMPLES.map((x) => <button key={x} onClick={() => set({ memo: x })} className="rounded-full bg-paper px-3 py-1.5 text-[13px] text-neutral-700 shadow-soft transition-colors hover:text-neutral-900">{x}</button>)}
             </div>
@@ -132,15 +133,15 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
             <div key={m.at + i} className="animate-rise space-y-2.5 text-[14.5px] leading-[1.7] text-neutral-800">
               {m.error ? <p role="alert" className="rounded-lg bg-[#fbebe7] px-3 py-2 text-[13px] text-[#b3452f]">{m.text}</p> : v.prose ? <Md text={v.prose} /> : null}
               {v.parsed && v.parsed.questions.length > 0 && <ul className="list-disc space-y-0.5 pl-5">{v.parsed.questions.map((q) => <li key={q}>{q}</li>)}</ul>}
-              {v.parsed && !v.parsed.changes.length && !v.prose && <p>바꿀 내용이 없대요.</p>}
+              {v.parsed && !v.parsed.changes.length && !v.prose && <p>{t("바꿀 내용이 없대요.")}</p>}
               {v.parsed && v.parsed.changes.length > 0 && i !== activeIdx && (
                 isApplied(i)
-                  ? <p className="flex items-center gap-1.5 text-[13px] font-medium text-[#24603f]"><Icon name="check" className="h-4 w-4" />{m.applied != null ? `${m.applied}개 적용했어요` : "적용한 제안이에요"}</p>
-                  : <p className="text-[13px] text-neutral-400">이전 제안 {v.parsed.changes.length}개 · 아래 새 제안으로 바뀌었어요</p>
+                  ? <p className="flex items-center gap-1.5 text-[13px] font-medium text-[#24603f]"><Icon name="check" className="h-4 w-4" />{m.applied != null ? t("{n}개 적용했어요", { n: m.applied }) : t("적용한 제안이에요")}</p>
+                  : <p className="text-[13px] text-neutral-400">{t("이전 제안 {n}개 · 아래 새 제안으로 바뀌었어요", { n: v.parsed.changes.length })}</p>
               )}
               {i === activeIdx && active && (
-                <div className="rounded-2xl bg-surface p-3.5" role="group" aria-label="변경 제안">
-                  <p className="mb-1.5 text-[13px] font-semibold text-neutral-500">바꿀 내용 {active.changes.length}개{active.errors.length ? ` · 이해하지 못한 ${active.errors.length}개는 뺐어요` : ""}</p>
+                <div className="rounded-2xl bg-surface p-3.5" role="group" aria-label={t("변경 제안")}>
+                  <p className="mb-1.5 text-[13px] font-semibold text-neutral-500">{t("바꿀 내용 {n}개", { n: active.changes.length })}{active.errors.length ? ` · ${t("이해하지 못한 {n}개는 뺐어요", { n: active.errors.length })}` : ""}</p>
                   <ul>
                     {active.changes.map((c, ci) => {
                       return (
@@ -160,32 +161,32 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
                   {d && chosen.length > 0 && (
                     <div className="mt-2 rounded-xl bg-paper px-3 py-2.5 text-[13.5px]">
                       <p className={d.shortAfter.length ? "font-semibold text-[#b3452f]" : "font-semibold"}>
-                        {d.shortAfter.length ? `적용하면 시험 전까지 ${d.shortAfter.join(", ")}이 부족해요.` : "적용해도 시험 전까지 모두 할 수 있어요."}
+                        {d.shortAfter.length ? t("적용하면 시험 전까지 {list}이 부족해요.", { list: d.shortAfter.join(", ") }) : t("적용해도 시험 전까지 모두 할 수 있어요.")}
                       </p>
                       <p className="mt-0.5 text-neutral-600">
-                        공부 일정 {d.moved.length}개 변경 · 공부 시간 {d.changed.length}개 변경{d.added.length ? ` · ${d.added.length}개 추가` : ""}{d.removed.length ? ` · ${d.removed.length}개 삭제` : ""}
-                        {preview!.newLogs.some((l) => l.hoursSpent) ? ` · 공부 기록 ${fmtH(preview!.newLogs.reduce((a, l) => a + l.hoursSpent, 0))} 추가` : ""}
+                        {t("공부 일정 {n}개 변경", { n: d.moved.length })} · {t("공부 시간 {n}개 변경", { n: d.changed.length })}{d.added.length ? ` · ${t("{n}개 추가", { n: d.added.length })}` : ""}{d.removed.length ? ` · ${t("{n}개 삭제", { n: d.removed.length })}` : ""}
+                        {preview!.newLogs.some((l) => l.hoursSpent) ? ` · ${t("공부 기록 {h} 추가", { h: fmtH(preview!.newLogs.reduce((a, l) => a + l.hoursSpent, 0)) })}` : ""}
                       </p>
                       {preview!.newConflicts.map((c) => <p key={c} className="mt-1 flex gap-1 text-[12.5px] text-[#b3452f]"><Icon name="alert" className="mt-0.5 h-3.5 w-3.5 shrink-0" />{c}</p>)}
-                      {preview!.pinLoss.length > 0 && <p className="mt-1 flex gap-1 text-[12.5px] text-[#a8402c]"><Icon name="alert" className="mt-0.5 h-3.5 w-3.5 shrink-0" />고정한 일정 {preview!.pinLoss.length}개의 시간이 줄어요.</p>}
+                      {preview!.pinLoss.length > 0 && <p className="mt-1 flex gap-1 text-[12.5px] text-[#a8402c]"><Icon name="alert" className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t("고정한 일정 {n}개의 시간이 줄어요.", { n: preview!.pinLoss.length })}</p>}
                       {d.moved.length + d.changed.length + d.added.length + d.removed.length > 0 && (
-                        <button className="mt-1 text-[12.5px] font-medium text-accent" onClick={() => setDetails(!details)}>{details ? "접기" : "자세히 보기"}</button>
+                        <button className="mt-1 text-[12.5px] font-medium text-accent" onClick={() => setDetails(!details)}>{details ? t("접기") : t("자세히 보기")}</button>
                       )}
                       {details && (
                         <ul className="mt-1.5 space-y-0.5 text-[13px] text-neutral-700">
-                          {[...d.added.map((x) => `추가 · ${x}`), ...d.removed.map((x) => `삭제 · ${x}`), ...d.moved, ...d.changed].map((x) => <li key={x}>{x}</li>)}
+                          {[...d.added.map((x) => `${t("추가됨")} · ${x}`), ...d.removed.map((x) => `${t("삭제됨")} · ${x}`), ...d.moved, ...d.changed].map((x) => <li key={x}>{x}</li>)}
                         </ul>
                       )}
                     </div>
                   )}
-                  <button className={`${ui.primary} mt-2.5 w-full`} onClick={apply} disabled={!chosen.length}>선택한 {chosen.length}개 적용</button>
+                  <button className={`${ui.primary} mt-2.5 w-full`} onClick={apply} disabled={!chosen.length}>{t("선택한 {n}개 적용", { n: chosen.length })}</button>
                 </div>
               )}
             </div>
           );
         })}
-        {planBusy && <Waiting since={planBusy} label="계획과 자료를 살펴보는 중" />}
-        {lastError && !planBusy && paste === null && <button className={ui.secondary} onClick={copyOut}><Icon name="copy" className="h-4 w-4" />보낼 내용 복사해서 직접 묻기</button>}
+        {planBusy && <Waiting since={planBusy} label={t("계획과 자료를 살펴보는 중")} />}
+        {lastError && !planBusy && paste === null && <button className={ui.secondary} onClick={copyOut}><Icon name="copy" className="h-4 w-4" />{t("보낼 내용 복사해서 직접 묻기")}</button>}
         <div ref={end} />
       </div>
 
@@ -193,23 +194,23 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
         {note && <p className="mb-2 text-[13px] text-neutral-600">{note}</p>}
         {paste !== null && (
           <div className="mb-2 space-y-1.5">
-            <textarea className={`${ui.input} h-24 resize-none py-2 font-mono text-[12.5px]`} placeholder="Claude 답 붙여넣기" aria-label="Claude 답" value={paste} onChange={(e) => setPaste(e.target.value)} />
+            <textarea className={`${ui.input} h-24 resize-none py-2 font-mono text-[12.5px]`} placeholder={t("Claude 답 붙여넣기")} aria-label={t("Claude 답")} value={paste} onChange={(e) => setPaste(e.target.value)} />
             <div className="flex gap-2">
-              <button className={ui.ghost} onClick={() => { setPaste(null); setNote(""); }}>닫기</button>
-              <button className={`${ui.primary} flex-1`} disabled={!paste.trim()} onClick={() => { answerPlan(paste); setPaste(null); setNote(""); }}>답 넣기</button>
+              <button className={ui.ghost} onClick={() => { setPaste(null); setNote(""); }}>{t("닫기")}</button>
+              <button className={`${ui.primary} flex-1`} disabled={!paste.trim()} onClick={() => { answerPlan(paste); setPaste(null); setNote(""); }}>{t("답 넣기")}</button>
             </div>
           </div>
         )}
         <div className="flex items-end gap-2 rounded-xl bg-surface p-1.5 shadow-soft">
-          <textarea aria-label="계획 조정 메시지" rows={2} value={memo} placeholder="공부한 내용이나 바꾸고 싶은 것 (Enter 보내기, Shift+Enter 줄바꿈)"
+          <textarea aria-label={t("계획 조정 메시지")} rows={2} value={memo} placeholder={t("공부한 내용이나 바꾸고 싶은 것 (Enter 보내기, Shift+Enter 줄바꿈)")}
             className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-[14px] outline-none placeholder:text-neutral-400"
             onChange={(e) => set({ memo: e.target.value })}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
-          <button className={`${ui.primary} h-9 w-9 px-0`} onClick={() => send()} disabled={!!planBusy || !memo.trim()} aria-label="보내기"><Icon name={local ? "send" : "copy"} className="h-4 w-4" /></button>
+          <button className={`${ui.primary} h-9 w-9 px-0`} onClick={() => send()} disabled={!!planBusy || !memo.trim()} aria-label={t("보내기")}><Icon name={local ? "send" : "copy"} className="h-4 w-4" /></button>
         </div>
         <div className="mt-1.5 flex items-center gap-2 text-[12px] text-neutral-500">
-          <span className="min-w-0 flex-1">{local ? "창을 닫거나 다른 화면을 봐도 답은 여기에 남아요." : "파일로 연 앱에서는 복사해서 Claude 채팅에 붙여 넣는 방식으로 써요."}</span>
-          {planChat.length > 0 && !planBusy && <button className="shrink-0 hover:text-neutral-800" onClick={() => confirm("계획 조정 대화를 지울까요? 이미 적용한 변경은 그대로예요.") && useSide.setState({ planChat: [] })}>대화 지우기</button>}
+          <span className="min-w-0 flex-1">{local ? t("창을 닫거나 다른 화면을 봐도 답은 여기에 남아요.") : t("파일로 연 앱에서는 복사해서 Claude 채팅에 붙여 넣는 방식으로 써요.")}</span>
+          {planChat.length > 0 && !planBusy && <button className="shrink-0 hover:text-neutral-800" onClick={() => confirm(t("계획 조정 대화를 지울까요? 이미 적용한 변경은 그대로예요.")) && useSide.setState({ planChat: [] })}>{t("대화 지우기")}</button>}
         </div>
       </div>
     </section>

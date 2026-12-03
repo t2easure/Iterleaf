@@ -10,6 +10,7 @@ import { fmtH, KIND } from "@/lib/format";
 import { paceLine, paceRows, paceSum } from "@/lib/pace";
 import type { Subject, Task } from "@/lib/types";
 import { Icon, Sheet, ui } from "./ui";
+import { t } from "@/lib/i18n";
 
 const half = (h: number) => Math.max(0.5, Math.round(h * 2) / 2);
 const DIFF: Record<string, string> = { 쉬움: "bg-[#e6f2ea] text-[#24603f]", 보통: "bg-neutral-100 text-neutral-600", 어려움: "bg-[#fbebe7] text-[#a8402c]" };
@@ -53,29 +54,29 @@ export default function EstimateSheet({ subject, onClose }: { subject: Subject; 
       if (e.taskId) next = next.map((t) => (t.id === e.taskId ? { ...t, estHours: hoursOf(e), pages } : t));
       else next.push({ id: uid(), subjectId: subject.id, title: e.title!, kind: (["study", "practice", "review"].includes(e.kind ?? "") ? e.kind : "study") as Task["kind"], estHours: half(e.estHours), order: order++, doneFraction: 0, pages });
     });
-    commit("자료 기준으로 예상 시간을 맞췄어요", { tasks: next });
+    commit(t("자료 기준으로 예상 시간을 맞췄어요"), { tasks: next });
     clearEst(subject.id);
     onClose();
   }
 
   return (
-    <Sheet title="자료로 시간 계산" onClose={onClose}>
-      {!canMakeNotes() ? <p className="text-sm">이 Mac에서 서버로 연 앱(localhost)에서만 쓸 수 있어요.</p> : !res ? (
+    <Sheet title={t("자료로 시간 계산")} onClose={onClose}>
+      {!canMakeNotes() ? <p className="text-sm">{t("이 Mac에서 서버로 연 앱(localhost)에서만 쓸 수 있어요.")}</p> : !res ? (
         <div className="space-y-3 text-sm">
-          <p className="text-neutral-700">고른 자료를 {ai}가 끝까지 읽고, 공부 항목마다 볼 쪽 범위와 예상 시간을 정해요. 자료의 분량·난이도에 내 실제 속도를 곱해서 계산하고, 이후 진행률은 "어디까지 봤는지"로 계산돼요.</p>
+          <p className="text-neutral-700">{t("고른 자료를 {ai}가 끝까지 읽고, 공부 항목마다 볼 쪽 범위와 예상 시간을 정해요. 자료의 분량·난이도에 내 실제 속도를 곱해서 계산하고, 이후 진행률은 \"어디까지 봤는지\"로 계산돼요.", { ai })}</p>
           <div className="rounded-xl bg-surface px-3.5 py-3 text-[13px] leading-relaxed text-neutral-700">
-            <p className="font-semibold text-neutral-900">내 속도</p>
-            {mine.tasks ? <p>이 과목: {paceLine(mine)}</p> : <p>이 과목은 아직 속도를 알 수 있는 기록이 없어요.</p>}
-            {overall.tasks > mine.tasks ? <p>전체 과목: {paceLine(overall)}</p> : !overall.tasks ? <p>기록이 쌓이기 전이라 일반적인 속도로 계산해요. 타이머로 공부하고 진도를 남기면 다음 계산부터 반영돼요.</p> : null}
-            {pace.some((r) => r.subjectId === subject.id && r.state === "done" && r.impliedTotal != null) && <p className="mt-1 text-neutral-500">끝낸 항목은 실제로 걸린 시간으로 맞춰요.</p>}
+            <p className="font-semibold text-neutral-900">{t("내 속도")}</p>
+            {mine.tasks ? <p>{t("이 과목:")} {paceLine(mine)}</p> : <p>{t("이 과목은 아직 속도를 알 수 있는 기록이 없어요.")}</p>}
+            {overall.tasks > mine.tasks ? <p>{t("전체 과목:")} {paceLine(overall)}</p> : !overall.tasks ? <p>{t("기록이 쌓이기 전이라 일반적인 속도로 계산해요. 타이머로 공부하고 진도를 남기면 다음 계산부터 반영돼요.")}</p> : null}
+            {pace.some((r) => r.subjectId === subject.id && r.state === "done" && r.impliedTotal != null) && <p className="mt-1 text-neutral-500">{t("끝낸 항목은 실제로 걸린 시간으로 맞춰요.")}</p>}
           </div>
-          {!docs.length && <p className="text-red-700">자료함에 문서를 먼저 올려 주세요.</p>}
+          {!docs.length && <p className="text-red-700">{t("자료함에 문서를 먼저 올려 주세요.")}</p>}
           {docs.length > 0 && (
-            <div className="rounded-xl bg-surface px-2 py-2" role="group" aria-label="읽을 자료">
+            <div className="rounded-xl bg-surface px-2 py-2" role="group" aria-label={t("읽을 자료")}>
               <div className="mb-1 flex items-center px-1.5">
-                <p className="text-[13px] font-semibold text-neutral-900">읽을 자료</p>
-                <span className="ml-1.5 text-[12px] text-neutral-500">{chosenDocs.length}/{docs.length}개</span>
-                <button className="ml-auto text-[12.5px] font-medium text-accent" onClick={() => setUse(use.length === docs.length ? [] : docs.map((m) => m.id))}>{use.length === docs.length ? "전체 해제" : "전체 선택"}</button>
+                <p className="text-[13px] font-semibold text-neutral-900">{t("읽을 자료")}</p>
+                <span className="ml-1.5 text-[12px] text-neutral-500">{t("{a}/{b}개", { a: chosenDocs.length, b: docs.length })}</span>
+                <button className="ml-auto text-[12.5px] font-medium text-accent" onClick={() => setUse(use.length === docs.length ? [] : docs.map((m) => m.id))}>{use.length === docs.length ? t("전체 해제") : t("전체 선택")}</button>
               </div>
               <ul className="max-h-40 space-y-0.5 overflow-y-auto">
                 {docs.map((m) => {
@@ -86,7 +87,7 @@ export default function EstimateSheet({ subject, onClose }: { subject: Subject; 
                         className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-[13.5px] transition-colors hover:bg-paper">
                         <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-[5px] transition-colors ${sel ? "bg-accent text-white" : "shadow-[inset_0_0_0_1.5px_var(--color-neutral-300)]"}`}>{sel && <Icon name="check" className="h-3 w-3" />}</span>
                         <span className={`min-w-0 flex-1 truncate ${sel ? "font-medium" : "text-neutral-500"}`}>{m.title}</span>
-                        {m.noteId && <span className="shrink-0 rounded-md bg-neutral-100 px-1.5 py-px text-[11.5px] text-neutral-500">정리본</span>}
+                        {m.noteId && <span className="shrink-0 rounded-md bg-neutral-100 px-1.5 py-px text-[11.5px] text-neutral-500">{t("정리본")}</span>}
                       </button>
                     </li>
                   );
@@ -95,25 +96,25 @@ export default function EstimateSheet({ subject, onClose }: { subject: Subject; 
             </div>
           )}
           {busy ? <Reading docs={chosenDocs.map((m) => m.title)} since={since} ai={ai} />
-            : <button className={`${ui.primary} w-full`} disabled={!chosenDocs.length} onClick={run}>{`자료 ${chosenDocs.length}개로 계산하기`}</button>}
+            : <button className={`${ui.primary} w-full`} disabled={!chosenDocs.length} onClick={run}>{t("자료 {n}개로 계산하기", { n: chosenDocs.length })}</button>}
           {err && <p className="text-red-700">{err}</p>}
         </div>
       ) : (
         <div className="space-y-3 text-sm">
-          {(mine.tasks > 0 || overall.tasks > 0) && <p className="rounded-lg bg-surface px-3 py-2 text-[13px] text-neutral-600">반영한 내 속도 · {mine.tasks ? `이 과목 ${paceLine(mine)}` : `전체 과목 ${paceLine(overall)}`}</p>}
+          {(mine.tasks > 0 || overall.tasks > 0) && <p className="rounded-lg bg-surface px-3 py-2 text-[13px] text-neutral-600">{t("반영한 내 속도")} · {mine.tasks ? t("이 과목 {pace}", { pace: paceLine(mine) }) : t("전체 과목 {pace}", { pace: paceLine(overall) })}</p>}
           <ul className="max-h-[52dvh] space-y-1 overflow-y-auto">
             {all.map((e, i) => {
-              const t = e.taskId ? list.find((x) => x.id === e.taskId) : undefined;
+              const task = e.taskId ? list.find((x) => x.id === e.taskId) : undefined;
               return (
                 <li key={i}>
                   <label className="flex cursor-pointer gap-2 rounded-md px-1 py-1.5 hover:bg-neutral-50">
                     <input type="checkbox" className="mt-1 h-4 w-4 accent-[#4f46e5]" checked={on[i]} onChange={() => setOn(on.map((v, k) => (k === i ? !v : v)))} />
                     <span>
-                      <b className="font-medium">{t ? t.title : `새 항목 · ${e.title}`}</b>{!t && <span className="text-neutral-500"> ({KIND[e.kind ?? "study"]})</span>}
+                      <b className="font-medium">{task ? task.title : t("새 항목 · {title}", { title: e.title ?? "" })}</b>{!task && <span className="text-neutral-500"> ({KIND[e.kind ?? "study"]})</span>}
                       <span className="block text-neutral-700">
-                        {docTitle(e.doc)} p.{e.start}–{e.end} ({e.end - e.start + 1}쪽) · {t ? `${fmtH(t.estHours)} → ` : ""}<b className="font-semibold">{fmtH(hoursOf(e))}</b>
-                        {e.difficulty && DIFF[e.difficulty] && <span className={`ml-1.5 rounded-md px-1.5 py-px text-[11.5px] font-semibold ${DIFF[e.difficulty]}`}>{e.difficulty}</span>}
-                        {rowOf(e.taskId)?.state === "done" && rowOf(e.taskId)?.impliedTotal != null && <span className="ml-1.5 rounded-md bg-accent-soft px-1.5 py-px text-[11.5px] font-semibold text-accent-strong">실제 걸린 시간</span>}
+                        {docTitle(e.doc)} p.{e.start}–{e.end} ({t("{n}쪽", { n: e.end - e.start + 1 })}) · {task ? `${fmtH(task.estHours)} → ` : ""}<b className="font-semibold">{fmtH(hoursOf(e))}</b>
+                        {e.difficulty && DIFF[e.difficulty] && <span className={`ml-1.5 rounded-md px-1.5 py-px text-[11.5px] font-semibold ${DIFF[e.difficulty]}`}>{t(e.difficulty)}</span>}
+                        {rowOf(e.taskId)?.state === "done" && rowOf(e.taskId)?.impliedTotal != null && <span className="ml-1.5 rounded-md bg-accent-soft px-1.5 py-px text-[11.5px] font-semibold text-accent-strong">{t("실제 걸린 시간")}</span>}
                       </span>
                       {e.reason && <span className="block text-[13px] text-neutral-500">{e.reason}</span>}
                     </span>
@@ -121,11 +122,11 @@ export default function EstimateSheet({ subject, onClose }: { subject: Subject; 
                 </li>
               );
             })}
-            {!all.length && <li className="text-neutral-600">맞는 쪽 범위를 찾지 못했어요.</li>}
+            {!all.length && <li className="text-neutral-600">{t("맞는 쪽 범위를 찾지 못했어요.")}</li>}
           </ul>
           <div className="flex gap-2">
-            <button className={ui.ghost} onClick={() => clearEst(subject.id)}>결과 버리기</button>
-            <button className={`${ui.primary} flex-1`} disabled={!on.some(Boolean)} onClick={apply}>고른 {on.filter(Boolean).length}개 적용</button>
+            <button className={ui.ghost} onClick={() => clearEst(subject.id)}>{t("결과 버리기")}</button>
+            <button className={`${ui.primary} flex-1`} disabled={!on.some(Boolean)} onClick={apply}>{t("고른 {n}개 적용", { n: on.filter(Boolean).length })}</button>
           </div>
         </div>
       )}
@@ -142,8 +143,8 @@ function Reading({ docs, since, ai }: { docs: string[]; since: number; ai: strin
   return (
     <div className="animate-rise rounded-2xl bg-accent-soft/60 p-4" role="status">
       <div className="flex items-center gap-2.5 text-[13.5px] font-semibold">
-        <BrandLoader size={30} />{ai}가 자료를 읽고 계산하는 중
-        <span className="ml-auto text-[12.5px] font-medium tabular-nums text-neutral-500">{Math.floor(sec / 60)}분 {String(sec % 60).padStart(2, "0")}초째</span>
+        <BrandLoader size={30} />{t("{ai}가 자료를 읽고 계산하는 중", { ai })}
+        <span className="ml-auto text-[12.5px] font-medium tabular-nums text-neutral-500">{t("{m}분 {s}초째", { m: Math.floor(sec / 60), s: String(sec % 60).padStart(2, "0") })}</span>
       </div>
       <div className="relative mt-3 h-1 overflow-hidden rounded-full bg-neutral-200"><span className="note-flow absolute inset-y-0 left-0 w-1/3 rounded-full bg-accent" /></div>
       <ul className="mt-3 space-y-1.5">
@@ -155,7 +156,7 @@ function Reading({ docs, since, ai }: { docs: string[]; since: number; ai: strin
           </li>
         ))}
       </ul>
-      <p className="mt-2.5 text-[12px] text-neutral-500">자료 분량에 따라 보통 2~10분 걸려요. 창을 닫아도 계속 계산하고, 끝나면 왼쪽 바에 알려 드려요.</p>
+      <p className="mt-2.5 text-[12px] text-neutral-500">{t("자료 분량에 따라 보통 2~10분 걸려요. 창을 닫아도 계속 계산하고, 끝나면 왼쪽 바에 알려 드려요.")}</p>
     </div>
   );
 }

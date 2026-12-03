@@ -2,6 +2,7 @@ import { loadBlob } from "./files";
 import { canMakeNotes } from "./notes";
 import { dataOf, migrateData, useStore, type Data } from "./store";
 import { sideDataOf, useSide, type SideData } from "./side";
+import { locale, t as tr } from "./i18n";
 
 // 이 Mac의 서버(localhost)에 상태·자료 파일을 자동으로 복사해 둔다. 파일로 연 HTML에서는 아무것도 하지 않는다.
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -48,7 +49,7 @@ export async function offerRestore() {
     const d: Data | null = j?.data;
     const side: SideData | undefined = j?.side;
     if (!d || (!d.logs?.length && !d.materials?.length)) return;
-    if (!confirm(`이 브라우저에는 공부 기록이 없어요. 이 Mac에 자동 저장된 데이터(${new Date(j.savedAt).toLocaleString("ko-KR")})로 복원할까요?`)) return;
+    if (!confirm(tr("이 브라우저에는 공부 기록이 없어요. 이 Mac에 자동 저장된 데이터({at})로 복원할까요?", { at: new Date(j.savedAt).toLocaleString(locale) }))) return;
     useStore.getState().set(migrateData(d));
     if (side?.chats) useSide.setState({ chats: side.chats, memos: side.memos ?? [], wrong: side.wrong ?? [], retros: side.retros ?? [], planChat: side.planChat ?? [] });
   } catch { /* 저장본 없음 */ }

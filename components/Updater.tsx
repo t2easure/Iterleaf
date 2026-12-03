@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { useEst } from "@/lib/estimate";
 import { BrandLoader } from "./States";
 import { ui } from "./ui";
+import { t } from "@/lib/i18n";
 
 // 켜져 있는 동안 새 버전 받기: 30분마다 확인한다.
 // 앱 창을 안 보고 있고 아무것도 돌지 않을 때(정리본·시간 계산·타이머)는 저절로 바꾸고, 보고 있으면 알림만 띄운다.
@@ -18,7 +19,7 @@ export function Updater() {
   const apply = async () => {
     setMsg("");
     const r = await fetch("/api/app", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "update" }) }).catch(() => null);
-    if (!r?.ok) { setMsg((await r?.json().catch(() => null))?.error ?? "지금은 바꾸지 못했어요."); return; }
+    if (!r?.ok) { setMsg((await r?.json().catch(() => null))?.error ?? t("지금은 바꾸지 못했어요.")); return; }
     setUpdating(true);
     // 서버가 꺼졌다가 새 버전으로 다시 켜지면 새로고침
     let down = false;
@@ -51,8 +52,8 @@ export function Updater() {
     <div className="animate-fade fixed inset-0 z-[90] grid place-items-center bg-[var(--color-canvas)]/85 backdrop-blur-sm">
       <div className="text-center">
         <div className="mx-auto w-fit"><BrandLoader size={64} /></div>
-        <p className="mt-4 text-[17px] font-semibold">새 버전으로 바꾸는 중이에요</p>
-        <p className="mt-1 text-[13px] text-neutral-500">1~2분 걸려요. 끝나면 저절로 다시 열려요.</p>
+        <p className="mt-4 text-[17px] font-semibold">{t("새 버전으로 바꾸는 중이에요")}</p>
+        <p className="mt-1 text-[13px] text-neutral-500">{t("1~2분 걸려요. 끝나면 저절로 다시 열려요.")}</p>
       </div>
     </div>
   );
@@ -61,10 +62,10 @@ export function Updater() {
     <div className="animate-rise fixed bottom-5 right-5 z-[60] flex max-w-sm items-center gap-3 rounded-2xl bg-paper px-4 py-3 shadow-pop ring-1 ring-neutral-900/5">
       <BrandLoader size={28} />
       <div className="min-w-0 flex-1">
-        <p className="text-[13.5px] font-semibold">새 버전이 있어요</p>
-        <p className="text-[12px] text-neutral-500">{msg || "앱을 잠시 안 볼 때 저절로 바뀌어요."}</p>
+        <p className="text-[13.5px] font-semibold">{t("새 버전이 있어요")}</p>
+        <p className="text-[12px] text-neutral-500">{msg || t("앱을 잠시 안 볼 때 저절로 바뀌어요.")}</p>
       </div>
-      <button className={ui.primary} onClick={apply}>지금 바꾸기</button>
+      <button className={ui.primary} onClick={apply}>{t("지금 바꾸기")}</button>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import JSZip from "jszip";
 import type { Material } from "./types";
 import { dataOf, migrateData, useStore, type Data } from "./store";
 import { useSide } from "./side";
+import { t as tr } from "./i18n";
 
 // 파일 본문은 브라우저 IndexedDB에만 둔다 (repo·public/에 절대 넣지 않음).
 export const isQuota = (e: unknown) =>
@@ -15,13 +16,13 @@ export async function saveBlob(id: string, blob: Blob) {
   try {
     await set(id, blob);
   } catch (e) {
-    if (isQuota(e)) throw new Error("저장 공간이 부족해요. 안 쓰는 자료를 지운 뒤 다시 올려 주세요.");
+    if (isQuota(e)) throw new Error(tr("저장 공간이 부족해요. 안 쓰는 자료를 지운 뒤 다시 올려 주세요."));
     // Safari 비공개 창 등은 Blob 저장을 거부한다: 파일 내용(ArrayBuffer)으로 다시 저장해 본다
     try {
       await set(id, { buf: await blob.arrayBuffer(), type: blob.type });
     } catch (e2) {
-      if (isQuota(e2)) throw new Error("저장 공간이 부족해요. 안 쓰는 자료를 지운 뒤 다시 올려 주세요.");
-      throw new Error("이 브라우저 창에서는 파일을 저장할 수 없어요. 비공개 창이라면 일반 창에서 열어 주세요.");
+      if (isQuota(e2)) throw new Error(tr("저장 공간이 부족해요. 안 쓰는 자료를 지운 뒤 다시 올려 주세요."));
+      throw new Error(tr("이 브라우저 창에서는 파일을 저장할 수 없어요. 비공개 창이라면 일반 창에서 열어 주세요."));
     }
   }
 }
@@ -55,7 +56,7 @@ export async function openMaterial(m: Material, pageOverride?: number, newTab = 
   const blob = await loadBlob(m.id);
   if (!blob) {
     w?.close();
-    return alert("이 기기에는 파일이 없어요. 전체 백업(zip)에서 가져와 주세요.");
+    return alert(tr("이 기기에는 파일이 없어요. 전체 백업(zip)에서 가져와 주세요."));
   }
   const page = Number(pageOverride ?? pageOf(m.pageRef)) || undefined;
   // Mac 사본에서 온 파일은 형식이 octet-stream이라 그대로면 화면에 안 뜨고 내려받아진다
@@ -82,7 +83,7 @@ export const exportJson = () =>
   download(new Blob([JSON.stringify(dataOf(useStore.getState()), null, 2)], { type: "application/json" }), `study-planner-${stamp()}.json`);
 
 function applyData(d: unknown) {
-  useStore.getState().commit("백업을 불러왔어요", migrateData(d));
+  useStore.getState().commit(tr("백업을 불러왔어요"), migrateData(d));
 }
 
 export async function importJson(file: File) {
@@ -103,7 +104,7 @@ export async function exportZip() {
 export async function importZip(file: File) {
   const zip = await JSZip.loadAsync(file);
   const json = zip.file("data.json");
-  if (!json) throw new Error("플래너 전체 백업 파일이 아니에요.");
+  if (!json) throw new Error(tr("플래너 전체 백업 파일이 아니에요."));
   const d: Data = migrateData(JSON.parse(await json.async("string")));
   for (const m of d.materials ?? []) {
     const f = zip.file(`files/${m.id}`);

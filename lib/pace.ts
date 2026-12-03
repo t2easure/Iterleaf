@@ -1,4 +1,5 @@
 import type { ProgressLog, Task } from "./types";
+import { t as tr } from "./i18n";
 
 // 내 공부 속도: 이미 한 공부의 실제 기록에서 "이 속도면 항목 전체에 몇 시간"을 구한다.
 // '자료로 시간 계산'이 자료의 분량·난이도와 함께 이 값을 근거로 쓴다.
@@ -59,7 +60,7 @@ const h1 = (h: number) => `${Math.round(h * 10) / 10}시간`;
 const KIND_KO: Record<Task["kind"], string> = { study: "개념", practice: "문제풀이", review: "복습" };
 /** 화면용 한 줄 */
 export const paceLine = (s: PaceSum) =>
-  !s.tasks ? "" : [s.ratio != null && `기존 예상의 ${s.ratio.toFixed(1)}배`, s.minPerPage != null && `쪽당 ${Math.round(s.minPerPage)}분`].filter(Boolean).join(" · ") + ` (항목 ${s.tasks}개 기준)`;
+  !s.tasks ? "" : [s.ratio != null && tr("기존 예상의 {r}배", { r: s.ratio.toFixed(1) }), s.minPerPage != null && tr("쪽당 {m}분", { m: Math.round(s.minPerPage) })].filter(Boolean).join(" · ") + tr(" (항목 {n}개 기준)", { n: s.tasks });
 
 /** Claude에게 줄 실제 기록 설명. docName: 자료 id → 이번 요청에서 부르는 문서 이름 */
 export function paceText(p: { subjectId: string; tasks: Task[]; logs: Log[]; docName: (materialId: string) => string | undefined }) {

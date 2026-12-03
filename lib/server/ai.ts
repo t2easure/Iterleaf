@@ -13,8 +13,9 @@ const CFG = path.join(process.cwd(), "data", "ai.json");
 export type Effort = "low" | "medium" | "high" | "xhigh";
 export const EFFORTS: Effort[] = ["low", "medium", "high", "xhigh"];
 /** 설정: 어떤 AI, AI별 모델(빈 값이면 계정 기본), 정리본·그 밖의 생각 깊이 */
-export type AIConfig = { provider: Provider; model: Record<Provider, string>; effort: { notes: Effort; other: Effort } };
-const DEFAULT: AIConfig = { provider: "claude", model: { claude: "claude-opus-5-5", codex: "" }, effort: { notes: "high", other: "medium" } };
+/** lang: 사용자에게 보일 답의 언어 (화면 언어와 같게) */
+export type AIConfig = { provider: Provider; model: Record<Provider, string>; effort: { notes: Effort; other: Effort }; lang: "ko" | "en" };
+const DEFAULT: AIConfig = { provider: "claude", model: { claude: "claude-opus-5-5", codex: "" }, effort: { notes: "high", other: "medium" }, lang: "ko" };
 
 export function getConfig(): AIConfig {
   try {
@@ -24,6 +25,7 @@ export function getConfig(): AIConfig {
       provider: j.provider === "codex" ? "codex" : "claude",
       model: { claude: typeof j.model?.claude === "string" ? j.model.claude : DEFAULT.model.claude, codex: typeof j.model?.codex === "string" ? j.model.codex : "" },
       effort: { notes: ef(j.effort?.notes, DEFAULT.effort.notes), other: ef(j.effort?.other, DEFAULT.effort.other) },
+      lang: j.lang === "en" ? "en" : "ko",
     };
   } catch { return DEFAULT; }
 }
@@ -68,9 +70,17 @@ const CODEX_NOTE = [
   "",
 ].join("\n");
 
+// 영어 화면: 지시는 한국어 그대로 두고, 사용자에게 보일 글만 영어로 쓰게 한다 (형식·키는 지시대로)
+export const EN_NOTE = [
+  "(Language) The user reads English. The instructions below are in Korean, but write everything the user will read (answers, notes, quiz questions and explanations, task titles, reasons, summaries) in natural English.",
+  "Keep every required format exactly as instructed: JSON keys and enum values, HTML tags/classes/attributes, file names, and citation markers like (material p.N). Keep the original titles of the user's materials as they are.",
+  "",
+].join("\n");
+
 /** AI를 실행한다. child는 정리본 작업처럼 오래 걸리는 일을 추적할 때 쓴다 */
 export async function startAI(o: AIOpts): Promise<{ child: ChildProcess; done: Promise<AIResult> }> {
   const cfg = getConfig(), provider = cfg.provider;
+  if (cfg.lang === "en") o = { ...o, prompt: EN_NOTE + o.prompt };
   const effort = o.heavy ? cfg.effort.notes : cfg.effort.other;
   const model = okModel(cfg.model[provider]) ? cfg.model[provider] : "";
   const env = planEnv();

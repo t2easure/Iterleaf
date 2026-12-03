@@ -1,6 +1,7 @@
 import type { Availability, Material, Pin, ProgressLog, Subject, Task } from "./types";
 import type { Schedule } from "./scheduler";
 import { fmtH, fmtMD, KIND } from "./format";
+import { t as tr } from "./i18n";
 
 export type Change =
   | { op: "update"; taskId: string; title?: string; estHours?: number; amount?: number; kind?: Task["kind"]; after?: string | null; reason?: string }
@@ -231,23 +232,23 @@ export function describeChange(c: Change, tasks: Task[], subjects: Subject[]) {
   const t = "taskId" in c ? tasks.find((x) => x.id === c.taskId) : undefined;
   const sub = (id?: string) => subjects.find((s) => s.id === id)?.shortName ?? "";
   const name = (x?: Task) => (x ? `${sub(x.subjectId)} ${x.title}` : "");
-  const after = (id?: string | null) => (id === undefined ? "" : id === null || id === "first" ? "맨 앞으로" : `'${tasks.find((x) => x.id === id)?.title}' 다음으로`);
-  if (c.op === "progress") return `${name(t)} 진행률: ${Math.round(t!.doneFraction * 100)}% → ${c.done}%${c.hoursSpent ? ` (${fmtH(c.hoursSpent)} 공부)` : ""}`;
-  if (c.op === "pin") return `${fmtMD(c.date)}에 ${name(t)} ${fmtH(c.hours)} 공부 (고정)`;
-  if (c.op === "hours") return `${fmtMD(c.date)} 공부 가능 시간 → ${fmtH(c.hours)}`;
-  if (c.op === "subject") return `${sub(c.subjectId)} 과목: ${[c.name && `이름 '${c.name}'`, c.shortName && `짧은 이름 '${c.shortName}'`, c.examDate && `시험 ${fmtMD(c.examDate)}`, c.color && "색"].filter(Boolean).join(", ")}로 바꾸기`;
-  if (c.op === "addSubject") return `새 과목 '${c.name}' 추가 · 시험 ${fmtMD(c.examDate)}`;
-  if (c.op === "removeSubject") return `${sub(c.subjectId)} 과목 삭제 (공부 항목 포함)`;
-  if (c.op === "weekly") return `기본 공부 시간: ${[c.weekday !== undefined && `평일 ${fmtH(c.weekday)}`, c.weekend !== undefined && `주말 ${fmtH(c.weekend)}`].filter(Boolean).join(", ")}`;
-  if (c.op === "unpin") return `${fmtMD(c.date)} ${name(t)} 고정 풀기`;
-  if (c.op === "exam") return `${sub(c.subjectId)} 시험 날짜: ${fmtMD(subjects.find((s) => s.id === c.subjectId)?.examDate ?? c.date)} → ${fmtMD(c.date)}`;
-  if (c.op === "remove") return `${name(t)} 삭제`;
-  if (c.op === "add") return `${sub(c.subjectId)} ${c.title} 추가 · ${KIND[c.kind ?? "study"]} ${fmtH(c.estHours)}${c.after !== undefined ? ` · ${after(c.after)}` : ""}`;
+  const after = (id?: string | null) => (id === undefined ? "" : id === null || id === "first" ? tr("맨 앞으로") : tr("'{title}' 다음으로", { title: tasks.find((x) => x.id === id)?.title ?? "" }));
+  if (c.op === "progress") return tr("{name} 진행률: {from}% → {to}%", { name: name(t), from: Math.round(t!.doneFraction * 100), to: c.done }) + (c.hoursSpent ? tr(" ({h} 공부)", { h: fmtH(c.hoursSpent) }) : "");
+  if (c.op === "pin") return tr("{date}에 {name} {h} 공부 (고정)", { date: fmtMD(c.date), name: name(t), h: fmtH(c.hours) });
+  if (c.op === "hours") return tr("{date} 공부 가능 시간 → {h}", { date: fmtMD(c.date), h: fmtH(c.hours) });
+  if (c.op === "subject") return tr("{sub} 과목: {parts}로 바꾸기", { sub: sub(c.subjectId), parts: [c.name && tr("이름 '{v}'", { v: c.name }), c.shortName && tr("짧은 이름 '{v}'", { v: c.shortName }), c.examDate && tr("시험 {date}", { date: fmtMD(c.examDate) }), c.color && tr("색")].filter(Boolean).join(", ") });
+  if (c.op === "addSubject") return tr("새 과목 '{name}' 추가 · 시험 {date}", { name: c.name, date: fmtMD(c.examDate) });
+  if (c.op === "removeSubject") return tr("{sub} 과목 삭제 (공부 항목 포함)", { sub: sub(c.subjectId) });
+  if (c.op === "weekly") return tr("기본 공부 시간: {parts}", { parts: [c.weekday !== undefined && tr("평일 {h}", { h: fmtH(c.weekday) }), c.weekend !== undefined && tr("주말 {h}", { h: fmtH(c.weekend) })].filter(Boolean).join(", ") });
+  if (c.op === "unpin") return tr("{date} {name} 고정 풀기", { date: fmtMD(c.date), name: name(t) });
+  if (c.op === "exam") return tr("{sub} 시험 날짜: {from} → {to}", { sub: sub(c.subjectId), from: fmtMD(subjects.find((s) => s.id === c.subjectId)?.examDate ?? c.date), to: fmtMD(c.date) });
+  if (c.op === "remove") return tr("{name} 삭제", { name: name(t) });
+  if (c.op === "add") return tr("{sub} {title} 추가 · {kind} {h}", { sub: sub(c.subjectId), title: c.title, kind: KIND[c.kind ?? "study"], h: fmtH(c.estHours) }) + (c.after !== undefined ? ` · ${after(c.after)}` : "");
   const parts = [
-    c.title !== undefined && `이름을 '${c.title}'(으)로`,
-    c.estHours !== undefined && `예상 시간: ${fmtH(t!.estHours)} → ${fmtH(c.estHours)}`,
-    c.kind !== undefined && `${KIND[c.kind]}(으)로`,
-    c.after !== undefined && `순서를 ${after(c.after)}`,
+    c.title !== undefined && tr("이름을 '{title}'(으)로", { title: c.title }),
+    c.estHours !== undefined && tr("예상 시간: {from} → {to}", { from: fmtH(t!.estHours), to: fmtH(c.estHours) }),
+    c.kind !== undefined && tr("{kind}(으)로", { kind: KIND[c.kind] }),
+    c.after !== undefined && tr("순서를 {after}", { after: after(c.after) }),
   ].filter(Boolean);
   return `${name(t)} ${parts.join(", ")}`;
 }
@@ -257,7 +258,7 @@ export function scheduleDiff(before: Schedule, after: Schedule, tasksBefore: Tas
   const sub = (id: string) => subjects.find((s) => s.id === id)?.shortName ?? "";
   const dates = (s: Schedule, id: string) => s.days.filter((d) => d.slots.some((x) => x.taskId === id)).map((d) => d.date);
   const hours = (s: Schedule, id: string) => s.days.flatMap((d) => d.slots).filter((x) => x.taskId === id).reduce((a, x) => a + x.hours, 0);
-  const range = (ds: string[]) => (ds.length ? (ds.length === 1 ? fmtMD(ds[0]) : `${fmtMD(ds[0])}~${fmtMD(ds.at(-1)!)}`) : "없음");
+  const range = (ds: string[]) => (ds.length ? (ds.length === 1 ? fmtMD(ds[0]) : `${fmtMD(ds[0])}~${fmtMD(ds.at(-1)!)}`) : tr("없음"));
   const before0 = new Map(tasksBefore.map((t) => [t.id, t]));
   const after0 = new Map(tasksAfter.map((t) => [t.id, t]));
   const added: string[] = [], removed: string[] = [], moved: string[] = [], changed: string[] = [];
@@ -276,15 +277,15 @@ export function scheduleDiff(before: Schedule, after: Schedule, tasksBefore: Tas
 
 /** 적용하면 사용자 데이터가 줄거나 고정이 흔들리는 변경: 기본으로 선택하지 않고 이유를 보여 준다 */
 export function changeRisk(c: Change, tasks: Task[], logs: ProgressLog[], pins: { taskId: string; date: string; hours: number }[], today: string) {
-  if (c.op === "removeSubject") return logs.some((l) => tasks.find((x) => x.id === l.taskId)?.subjectId === c.subjectId) ? "공부 기록이 있는 과목이에요. 지워도 기록은 남지만 과목과 공부 항목은 사라져요." : "과목과 공부 항목이 모두 사라져요.";
+  if (c.op === "removeSubject") return logs.some((l) => tasks.find((x) => x.id === l.taskId)?.subjectId === c.subjectId) ? tr("공부 기록이 있는 과목이에요. 지워도 기록은 남지만 과목과 공부 항목은 사라져요.") : tr("과목과 공부 항목이 모두 사라져요.");
   const t = "taskId" in c ? tasks.find((x) => x.id === c.taskId) : undefined;
   if (!t) return "";
   const pinned = pins.filter((p) => p.taskId === t.id && p.date >= today);
-  if (c.op === "pin" && c.date < today) return "지난 날짜라 넣을 수 없어요.";
-  if (c.op === "remove" && logs.some((l) => l.taskId === t.id)) return "공부 기록이 있는 항목이에요. 지워도 기록은 남지만 진행률을 볼 수 없게 돼요.";
-  if (c.op === "remove" && pinned.length) return "고정한 일정이 있는 항목이에요. 지우면 고정도 풀려요.";
-  if (c.op === "progress" && c.done / 100 < t.doneFraction - 1e-9) return `진행률이 지금(${Math.round(t.doneFraction * 100)}%)보다 낮아져요.`;
-  if (c.op === "update" && c.estHours !== undefined && pinned.some((p) => p.hours > c.estHours! * (1 - t.doneFraction))) return "고정한 시간보다 남은 공부가 적어져서 고정 시간이 줄어요.";
+  if (c.op === "pin" && c.date < today) return tr("지난 날짜라 넣을 수 없어요.");
+  if (c.op === "remove" && logs.some((l) => l.taskId === t.id)) return tr("공부 기록이 있는 항목이에요. 지워도 기록은 남지만 진행률을 볼 수 없게 돼요.");
+  if (c.op === "remove" && pinned.length) return tr("고정한 일정이 있는 항목이에요. 지우면 고정도 풀려요.");
+  if (c.op === "progress" && c.done / 100 < t.doneFraction - 1e-9) return tr("진행률이 지금({pct}%)보다 낮아져요.", { pct: Math.round(t.doneFraction * 100) });
+  if (c.op === "update" && c.estHours !== undefined && pinned.some((p) => p.hours > c.estHours! * (1 - t.doneFraction))) return tr("고정한 시간보다 남은 공부가 적어져서 고정 시간이 줄어요.");
   return "";
 }
 

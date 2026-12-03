@@ -9,7 +9,11 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko">
+    <html lang="ko" suppressHydrationWarning>
+      <head>
+        {/* 언어는 브라우저(localStorage)에만 있어 서버는 모른다: 영어를 고른 사람은 열자마자 lang을 바꾼다 */}
+        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("iterleaf-lang")==="en")document.documentElement.lang="en"}catch(e){}` }} />
+      </head>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

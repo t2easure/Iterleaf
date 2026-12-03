@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./ui";
+import { t } from "@/lib/i18n";
 
 /** Iterleaf 로딩: 책장이 한 장씩 넘어간다 (AI가 일하는 동안). 움직임 줄이기면 멈춘 책 */
 export function BrandLoader({ label, sub, size = 40 }: { label?: ReactNode; sub?: ReactNode; size?: number }) {
@@ -37,10 +38,10 @@ const TONE: Record<Tone, { icon: IconName; tile: string; bg: string }> = {
 
 /** 빈 화면·오류·목표 달성: 같은 모양의 카드 (아이콘 타일, 제목, 설명, 할 일) */
 export function StateCard({ tone = "empty", icon, title, desc, action, compact }: { tone?: Tone; icon?: IconName; title: ReactNode; desc?: ReactNode; action?: ReactNode; compact?: boolean }) {
-  const t = TONE[tone];
+  const tone_ = TONE[tone];
   return (
-    <div className={`animate-rise flex ${compact ? "items-center gap-3 px-4 py-3" : "flex-col items-center gap-2 px-6 py-10 text-center"} rounded-2xl ${t.bg}`} role={tone === "error" ? "alert" : undefined}>
-      <span className={`grid ${compact ? "h-8 w-8" : "h-11 w-11"} shrink-0 place-items-center rounded-xl ${t.tile} ${tone === "success" ? "animate-pop" : ""}`}><Icon name={icon ?? t.icon} className={compact ? "h-4 w-4" : "h-5 w-5"} /></span>
+    <div className={`animate-rise flex ${compact ? "items-center gap-3 px-4 py-3" : "flex-col items-center gap-2 px-6 py-10 text-center"} rounded-2xl ${tone_.bg}`} role={tone === "error" ? "alert" : undefined}>
+      <span className={`grid ${compact ? "h-8 w-8" : "h-11 w-11"} shrink-0 place-items-center rounded-xl ${tone_.tile} ${tone === "success" ? "animate-pop" : ""}`}><Icon name={icon ?? tone_.icon} className={compact ? "h-4 w-4" : "h-5 w-5"} /></span>
       <div className={compact ? "min-w-0 flex-1" : ""}>
         <p className={`${compact ? "text-[13.5px]" : "text-[15px]"} font-semibold text-neutral-800`}>{title}</p>
         {desc && <p className="mt-0.5 text-[13px] leading-relaxed text-neutral-500">{desc}</p>}
@@ -55,5 +56,5 @@ export function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const sec = Math.max(0, Math.floor((now - since) / 1000));
-  return <span className="tabular-nums">{sec >= 60 ? `${Math.floor(sec / 60)}분 ${String(sec % 60).padStart(2, "0")}초째` : `${sec}초째`}</span>;
+  return <span className="tabular-nums">{sec >= 60 ? t("{m}분 {s}초째", { m: Math.floor(sec / 60), s: String(sec % 60).padStart(2, "0") }) : t("{s}초째", { s: sec })}</span>;
 }

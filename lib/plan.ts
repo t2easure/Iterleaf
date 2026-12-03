@@ -3,6 +3,7 @@ import type { Schedule } from "./scheduler";
 import { useSide, type PlanMsg } from "./side";
 import { uid, useStore } from "./store";
 import { syncFiles } from "./sync";
+import { t as tr } from "./i18n";
 
 // 계획 조정 대화. 요청은 창과 따로 돈다: 창을 닫거나 바깥을 눌러도 답은 저장소에 쌓이고, 다시 열면 그대로 보인다.
 const push = (m: PlanMsg) => useSide.setState((s) => ({ planChat: [...s.planChat, m] }));
@@ -35,10 +36,10 @@ export async function askPlan(text: string, ctx: { today: string; schedule: Sche
     const materials = st.materials.filter((m) => m.type === "file").map((m) => ({ id: m.id, name: `${short(m.subjectId)}__${m.fileName || `${m.title}.pdf`}` }));
     const r = await fetch("/api/claude", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt: planPrompt(ctx), materials }) });
     const j = await r.json();
-    if (!r.ok || !String(j.text ?? "").trim()) throw new Error(j.error || "빈 답");
+    if (!r.ok || !String(j.text ?? "").trim()) throw new Error(j.error || tr("빈 답"));
     answerPlan(j.text);
   } catch (e) {
-    push({ role: "assistant", text: `답을 받지 못했어요. (${e instanceof Error ? e.message : e})`, at: now(), error: true });
+    push({ role: "assistant", text: tr("답을 받지 못했어요. ({e})", { e: e instanceof Error ? e.message : String(e) }), at: now(), error: true });
     if (!useSide.getState().planOpen) useSide.setState({ planUnread: true });
   } finally {
     useSide.setState({ planBusy: null });
@@ -61,7 +62,7 @@ export async function replanAI(instruction: string, ctx: { today: string; schedu
   const materials = st.materials.filter((m) => m.type === "file").map((m) => ({ id: m.id, name: `${short(m.subjectId)}__${m.fileName || `${m.title}.pdf`}` }));
   const r = await fetch("/api/claude", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt, materials }) });
   const j = await r.json();
-  if (!r.ok || !String(j.text ?? "").trim()) throw new Error(j.error || "답을 받지 못했어요.");
+  if (!r.ok || !String(j.text ?? "").trim()) throw new Error(j.error || tr("답을 받지 못했어요."));
   const text = String(j.text);
   const prose = splitReply(text).prose.trim();
   let changes: Change[] = [];
@@ -71,7 +72,7 @@ export async function replanAI(instruction: string, ctx: { today: string; schedu
   const next = applyChanges(cur.tasks, changes, () => uid());
   const newLogs = progressLogs(cur.tasks, changes, ctx.today, () => uid());
   const plan = applyPlanChanges(cur.pins, cur.availability, next, changes);
-  cur.commit("일정을 다시 짰어요", { subjects: applySubjectChanges(cur.subjects, changes), tasks: next, logs: [...cur.logs, ...newLogs], pins: plan.pins, availability: plan.availability });
+  cur.commit(tr("일정을 다시 짰어요"), { subjects: applySubjectChanges(cur.subjects, changes), tasks: next, logs: [...cur.logs, ...newLogs], pins: plan.pins, availability: plan.availability });
   useStore.getState().savePlan(undefined); // 날짜 배치는 처음부터 다시
   return { applied: changes.length, prose };
 }

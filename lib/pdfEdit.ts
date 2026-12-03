@@ -2,6 +2,7 @@ import { loadBlob, saveBlob } from "./files";
 import { useStore } from "./store";
 import { useSide, type Memo } from "./side";
 import type { Material, ProgressLog, Task } from "./types";
+import { t as tr } from "./i18n";
 
 /** after쪽 뒤에 한 쪽이 끼면, 그보다 뒤를 가리키던 쪽 번호를 하나씩 민다 (같은 자료만) */
 export function shiftPages(materialId: string, after: number, tasks: Task[], logs: ProgressLog[], memos: Memo[]) {
@@ -20,7 +21,7 @@ async function toPng(img: Blob) {
   const c = document.createElement("canvas");
   c.width = bmp.width; c.height = bmp.height;
   c.getContext("2d")!.drawImage(bmp, 0, 0);
-  const out = await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("이미지를 읽지 못했어요"))), "image/png"));
+  const out = await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error(tr("이미지를 읽지 못했어요")))), "image/png"));
   return new Uint8Array(await out.arrayBuffer());
 }
 
@@ -31,7 +32,7 @@ async function toPng(img: Blob) {
 export async function insertImagePage(m: Material, after: number, image: Blob) {
   const { PDFDocument } = await import("pdf-lib");
   const orig = await loadBlob(m.id);
-  if (!orig) throw new Error("이 기기에 자료 파일이 없어요");
+  if (!orig) throw new Error(tr("이 기기에 자료 파일이 없어요"));
   const doc = await PDFDocument.load(await orig.arrayBuffer());
   const n = doc.getPageCount();
   const at = Math.min(Math.max(0, Math.round(after)), n); // 0이면 맨 앞, n이면 맨 뒤

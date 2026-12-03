@@ -1,4 +1,5 @@
 import type { Availability, Pin, ProgressLog, Subject, Task } from "./types";
+import { t as tr } from "./i18n";
 
 export type Slot = { taskId: string; subjectId: string; hours: number; pinnedHours?: number };
 export type Day = {
@@ -312,7 +313,7 @@ export function buildSchedule(input: ScheduleInput): Schedule {
     const rv = orderedTasks(tasks, sid).filter((t) => t.kind === "review" && t.doneFraction < 1).at(-1);
     if (!s || s.examDate <= today || !rv || !(h > 0)) continue;
     remaining[rv.id] += h;
-    extraNotes.push(`${s.shortName} 오답·메모가 쌓여 '${rv.title}'에 ${h}시간을 더 넣었어요.`);
+    extraNotes.push(tr("{sub} 오답·메모가 쌓여 '{title}'에 {h}시간을 더 넣었어요.", { sub: s.shortName, title: rv.title, h }));
   }
 
   // 시험이 오늘이거나 지난 과목은 더 배치하지 않는다
@@ -363,19 +364,19 @@ export function buildSchedule(input: ScheduleInput): Schedule {
     if (typeof p.date !== "string" || p.date < today) continue; // 지난 고정은 기록이 대신한다
     const task = tasks.find((x) => x.id === p.taskId);
     const sub = subjects.find((x) => x.id === task?.subjectId);
-    const what = task ? `${sub?.shortName ?? ""} '${task.title}'` : "없는 공부 항목";
-    if (!task || !sub) { pinConflicts.push(`${md(p.date)} 고정: 공부 항목을 찾을 수 없어 넣지 않았어요.`); continue; }
-    if (p.date >= sub.examDate) { pinConflicts.push(`${md(p.date)} ${what} 고정: ${sub.shortName} 시험(${md(sub.examDate)}) 당일이나 그 뒤라 넣지 않았어요.`); continue; }
-    if (!(p.hours > 0) || !Number.isFinite(p.hours)) { pinConflicts.push(`${md(p.date)} ${what} 고정: 시간이 올바르지 않아 넣지 않았어요.`); continue; }
-    if (seen.has(p.date + p.taskId)) { pinConflicts.push(`${md(p.date)} ${what} 고정이 두 번 있어 하나만 넣었어요.`); continue; }
+    const what = task ? `${sub?.shortName ?? ""} '${task.title}'` : tr("없는 공부 항목");
+    if (!task || !sub) { pinConflicts.push(tr("{date} 고정: 공부 항목을 찾을 수 없어 넣지 않았어요.", { date: md(p.date) })); continue; }
+    if (p.date >= sub.examDate) { pinConflicts.push(tr("{date} {what} 고정: {sub} 시험({exam}) 당일이나 그 뒤라 넣지 않았어요.", { date: md(p.date), what, sub: sub.shortName, exam: md(sub.examDate) })); continue; }
+    if (!(p.hours > 0) || !Number.isFinite(p.hours)) { pinConflicts.push(tr("{date} {what} 고정: 시간이 올바르지 않아 넣지 않았어요.", { date: md(p.date), what })); continue; }
+    if (seen.has(p.date + p.taskId)) { pinConflicts.push(tr("{date} {what} 고정이 두 번 있어 하나만 넣었어요.", { date: md(p.date), what })); continue; }
     seen.add(p.date + p.taskId);
     const i = idx.get(p.date), t = tIndex.get(p.taskId);
     if (i === undefined || t === undefined) continue;
-    if (!fits(i, P.tSub[t])) { pinConflicts.push(`${md(p.date)} ${what} 고정: 이 날 이미 고정한 과목이 2개라 넣지 않았어요.`); continue; }
+    if (!fits(i, P.tSub[t])) { pinConflicts.push(tr("{date} {what} 고정: 이 날 이미 고정한 과목이 2개라 넣지 않았어요.", { date: md(p.date), what })); continue; }
     const done = p.date === today ? logs.filter((l) => l.date === today && l.taskId === p.taskId).reduce((a, l) => a + l.hoursSpent, 0) : 0;
     const want = Math.min(units(p.hours - done), P.need[t]);
     const u = Math.min(want, P.free[i]);
-    if (u < want) pinConflicts.push(`${md(p.date)} ${what} 고정: 공부 가능 시간이 모자라 ${u / 2}시간만 넣었어요.`);
+    if (u < want) pinConflicts.push(tr("{date} {what} 고정: 공부 가능 시간이 모자라 {h}시간만 넣었어요.", { date: md(p.date), what, h: u / 2 }));
     if (u > 0) { put(P, i, t, u); P.pin[i][t] += u; }
   }
 
@@ -466,12 +467,12 @@ export function buildSchedule(input: ScheduleInput): Schedule {
     shortages.push({
       subjectId: s.id,
       hours: left / 2,
-      reason: dem > capU ? `시험 전까지 공부 가능 시간이 ${(dem - capU) / 2}시간 모자라요.` : "하루 2과목, 고정 일정 때문에 넣을 날이 없어요.",
+      reason: dem > capU ? tr("시험 전까지 공부 가능 시간이 {h}시간 모자라요.", { h: (dem - capU) / 2 }) : tr("하루 2과목, 고정 일정 때문에 넣을 날이 없어요."),
     });
   });
   subs.forEach((s, si) => {
     const late = P.subTasks[si].filter((t) => P.tKind[t] === "study").reduce((a, t) => a + P.x[P.ex[si] - 1]?.[t] + (P.x[P.ex[si] - 2]?.[t] ?? 0), 0);
-    if (late > 0) notes.push(`${short(s.id)} 개념 공부 ${late / 2}시간이 시험 이틀 안에 들어갔어요. 그 전까지 시간이 모자라요.`);
+    if (late > 0) notes.push(tr("{sub} 개념 공부 {h}시간이 시험 이틀 안에 들어갔어요. 그 전까지 시간이 모자라요.", { sub: short(s.id), h: late / 2 }));
   });
 
   const rank = new Map(subs.map((s, i) => [s.id, i]));
@@ -502,13 +503,13 @@ export function buildSchedule(input: ScheduleInput): Schedule {
     L.forEach((t, j) => {
       for (let i = 0; i < P.N; i++) if (P.pin[i][t]) {
         const later = L.slice(0, j).find((u) => P.x.some((row, k) => k > i && row[u] - P.pin[k][u] > 0));
-        if (later !== undefined) conflicts.push(`${md(dates[i])} ${subs[si].shortName} '${flat[t].title}' 고정이 앞 항목 '${flat[later].title}'보다 먼저예요.`);
+        if (later !== undefined) conflicts.push(tr("{date} {sub} '{title}' 고정이 앞 항목 '{prev}'보다 먼저예요.", { date: md(dates[i]), sub: subs[si].shortName, title: flat[t].title, prev: flat[later].title }));
       }
     });
   }
   const out = { days, shortages, notes: [...new Set(notes)], conflicts: [...new Set(conflicts)], factors, remaining };
   // 마지막으로 결과를 독립적으로 검증한다 (정상이라면 비어 있다)
-  for (const v of validateSchedule(out, input)) out.conflicts.push(`일정 검증: ${v}`);
+  for (const v of validateSchedule(out, input)) out.conflicts.push(tr("일정 검증: {v}", { v }));
   return out;
 }
 
@@ -521,25 +522,25 @@ export function validateSchedule(s: Pick<Schedule, "days" | "remaining">, input:
   const nm = (id: string) => (task.get(id) ? `'${task.get(id)!.title}'` : id); // 사용자에게 보이는 문구라 id 대신 이름
   for (const d of s.days) {
     const sum = d.slots.reduce((a, x) => a + x.hours, 0);
-    if (sum > d.capacity + 1e-9) out.push(`${d.date} 공부 가능 시간 초과 (${sum} > ${d.capacity})`);
-    if (new Set(d.slots.map((x) => x.subjectId)).size > 2) out.push(`${d.date} 하루 3과목 이상`);
-    if (d.date < input.today) out.push(`${d.date} 지난 날짜에 배치`);
+    if (sum > d.capacity + 1e-9) out.push(tr("{date} 공부 가능 시간 초과 ({sum} > {cap})", { date: d.date, sum, cap: d.capacity }));
+    if (new Set(d.slots.map((x) => x.subjectId)).size > 2) out.push(tr("{date} 하루 3과목 이상", { date: d.date }));
+    if (d.date < input.today) out.push(tr("{date} 지난 날짜에 배치", { date: d.date }));
     for (const x of d.slots) {
       const t = task.get(x.taskId);
-      if (!t || t.subjectId !== x.subjectId) out.push(`${d.date} 알 수 없는 공부 항목 ${x.taskId}`);
-      if (!(d.date < (exam.get(x.subjectId) ?? ""))) out.push(`${d.date} ${nm(x.taskId)}: 시험 당일·이후 배치`);
-      if (x.hours <= 0 || (x.hours * 2) % 1) out.push(`${d.date} ${nm(x.taskId)}: 30분 단위가 아님`);
+      if (!t || t.subjectId !== x.subjectId) out.push(tr("{date} 알 수 없는 공부 항목 {id}", { date: d.date, id: x.taskId }));
+      if (!(d.date < (exam.get(x.subjectId) ?? ""))) out.push(tr("{date} {name}: 시험 당일·이후 배치", { date: d.date, name: nm(x.taskId) }));
+      if (x.hours <= 0 || (x.hours * 2) % 1) out.push(tr("{date} {name}: 30분 단위가 아님", { date: d.date, name: nm(x.taskId) }));
       placed.set(x.taskId, (placed.get(x.taskId) ?? 0) + x.hours);
     }
   }
-  for (const [id, h] of placed) if (h * 2 > units(s.remaining[id] ?? 0) + 1e-9) out.push(`${nm(id)}: 남은 공부보다 많이 배치 (${h}시간)`);
+  for (const [id, h] of placed) if (h * 2 > units(s.remaining[id] ?? 0) + 1e-9) out.push(tr("{name}: 남은 공부보다 많이 배치 ({h}시간)", { name: nm(id), h }));
   // 과목 안 순서 (고정한 분량 제외)
   for (const sub of input.subjects) {
     let prevMax = "";
     for (const t of orderedTasks(input.tasks, sub.id)) {
       const ds = s.days.filter((d) => d.slots.some((x) => x.taskId === t.id && x.hours > (x.pinnedHours ?? 0))).map((d) => d.date);
       if (!ds.length) continue;
-      if (ds[0] < prevMax) out.push(`'${t.title}': 앞 항목보다 먼저 배치`);
+      if (ds[0] < prevMax) out.push(tr("'{title}': 앞 항목보다 먼저 배치", { title: t.title }));
       if (ds.at(-1)! > prevMax) prevMax = ds.at(-1)!;
     }
   }
@@ -552,9 +553,9 @@ export function pinWarnings(input: ScheduleInput, pin: Pin): string[] {
   const task = input.tasks.find((t) => t.id === pin.taskId);
   const sub = input.subjects.find((s) => s.id === task?.subjectId);
   const short = (id: string) => input.subjects.find((s) => s.id === id)?.shortName ?? id;
-  if (!task || !sub) return ["공부 항목을 찾을 수 없어요."];
-  if (pin.date >= sub.examDate) return [`${sub.shortName} 시험이 끝난 뒤라 넣을 수 없어요.`];
-  if (pin.date < input.today) return ["지난 날짜에는 넣을 수 없어요."];
+  if (!task || !sub) return [tr("공부 항목을 찾을 수 없어요.")];
+  if (pin.date >= sub.examDate) return [tr("{sub} 시험이 끝난 뒤라 넣을 수 없어요.", { sub: sub.shortName })];
+  if (pin.date < input.today) return [tr("지난 날짜에는 넣을 수 없어요.")];
   const others = (input.pins ?? []).filter((p) => !(p.taskId === pin.taskId && p.date === pin.date));
   const before = buildSchedule({ ...input, pins: others });
   const after = buildSchedule({ ...input, pins: [...others, pin] });
@@ -562,15 +563,15 @@ export function pinWarnings(input: ScheduleInput, pin: Pin): string[] {
   const dayAfter = after.days.find((d) => d.date === pin.date);
   if (!day || !dayAfter) return out;
   const pinnedThatDay = [...others.filter((p) => p.date === pin.date), pin].reduce((a, p) => a + p.hours, 0);
-  if (pinnedThatDay > day.capacity) out.push(`이 날 공부 가능 시간(${day.capacity}시간)보다 많아요.`);
+  if (pinnedThatDay > day.capacity) out.push(tr("이 날 공부 가능 시간({h}시간)보다 많아요.", { h: day.capacity }));
   for (const f of day.focusSubjectIds.filter((s) => s !== task.subjectId)) {
     const h = (d: Day) => d.slots.filter((x) => x.subjectId === f).reduce((a, x) => a + x.hours, 0);
-    if (h(dayAfter) < h(day)) out.push(`다음 날 ${short(f)} 시험인데 ${short(f)} 공부 시간이 줄어요.`);
+    if (h(dayAfter) < h(day)) out.push(tr("다음 날 {sub} 시험인데 {sub} 공부 시간이 줄어요.", { sub: short(f) }));
   }
-  if (new Set(dayAfter.slots.map((s) => s.subjectId)).size > 2) out.push("이 날 공부할 과목이 3개가 돼요.");
+  if (new Set(dayAfter.slots.map((s) => s.subjectId)).size > 2) out.push(tr("이 날 공부할 과목이 3개가 돼요."));
   for (const s of after.shortages) {
     const was = before.shortages.find((x) => x.subjectId === s.subjectId)?.hours ?? 0;
-    if (s.hours > was) out.push(`${short(s.subjectId)} 공부 시간이 시험 전까지 ${s.hours - was}시간 부족해져요.`);
+    if (s.hours > was) out.push(tr("{sub} 공부 시간이 시험 전까지 {h}시간 부족해져요.", { sub: short(s.subjectId), h: s.hours - was }));
   }
   return out;
 }

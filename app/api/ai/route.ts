@@ -39,7 +39,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!local(req)) return Response.json({ error: "로컬에서만 쓸 수 있어요." }, { status: 403 });
-  const b = (await req.json()) as { provider?: Provider; action?: "use" | "login" | "logout" | "config"; model?: string; effort?: { notes?: Effort; other?: Effort } };
+  const b = (await req.json()) as { provider?: Provider; action?: "use" | "login" | "logout" | "config"; model?: string; effort?: { notes?: Effort; other?: Effort }; lang?: string };
   if (b.action === "config") {
     const cfg = getConfig();
     if (b.provider && PROVIDERS.includes(b.provider) && typeof b.model === "string") {
@@ -48,6 +48,7 @@ export async function POST(req: Request) {
     }
     if (b.effort?.notes && EFFORTS.includes(b.effort.notes)) cfg.effort.notes = b.effort.notes;
     if (b.effort?.other && EFFORTS.includes(b.effort.other)) cfg.effort.other = b.effort.other;
+    if (b.lang === "ko" || b.lang === "en") cfg.lang = b.lang;
     setConfig(cfg);
     return Response.json({ ok: true });
   }

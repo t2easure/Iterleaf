@@ -5,6 +5,7 @@ import { hideNote } from "@/lib/notes";
 import { uid, useStore } from "@/lib/store";
 import type { Material, Task } from "@/lib/types";
 import { Icon, ui } from "./ui";
+import { t } from "@/lib/i18n";
 
 /** 공부 항목에 연결된 자료를 바로 여는 작은 링크 */
 export function MaterialLinks({ taskId }: { taskId: string }) {
@@ -16,14 +17,14 @@ export function MaterialLinks({ taskId }: { taskId: string }) {
   return (
     <div className="mt-1.5 flex flex-wrap gap-1.5">
       {base && rng && (
-        <button onClick={() => openMaterial(base, rng.start)} title={`${base.title} p.${rng.start} 열기`} aria-label={`${base.title} 열기`}
+        <button onClick={() => openMaterial(base, rng.start)} title={t("{title} p.{p} 열기", { title: base.title, p: rng.start })} aria-label={t("{title} 열기", { title: base.title })}
           className="flex max-w-full items-center gap-1 rounded-lg bg-accent-soft px-2 py-1 text-[13px] text-accent-strong hover:bg-indigo-100">
           <Icon name="file" className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{base.title} · p.{rng.start}–{rng.end}</span>
         </button>
       )}
       {mats.map((m) => (
-        <button key={m.id} onClick={() => openMaterial(m)} title={`${m.title} 열기`} aria-label={`${m.title} 열기`}
+        <button key={m.id} onClick={() => openMaterial(m)} title={t("{title} 열기", { title: m.title })} aria-label={t("{title} 열기", { title: m.title })}
           className="flex max-w-full items-center gap-1 rounded-lg bg-neutral-100 px-2 py-1 text-[13px] text-neutral-700 hover:bg-neutral-200">
           <Icon name={m.type === "link" ? "link" : "file"} className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{m.title}{m.pageRef ? ` · ${m.pageRef}` : ""}</span>
@@ -63,7 +64,7 @@ export function MaterialBox({ subjectId, tasks }: { subjectId: string; tasks: Ta
       }
       setPageRef("");
     } catch (e) {
-      setError((e as Error | null)?.message || "파일을 저장하지 못했어요.");
+      setError((e as Error | null)?.message || t("파일을 저장하지 못했어요."));
     } finally {
       setBusy(false);
     }
@@ -72,7 +73,7 @@ export function MaterialBox({ subjectId, tasks }: { subjectId: string; tasks: Ta
   function addLink() {
     let host = "";
     try { host = new URL(url).hostname; } catch { /* 아래에서 안내 */ }
-    if (!/^https?:\/\//.test(url) || !host) return setError("https:// 로 시작하는 주소를 넣어 주세요.");
+    if (!/^https?:\/\//.test(url) || !host) return setError(t("https:// 로 시작하는 주소를 넣어 주세요."));
     addMaterial({ ...base(), title: host.replace(/^www\./, ""), type: "link", url });
     setUrl("");
     setError("");
@@ -95,10 +96,10 @@ export function MaterialBox({ subjectId, tasks }: { subjectId: string; tasks: Ta
                   <Icon name={m.type === "link" ? "link" : "file"} className="h-4 w-4 shrink-0 text-neutral-500" />
                   <span className="truncate">{m.title}</span>
                 </button>
-                <input className="h-7 w-24 shrink-0 rounded-md bg-transparent px-2 text-[13px] outline-none placeholder:text-neutral-400 hover:bg-white focus:bg-white focus:shadow-soft" placeholder="열 쪽 p.12" aria-label="열 쪽" value={m.pageRef ?? ""}
+                <input className="h-7 w-24 shrink-0 rounded-md bg-transparent px-2 text-[13px] outline-none placeholder:text-neutral-400 hover:bg-white focus:bg-white focus:shadow-soft" placeholder={t("열 쪽 p.12")} aria-label={t("열 쪽")} value={m.pageRef ?? ""}
                   onChange={(e) => rename(m, { pageRef: e.target.value || undefined })} />
                 {m.size != null && <span className="w-12 shrink-0 text-right text-[13px] tabular-nums text-neutral-400">{(m.size / 1e6).toFixed(1)}MB</span>}
-                <button className={`${ui.icon} h-8 w-8 hover:text-red-600`} aria-label={`${m.title} 삭제`} onClick={() => { if (!confirm(`'${m.title}' 자료를 지울까요?`)) return; if (m.noteId) hideNote(m.noteId); removeMaterial(m.id); }}>
+                <button className={`${ui.icon} h-8 w-8 hover:text-red-600`} aria-label={t("{title} 삭제", { title: m.title })} onClick={() => { if (!confirm(t("'{title}' 자료를 지울까요?", { title: m.title }))) return; if (m.noteId) hideNote(m.noteId); removeMaterial(m.id); }}>
                   <Icon name="trash" className="h-4 w-4" />
                 </button>
               </div>
@@ -108,7 +109,7 @@ export function MaterialBox({ subjectId, tasks }: { subjectId: string; tasks: Ta
                     ? tasks.map((t) => <Chip key={t.id} on={m.linkedTaskIds.includes(t.id)} onClick={() => toggle(m, t.id)}>{t.title}</Chip>)
                     : on.map((t) => <span key={t.id} className="rounded-md bg-white px-2 py-0.5 text-[12.5px] text-neutral-700 shadow-soft">{t.title}</span>)}
                   <button className="rounded-md px-1.5 py-0.5 text-[12.5px] text-accent hover:bg-white" onClick={() => setOpen(open === m.id ? null : m.id)} aria-expanded={open === m.id}>
-                    {open === m.id ? "완료" : on.length ? "연결 바꾸기" : "공부 항목에 연결"}
+                    {open === m.id ? t("완료") : on.length ? t("연결 바꾸기") : t("공부 항목에 연결")}
                   </button>
                 </div>
               )}
@@ -121,28 +122,28 @@ export function MaterialBox({ subjectId, tasks }: { subjectId: string; tasks: Ta
       <div className="space-y-2">
         {tasks.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[13px] text-neutral-500">새 자료 연결:</span>
+            <span className="text-[13px] text-neutral-500">{t("새 자료 연결:")}</span>
             {open === "new"
               ? tasks.map((t) => <Chip key={t.id} on={linked.includes(t.id)} onClick={() => setLinked(linked.includes(t.id) ? linked.filter((x) => x !== t.id) : [...linked, t.id])}>{t.title}</Chip>)
               : tasks.filter((t) => linked.includes(t.id)).map((t) => <span key={t.id} className="rounded-md bg-neutral-100 px-2 py-0.5 text-[12.5px] text-neutral-700">{t.title}</span>)}
             <button className="rounded-md px-1.5 py-0.5 text-[12.5px] text-accent hover:bg-neutral-100" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"}>
-              {open === "new" ? "완료" : linked.length ? "바꾸기" : "공부 항목 고르기"}
+              {open === "new" ? t("완료") : linked.length ? t("바꾸기") : t("공부 항목 고르기")}
             </button>
           </div>
         )}
-        <input className={ui.input} placeholder="열 쪽 (선택, 예: p.12–20)" aria-label="새 자료의 열 쪽" value={pageRef} onChange={(e) => setPageRef(e.target.value)} />
+        <input className={ui.input} placeholder={t("열 쪽 (선택, 예: p.12–20)")} aria-label={t("새 자료의 열 쪽")} value={pageRef} onChange={(e) => setPageRef(e.target.value)} />
         <label
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
           onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files); }}
           className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border-[1.5px] border-dashed px-4 py-5 text-center text-[15px] transition-colors ${drag ? "border-neutral-900 bg-neutral-50" : "border-neutral-300 text-neutral-500 hover:border-neutral-400"}`}>
           <Icon name="upload" className="h-5 w-5" />
-          {busy ? "저장하는 중이에요…" : "PDF나 파일을 끌어다 놓거나 눌러서 고르세요"}
+          {busy ? t("저장하는 중이에요…") : t("PDF나 파일을 끌어다 놓거나 눌러서 고르세요")}
           <input type="file" multiple className="sr-only" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
         </label>
         <div className="flex gap-2">
-          <input className={ui.input} placeholder="링크 (Google Drive, Claude 공유 링크 등)" aria-label="링크 주소" value={url} onChange={(e) => setUrl(e.target.value)} />
-          <button className={ui.secondary} onClick={addLink} disabled={!url.trim()}>추가</button>
+          <input className={ui.input} placeholder={t("링크 (Google Drive, Claude 공유 링크 등)")} aria-label={t("링크 주소")} value={url} onChange={(e) => setUrl(e.target.value)} />
+          <button className={ui.secondary} onClick={addLink} disabled={!url.trim()}>{t("추가")}</button>
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
       </div>

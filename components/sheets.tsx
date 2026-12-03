@@ -6,6 +6,7 @@ import { uid, useStore } from "@/lib/store";
 import { fmtClock, fmtDay, fmtH } from "@/lib/format";
 import type { ProgressLog, Task } from "@/lib/types";
 import { Dot, HourChips, Icon, Sheet, ui } from "./ui";
+import { t, isEn } from "@/lib/i18n";
 
 const HOURS = [0.5, 1, 1.5, 2, 3];
 
@@ -46,61 +47,61 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
   }
 
   return (
-    <Sheet title={initialHours ? "진행률 확인" : log ? "기록 고치기" : "공부 기록하기"} onClose={onDismiss ?? onClose}>
-      {initialHours ? <p className="mb-3 rounded-md bg-accent-soft px-3 py-2 text-sm text-accent-strong">잰 시간 {fmtClock(initialHours * 3600)}은 이미 기록했어요. 얼마나 진행했는지만 확인해 주세요. 닫아도 시간은 남아요.</p> : null}
+    <Sheet title={initialHours ? t("진행률 확인") : log ? t("기록 고치기") : t("공부 기록하기")} onClose={onDismiss ?? onClose}>
+      {initialHours ? <p className="mb-3 rounded-md bg-accent-soft px-3 py-2 text-sm text-accent-strong">{t("잰 시간 {time}은 이미 기록했어요. 얼마나 진행했는지만 확인해 주세요. 닫아도 시간은 남아요.", { time: fmtClock(initialHours * 3600) })}</p> : null}
       {choices && onTaskChange ? (
         <div className="mb-5">
-          <label className={ui.label} htmlFor="which">어떤 공부를 했나요? <span className="font-normal text-neutral-500">({sub?.shortName})</span></label>
+          <label className={ui.label} htmlFor="which">{t("어떤 공부를 했나요?")} <span className="font-normal text-neutral-500">({sub?.shortName})</span></label>
           <select id="which" className={ui.input} value={task.id} onChange={(e) => onTaskChange(e.target.value)}>
-            {choices.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+            {choices.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
         </div>
       ) : <p className="mb-5 text-base"><span className="text-neutral-600">{sub?.shortName} ·</span> {task.title}</p>}
       <div className="space-y-5">
         <div>
-          <span className={ui.label}>공부한 시간</span>
+          <span className={ui.label}>{t("공부한 시간")}</span>
           <HourChips value={custom ? -1 : hours} onChange={(x) => { setHours(x); setCustom(""); }} options={HOURS} />
-          <input className={`${ui.input} mt-2`} inputMode="decimal" placeholder="직접 입력 (시간 단위, 예: 2.5)" aria-label="공부한 시간 직접 입력" value={custom} onChange={(e) => setCustom(e.target.value.replace(/[^\d.]/g, ""))} />
+          <input className={`${ui.input} mt-2`} inputMode="decimal" placeholder={t("직접 입력 (시간 단위, 예: 2.5)")} aria-label={t("공부한 시간 직접 입력")} value={custom} onChange={(e) => setCustom(e.target.value.replace(/[^\d.]/g, ""))} />
         </div>
         <div>
           <div className="mb-1.5 flex items-baseline justify-between">
-            <span className="text-sm font-medium text-neutral-700">진행률</span>
+            <span className="text-sm font-medium text-neutral-700">{t("진행률")}</span>
             <span className="text-base font-semibold tabular-nums">{value}%</span>
           </div>
           <div className="flex items-center gap-3">
             <input type="range" min={0} max={100} step={5} value={value} disabled={fromPages != null || fromReached != null}
-              onChange={(e) => { setTouched(true); setProgress(+e.target.value); }} className="h-8 min-w-0 flex-1" aria-label="진행률" />
+              onChange={(e) => { setTouched(true); setProgress(+e.target.value); }} className="h-8 min-w-0 flex-1" aria-label={t("진행률")} />
             <button type="button" disabled={fromPages != null || fromReached != null} aria-pressed={value === 100}
               className={value === 100 ? ui.primary : ui.secondary} onClick={() => { setTouched(true); setProgress(100); }}>
-              다 끝냈어요
+              {t("다 끝냈어요")}
             </button>
           </div>
           <p className="text-[13px] text-neutral-600">
-            기록 전 {Math.round(base * 100)}%
-            {!touched && fromPages == null && h > 0 && ` · 예상 ${fmtH(task.estHours)} 중 ${fmtH(h)}이라 ${auto}%로 계산했어요. 다르면 직접 바꿔 주세요.`}
+            {t("기록 전 {n}%", { n: Math.round(base * 100) })}
+            {!touched && fromPages == null && h > 0 && t(" · 예상 {a} 중 {b}이라 {c}%로 계산했어요. 다르면 직접 바꿔 주세요.", { a: fmtH(task.estHours), b: fmtH(h), c: auto })}
           </p>
         </div>
         {rng ? (
           <div>
-            <label className={ui.label} htmlFor="reached">어디까지 봤어요? <span className="font-normal text-neutral-500">({matTitle ?? "자료"} p.{rng.start}–{rng.end})</span></label>
+            <label className={ui.label} htmlFor="reached">{t("어디까지 봤어요?")} <span className="font-normal text-neutral-500">({matTitle ?? t("자료")} p.{rng.start}–{rng.end})</span></label>
             <div className="flex items-center gap-2">
               <span className="text-sm text-neutral-600">p.</span>
               <input id="reached" className={ui.input} inputMode="numeric" placeholder={`${rng.start}~${rng.end}`} value={reached} onChange={(e) => setReached(e.target.value.replace(/\D/g, ""))} />
-              <button type="button" className={ui.secondary} onClick={() => setReached(String(rng.end))}>끝까지</button>
+              <button type="button" className={ui.secondary} onClick={() => setReached(String(rng.end))}>{t("끝까지")}</button>
             </div>
           </div>
         ) : task.amount ? (
           <div>
-            <label className={ui.label} htmlFor="pages">이번에 본 쪽수 <span className="font-normal text-neutral-500">(전체 {task.amount}쪽, 선택)</span></label>
+            <label className={ui.label} htmlFor="pages">{t("이번에 본 쪽수")} <span className="font-normal text-neutral-500">{t("(전체 {n}쪽, 선택)", { n: task.amount })}</span></label>
             <input id="pages" className={ui.input} inputMode="numeric" value={pages} onChange={(e) => setPages(e.target.value.replace(/\D/g, ""))} />
           </div>
         ) : null}
       </div>
       <div className="mt-7 flex gap-2">
         {log && (
-          <button className={ui.danger} onClick={() => { if (confirm("이 기록을 지울까요? 진행률도 기록 전으로 돌아가요.")) { removeLog(log.id); onClose(); } }}>삭제</button>
+          <button className={ui.danger} onClick={() => { if (confirm(t("이 기록을 지울까요? 진행률도 기록 전으로 돌아가요."))) { removeLog(log.id); onClose(); } }}>{isEn ? "Delete" : "삭제"}</button>
         )}
-        <button className={`${ui.primary} flex-1`} onClick={save} disabled={saving || (!h && value / 100 === base)}>{log ? "저장" : "기록하기"}</button>
+        <button className={`${ui.primary} flex-1`} onClick={save} disabled={saving || (!h && value / 100 === base)}>{log ? t("저장") : t("기록하기")}</button>
       </div>
     </Sheet>
   );
@@ -120,22 +121,23 @@ export function PinSheet({ task, date, today, schedule, onClose }: { task: Task;
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [hours, date, subjects, tasks, availability, logs, pins, today],
   );
-  const blocked = warnings.some((w) => w.includes("넣을 수 없어요"));
+  // 경고 문구는 화면 언어로 오므로 두 언어의 "못 넣음" 표현을 모두 본다
+  const blocked = warnings.some((w) => w.includes("넣을 수 없어요") || w.includes("can't fit"));
   const sub = subjects.find((s) => s.id === task.subjectId);
   const isToday = date === today;
   return (
-    <Sheet title={isToday ? "오늘 공부하기" : `${fmtDay(date)}에 공부하기`} onClose={onClose}>
+    <Sheet title={isToday ? t("오늘 공부하기") : t("{day}에 공부하기", { day: fmtDay(date) })} onClose={onClose}>
       <p className="mb-1 text-base"><span className="text-neutral-600">{sub?.shortName} ·</span> {task.title}</p>
-      <p className="mb-5 text-sm text-neutral-600">남은 공부 {fmtH(left)} · 이 시간만큼 고정하고 나머지 일정은 다시 짜요.</p>
-      <span className={ui.label}>공부할 시간</span>
+      <p className="mb-5 text-sm text-neutral-600">{t("남은 공부 {h} · 이 시간만큼 고정하고 나머지 일정은 다시 짜요.", { h: fmtH(left) })}</p>
+      <span className={ui.label}>{t("공부할 시간")}</span>
       <HourChips value={hours} onChange={setHours} options={options} />
       {warnings.length > 0 && (
         <ul className="mt-5 space-y-1.5 rounded-xl bg-amber-50 p-3.5 text-[15px] text-amber-900">
           {warnings.map((w) => <li key={w} className="flex gap-2"><Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />{w}</li>)}
         </ul>
       )}
-      <button className={`${ui.primary} mt-7 w-full`} disabled={blocked} onClick={() => { pin(p, isToday ? "오늘 공부에 넣었어요" : `${fmtDay(date)}에 넣었어요`); onClose(); }}>
-        {warnings.length && !blocked ? "그래도 " : ""}{isToday ? "오늘 공부하기" : "이 날 공부하기"}
+      <button className={`${ui.primary} mt-7 w-full`} disabled={blocked} onClick={() => { pin(p, isToday ? t("오늘 공부에 넣었어요") : t("{day}에 넣었어요", { day: fmtDay(date) })); onClose(); }}>
+        {warnings.length && !blocked ? (isToday ? t("그래도 오늘 공부하기") : t("그래도 이 날 공부하기")) : isToday ? t("오늘 공부하기") : t("이 날 공부하기")}
       </button>
     </Sheet>
   );
@@ -153,9 +155,9 @@ export function MoveSheet({ task, from, hours, today, onClose }: { task: Task; f
     [to, subjects, tasks, availability, logs, pins, today, task.id, from, hours],
   );
   return (
-    <Sheet title="다른 날로 옮기기" onClose={onClose}>
+    <Sheet title={t("다른 날로 옮기기")} onClose={onClose}>
       <p className="mb-5 text-base"><span className="text-neutral-600">{sub.shortName} ·</span> {task.title} · {fmtH(hours)}</p>
-      <label className={ui.label} htmlFor="move-to">옮길 날짜</label>
+      <label className={ui.label} htmlFor="move-to">{t("옮길 날짜")}</label>
       <select id="move-to" className={ui.input} value={to} onChange={(e) => setTo(e.target.value)}>
         {dates.map((d) => <option key={d} value={d}>{fmtDay(d)}</option>)}
       </select>
@@ -164,8 +166,8 @@ export function MoveSheet({ task, from, hours, today, onClose }: { task: Task; f
           {warnings.map((w) => <li key={w} className="flex gap-2"><Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />{w}</li>)}
         </ul>
       )}
-      <p className="mt-3 text-sm text-neutral-600">옮긴 날짜에 고정되고, 나머지 일정은 다시 짜요.</p>
-      <button className={`${ui.primary} mt-6 w-full`} disabled={!to} onClick={() => { movePin(task.id, from, to, hours); onClose(); }}>옮기기</button>
+      <p className="mt-3 text-sm text-neutral-600">{t("옮긴 날짜에 고정되고, 나머지 일정은 다시 짜요.")}</p>
+      <button className={`${ui.primary} mt-6 w-full`} disabled={!to} onClick={() => { movePin(task.id, from, to, hours); onClose(); }}>{t("옮기기")}</button>
     </Sheet>
   );
 }
@@ -184,11 +186,11 @@ export function TaskPicker({ title, today, onPick, onClose }: { title: string; t
             <div key={s.id}>
               <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-neutral-700"><Dot color={s.color} className="h-2 w-2" />{s.shortName}</p>
               <ul>
-                {list.map((t) => (
-                  <li key={t.id}>
-                    <button onClick={() => onPick(t)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-2 py-2 text-left text-[15px] hover:bg-neutral-100">
-                      <span>{t.title}</span>
-                      <span className="shrink-0 text-sm text-neutral-600">진행률 {Math.round(t.doneFraction * 100)}%</span>
+                {list.map((tk) => (
+                  <li key={tk.id}>
+                    <button onClick={() => onPick(tk)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-2 py-2 text-left text-[15px] hover:bg-neutral-100">
+                      <span>{tk.title}</span>
+                      <span className="shrink-0 text-sm text-neutral-600">{t("진행률 {n}%", { n: Math.round(tk.doneFraction * 100) })}</span>
                     </button>
                   </li>
                 ))}
@@ -221,9 +223,9 @@ export function TodayPicker({ today, schedule, onClose, onAddTasks }: { today: s
   // 고를 공부 항목이 하나도 없으면 빈 목록 대신 안내만
   const any = open.some((s) => tasks.some((t) => t.subjectId === s.id && t.doneFraction < 1));
   if (!any) return (
-    <Sheet title="오늘 할 공부 고르기" onClose={onClose}>
-      <StateCard icon="book" title="고를 공부 항목이 없어요" desc="과목에 공부할 단원이나 항목을 먼저 넣으면, 여기서 오늘 할 공부를 고를 수 있어요."
-        action={onAddTasks && <button className={ui.primary} onClick={onAddTasks}><Icon name="plus" className="h-4 w-4" />공부 항목 넣으러 가기</button>} />
+    <Sheet title={t("오늘 할 공부 고르기")} onClose={onClose}>
+      <StateCard icon="book" title={t("고를 공부 항목이 없어요")} desc={t("과목에 공부할 단원이나 항목을 먼저 넣으면, 여기서 오늘 할 공부를 고를 수 있어요.")}
+        action={onAddTasks && <button className={ui.primary} onClick={onAddTasks}><Icon name="plus" className="h-4 w-4" />{t("공부 항목 넣으러 가기")}</button>} />
     </Sheet>
   );
 
@@ -231,7 +233,7 @@ export function TodayPicker({ today, schedule, onClose, onAddTasks }: { today: s
     const keep = pins.filter((p) => p.date !== today);
     const next = [...keep, ...chosen.map(([taskId, hours]) => ({ taskId, date: today, hours }))];
     const studied = (availability.overrides[today]?.hours ?? capacity) - capacity; // 이미 기록한 시간
-    commit("오늘 할 공부를 정했어요", {
+    commit(t("오늘 할 공부를 정했어요"), {
       pins: next,
       ...(over && raise && { availability: { ...availability, overrides: { ...availability.overrides, [today]: { hours: total + Math.max(0, studied), note: availability.overrides[today]?.note ?? "" } } } }),
     });
@@ -239,8 +241,8 @@ export function TodayPicker({ today, schedule, onClose, onAddTasks }: { today: s
   }
 
   return (
-    <Sheet title="오늘 할 공부 고르기" onClose={onClose}>
-      <p className="mb-3 text-sm text-neutral-600">고른 공부는 오늘 일정에 고정되고, 나머지 공부는 다른 날로 다시 짜요.</p>
+    <Sheet title={t("오늘 할 공부 고르기")} onClose={onClose}>
+      <p className="mb-3 text-sm text-neutral-600">{t("고른 공부는 오늘 일정에 고정되고, 나머지 공부는 다른 날로 다시 짜요.")}</p>
       <div className="max-h-[50dvh] space-y-3 overflow-y-auto pr-1">
         {open.map((s) => {
           const list = tasks.filter((t) => t.subjectId === s.id && t.doneFraction < 1).sort((a, b) => a.order - b.order);
@@ -248,18 +250,18 @@ export function TodayPicker({ today, schedule, onClose, onAddTasks }: { today: s
           return (
             <div key={s.id}>
               <p className="mb-0.5 flex items-center gap-2 text-[13px] font-semibold text-neutral-700"><Dot color={s.color} className="h-2 w-2" />{s.shortName}</p>
-              {list.map((t) => {
-                const on = t.id in sel;
+              {list.map((tk) => {
+                const on = tk.id in sel;
                 return (
-                  <div key={t.id} className="flex items-center gap-2 py-0.5">
+                  <div key={tk.id} className="flex items-center gap-2 py-0.5">
                     <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm">
-                      <input type="checkbox" className="h-4 w-4 accent-[#4f46e5]" checked={on} onChange={() => toggle(t.id)} />
-                      <span className="truncate">{t.title}</span>
+                      <input type="checkbox" className="h-4 w-4 accent-[#4f46e5]" checked={on} onChange={() => toggle(tk.id)} />
+                      <span className="truncate">{tk.title}</span>
                     </label>
                     {on ? (
-                      <input className={`${ui.input} w-20 text-right`} inputMode="decimal" aria-label={`${t.title} 오늘 공부할 시간`} value={sel[t.id]}
-                        onChange={(e) => { const v = +e.target.value.replace(/[^\d.]/g, ""); setSel((m) => ({ ...m, [t.id]: Math.min(left(t.id), Math.max(0.5, Math.round(v * 2) / 2 || 0.5)) })); }} />
-                    ) : <span className="w-20 text-right text-[13px] text-neutral-400">{fmtH(left(t.id))} 남음</span>}
+                      <input className={`${ui.input} w-20 text-right`} inputMode="decimal" aria-label={t("{title} 오늘 공부할 시간", { title: tk.title })} value={sel[tk.id]}
+                        onChange={(e) => { const v = +e.target.value.replace(/[^\d.]/g, ""); setSel((m) => ({ ...m, [tk.id]: Math.min(left(tk.id), Math.max(0.5, Math.round(v * 2) / 2 || 0.5)) })); }} />
+                    ) : <span className="w-20 text-right text-[13px] text-neutral-400">{t("{h} 남음", { h: fmtH(left(tk.id)) })}</span>}
                   </div>
                 );
               })}
@@ -268,17 +270,17 @@ export function TodayPicker({ today, schedule, onClose, onAddTasks }: { today: s
         })}
       </div>
       <div className="mt-4 space-y-2 border-t border-neutral-200 pt-3 text-sm">
-        <p>고른 공부 <b className="tabular-nums">{fmtH(total)}</b> · 오늘 공부 가능 {fmtH(capacity)}</p>
-        {subjCount > 2 && <p className="text-red-700">하루에 2과목까지만 넣을 수 있어요. 지금 {subjCount}과목이에요.</p>}
+        <p>{t("고른 공부")} <b className="tabular-nums">{fmtH(total)}</b> · {t("오늘 공부 가능 {h}", { h: fmtH(capacity) })}</p>
+        {subjCount > 2 && <p className="text-red-700">{t("하루에 2과목까지만 넣을 수 있어요. 지금 {n}과목이에요.", { n: subjCount })}</p>}
         {over && (
           <label className="flex items-center gap-2 text-amber-900">
             <input type="checkbox" className="h-4 w-4 accent-[#4f46e5]" checked={raise} onChange={() => setRaise(!raise)} />
-            오늘 공부 가능 시간을 {fmtH(total)}으로 늘리기
+            {t("오늘 공부 가능 시간을 {h}으로 늘리기", { h: fmtH(total) })}
           </label>
         )}
-        {over && !raise && <p className="text-amber-900">공부 가능 시간을 넘는 만큼은 고정되지 않아요.</p>}
+        {over && !raise && <p className="text-amber-900">{t("공부 가능 시간을 넘는 만큼은 고정되지 않아요.")}</p>}
       </div>
-      <button className={`${ui.primary} mt-4 w-full`} disabled={subjCount > 2} onClick={apply}>오늘 할 공부로 정하기</button>
+      <button className={`${ui.primary} mt-4 w-full`} disabled={subjCount > 2} onClick={apply}>{t("오늘 할 공부로 정하기")}</button>
     </Sheet>
   );
 }

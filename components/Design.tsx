@@ -6,6 +6,7 @@ import { useSide } from "@/lib/side";
 import { readiness } from "@/lib/session";
 import { dday, fmtDayLong, fmtH } from "@/lib/format";
 import type { Subject } from "@/lib/types";
+import { t } from "@/lib/i18n";
 
 // ---------- 밤 공부 모드: 자동(밤 10시~아침 6시)·낮·밤 ----------
 export type ThemeMode = "auto" | "light" | "night";
@@ -81,7 +82,7 @@ export function ExamRail({ today, subjects }: { today: string; subjects: Subject
   });
   const twoRows = rows.includes(1);
   return (
-    <div ref={box} className={`animate-rise relative z-10 mx-4 mb-2 mt-1 select-none ${twoRows ? "h-[150px]" : "h-[92px]"}`} aria-label="시험 일정 레일">
+    <div ref={box} className={`animate-rise relative z-10 mx-4 mb-2 mt-1 select-none ${twoRows ? "h-[150px]" : "h-[92px]"}`} aria-label={t("시험 일정 레일")}>
       {/* 날짜 눈금: 주말은 조금 진하게 */}
       <div className="absolute inset-x-0 top-[46px] h-[3px] rounded-full bg-neutral-200" />
       {days.map((d) => (
@@ -89,7 +90,7 @@ export function ExamRail({ today, subjects }: { today: string; subjects: Subject
       ))}
       <span className="absolute top-[34px] -translate-x-1/2 text-center" style={{ left: 0 }}>
         <span className="block h-[27px] w-[3px] translate-x-[1px] rounded-full bg-accent" />
-        <span className="absolute left-1/2 top-[32px] -translate-x-1/2 whitespace-nowrap text-[11.5px] font-bold text-accent">오늘</span>
+        <span className="absolute left-1/2 top-[32px] -translate-x-1/2 whitespace-nowrap text-[11.5px] font-bold text-accent">{t("오늘")}</span>
       </span>
       {live.map((s, k) => {
         const r = readiness(s.id, tasks, chats).score;
@@ -121,14 +122,14 @@ export function ExamRail({ today, subjects }: { today: string; subjects: Subject
                   <span className="flex items-center gap-1.5 text-[13.5px] font-bold"><span className="h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</span>
                   <span className="mt-0.5 block text-[12px] text-neutral-500">{fmtDayLong(s.examDate)} · {dday(today, s.examDate)}</span>
                   <span className="mt-2.5 grid grid-cols-2 gap-2 text-[11.5px] text-neutral-500">
-                    <span>준비도<b className="block text-[15px] tabular-nums text-neutral-900">{Math.round(r * 100)}%</b></span>
-                    <span>남은 공부<b className="block text-[15px] tabular-nums text-neutral-900">{fmtH(Math.round(left * 2) / 2)}</b></span>
+                    <span>{t("준비도")}<b className="block text-[15px] tabular-nums text-neutral-900">{Math.round(r * 100)}%</b></span>
+                    <span>{t("남은 공부")}<b className="block text-[15px] tabular-nums text-neutral-900">{fmtH(Math.round(left * 2) / 2)}</b></span>
                   </span>
                   {rest.length > 0 && (
                     <span className="mt-2.5 block border-t border-neutral-200/70 pt-2 text-[12px]">
-                      <span className="mb-1 block text-[11px] font-semibold text-neutral-400">다음 할 공부</span>
+                      <span className="mb-1 block text-[11px] font-semibold text-neutral-400">{t("다음 할 공부")}</span>
                       {rest.slice(0, 3).map((t) => <span key={t.id} className="block truncate py-0.5 text-neutral-700">· {t.title}</span>)}
-                      {rest.length > 3 && <span className="block text-[11px] text-neutral-400">외 {rest.length - 3}개</span>}
+                      {rest.length > 3 && <span className="block text-[11px] text-neutral-400">{t("외 {n}개", { n: rest.length - 3 })}</span>}
                     </span>
                   )}
                 </span>
@@ -193,9 +194,9 @@ export function TripleRing({ today, study, studied, goal }: { today: string; stu
         })}
       </div>
       <ul className="space-y-0.5 whitespace-nowrap text-[12.5px] tabular-nums text-neutral-600">
-        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colors[0] }} />공부 {fmtH(Math.round(studied * 2) / 2)} / {fmtH(goal)}</li>
-        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colors[1] }} />복습 {reviewGoal ? `${Math.min(d.reviews, reviewGoal)} / ${reviewGoal}` : "오늘 없음"}</li>
-        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colors[2] }} />퀴즈 {Math.min(d.quiz, QUIZ_GOAL)} / {QUIZ_GOAL}</li>
+        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colors[0] }} />{t("공부")} {fmtH(Math.round(studied * 2) / 2)} / {fmtH(goal)}</li>
+        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colors[1] }} />{t("복습")} {reviewGoal ? `${Math.min(d.reviews, reviewGoal)} / ${reviewGoal}` : t("오늘 없음")}</li>
+        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colors[2] }} />{t("퀴즈")} {Math.min(d.quiz, QUIZ_GOAL)} / {QUIZ_GOAL}</li>
       </ul>
     </div>
   );

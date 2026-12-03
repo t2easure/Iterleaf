@@ -6,6 +6,7 @@ import { useSide } from "@/lib/side";
 import { fmtClock } from "@/lib/format";
 import type { Subject } from "@/lib/types";
 import { Dot, Icon, PlayStop, ui } from "./ui";
+import { t } from "@/lib/i18n";
 
 /** 1초마다 다시 그리기 (타이머가 돌 때만) */
 export function useNow(active: boolean) {
@@ -38,11 +39,11 @@ export function TimerPanel({ schedule, today }: { schedule: Schedule; today: str
   const runTask = timer && tasks.find((t) => t.id === timer.taskId);
 
   return (
-    <section className={ui.card} aria-label="공부 타이머">
+    <section className={ui.card} aria-label={t("공부 타이머")}>
       <div className="border-b border-neutral-200 px-4 py-3 text-center">
-        <p className="text-[12px] text-neutral-500">오늘 공부한 시간</p>
+        <p className="text-[12px] text-neutral-500">{t("오늘 공부한 시간")}</p>
         <p className={`text-4xl font-semibold tabular-nums tracking-tight ${timer ? "text-accent" : ""}`}>{fmtClock(total)}</p>
-        {timer && <p className="mt-0.5 truncate text-[13px] text-accent">재는 중 · {timer.bySubject ? subjects.find((s) => s.id === timer.subjectId)?.shortName : runTask?.title}</p>}
+        {timer && <p className="mt-0.5 truncate text-[13px] text-accent">{t("재는 중")} · {timer.bySubject ? subjects.find((s) => s.id === timer.subjectId)?.shortName : runTask?.title}</p>}
       </div>
       <ul className="divide-y divide-neutral-100">
         {open.map((s) => {
@@ -53,7 +54,7 @@ export function TimerPanel({ schedule, today }: { schedule: Schedule; today: str
               <button
                 onClick={() => (on ? stopTimer(today) : tid && startTimer(tid, s.id, today, true))}
                 disabled={!tid}
-                aria-label={on ? `${s.shortName} 타이머 멈추기` : `${s.shortName} 타이머 시작`}
+                aria-label={on ? t("{name} 타이머 멈추기", { name: s.shortName }) : t("{name} 타이머 시작", { name: s.shortName })}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white disabled:opacity-30"
                 style={{ background: s.color }}>
                 <PlayStop on={on} />
@@ -83,7 +84,7 @@ export function TimerMini({ today }: { today: string }) {
     return () => { document.title = base; };
   }, [running]);
   useEffect(() => {
-    if (timer) document.title = `${fmtClock((now - timer.startedAt) / 1000)} · ${subjects.find((x) => x.id === timer.subjectId)?.shortName ?? ""} 공부 중`;
+    if (timer) document.title = `${fmtClock((now - timer.startedAt) / 1000)} · ${t("{name} 공부 중", { name: subjects.find((x) => x.id === timer.subjectId)?.shortName ?? "" })}`;
   }, [now, timer, subjects]);
   if (!timer) return null;
   const s = subjects.find((x) => x.id === timer.subjectId);
@@ -95,10 +96,10 @@ export function TimerMini({ today }: { today: string }) {
       </span>
       <span className="shrink-0 text-sm font-semibold">{s?.shortName}</span>
       <span className="ml-auto text-[14px] font-semibold tabular-nums tracking-[-0.01em]" style={{ color: `color-mix(in srgb, ${s?.color ?? "#5b4fd6"} 70%, var(--ink))` }}>{fmtClock((now - timer.startedAt) / 1000)}</span>
-      <button className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-600 hover:bg-white/70" onClick={() => useSide.setState({ focus: true })} aria-label="집중 모드" title="집중 모드 (F)">
+      <button className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-600 hover:bg-white/70" onClick={() => useSide.setState({ focus: true })} aria-label={t("집중 모드")} title={t("집중 모드 (F)")}>
         <Icon name="moon" className="h-3.5 w-3.5" />
       </button>
-      <button className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-600 hover:bg-white/70" onClick={() => stopTimer(today)} aria-label="타이머 멈추기">
+      <button className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-600 hover:bg-white/70" onClick={() => stopTimer(today)} aria-label={t("타이머 멈추기")}>
         <PlayStop on />
       </button>
     </div>

@@ -4,6 +4,7 @@ import type { Schedule } from "@/lib/scheduler";
 import { useStore } from "@/lib/store";
 import { fmtH } from "@/lib/format";
 import { Icon } from "./ui";
+import { t } from "@/lib/i18n";
 
 const KEY = "study-planner-seen-alerts";
 const read = (): string[] => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
@@ -12,7 +13,7 @@ const read = (): string[] => { try { return JSON.parse(localStorage.getItem(KEY)
 export function useAlerts(schedule: Schedule) {
   const subjects = useStore((s) => s.subjects);
   const short = (id: string) => subjects.find((s) => s.id === id)?.shortName ?? "";
-  const alerts = [...schedule.conflicts, ...schedule.shortages.map((x) => `${short(x.subjectId)} ${fmtH(x.hours)} 부족 · ${x.reason}`), ...schedule.notes];
+  const alerts = [...schedule.conflicts, ...schedule.shortages.map((x) => `${short(x.subjectId)} ${t("{h} 부족", { h: fmtH(x.hours) })} · ${x.reason}`), ...schedule.notes];
   const [seen, setSeen] = useState<string[]>(read);
   const [reopen, setReopen] = useState(false);
   const open = alerts.length > 0 && (reopen || alerts.some((n) => !seen.includes(n)));
@@ -27,7 +28,7 @@ export function AlertBox({ a, className = "" }: { a: ReturnType<typeof useAlerts
       <div className="min-w-0 flex-1 space-y-1">
         {a.alerts.map((n) => <p key={n} className="flex gap-2"><Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />{n}</p>)}
       </div>
-      <button aria-label="알림 확인" className="h-7 shrink-0 rounded-md px-2.5 text-[12.5px] font-semibold hover:bg-[#f5ddd5]" onClick={a.dismiss}>확인</button>
+      <button aria-label={t("알림 확인")} className="h-7 shrink-0 rounded-md px-2.5 text-[12.5px] font-semibold hover:bg-[#f5ddd5]" onClick={a.dismiss}>{t("확인")}</button>
     </div>
   );
 }
@@ -36,8 +37,8 @@ export function AlertBox({ a, className = "" }: { a: ReturnType<typeof useAlerts
 export function AlertChip({ a }: { a: ReturnType<typeof useAlerts> }) {
   if (a.open || !a.alerts.length) return null;
   return (
-    <button onClick={a.reopen} className="animate-fade flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold text-[#a8402c] transition-colors hover:bg-[#fbefe9]" title="일정 알림 보기">
-      <Icon name="alert" className="h-3.5 w-3.5" />알림 {a.alerts.length}
+    <button onClick={a.reopen} className="animate-fade flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold text-[#a8402c] transition-colors hover:bg-[#fbefe9]" title={t("일정 알림 보기")}>
+      <Icon name="alert" className="h-3.5 w-3.5" />{t("알림")} {a.alerts.length}
     </button>
   );
 }

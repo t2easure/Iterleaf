@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import { del } from "idb-keyval";
 import type { Availability, Material, Pin, ProgressLog, Subject, Task } from "./types";
 import type { SavedPlan } from "./scheduler";
+import { t as tr } from "./i18n";
 import { sampleData } from "./sample";
 import { EVENING, seedColorUpdate, seedPins, seedPractice, seedShortNames } from "./seed";
 
@@ -65,7 +66,7 @@ const applyDelta = (tasks: Task[], taskId: string, d: number) =>
 /** 예전 버전 데이터(저장본·백업 파일)를 지금 형식으로 맞춘다. 사용자 데이터는 지우지 않는다. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function migrateData(d: any): Data {
-  if (!d || !Array.isArray(d.subjects) || !Array.isArray(d.tasks) || !d.availability) throw new Error("플래너 백업 파일이 아니에요.");
+  if (!d || !Array.isArray(d.subjects) || !Array.isArray(d.tasks) || !d.availability) throw new Error(tr("플래너 백업 파일이 아니에요."));
   const subjects: Subject[] = d.subjects.map((s: Subject) => ({
     ...s,
     name: s.name === "RP (확률 및 랜덤과정)" ? "확률 및 랜덤과정" : s.name,
@@ -141,7 +142,7 @@ export const useStore = create<Store>()(
         // 잰 시간은 멈추는 즉시 기록한다 (진행률은 뒤에 뜨는 창에서 고친다). 진도 0%라 속도 보정에는 쓰이지 않는다.
         // shortcut: 자정을 넘겨 재면 멈춘 날짜에 모두 기록된다. 나누려면 기록에서 고친다.
         const logId = crypto.randomUUID();
-        get().addLog({ id: logId, date, taskId: t.taskId, hoursSpent: sec / 3600, fractionDelta: 0 }, "공부 시간을 기록했어요");
+        get().addLog({ id: logId, date, taskId: t.taskId, hoursSpent: sec / 3600, fractionDelta: 0 }, tr("공부 시간을 기록했어요"));
         set({ pendingRecord: { taskId: t.taskId, logId, hours: sec / 3600, date, bySubject: t.bySubject } });
       },
       set: (patch) => set(patch),
@@ -154,12 +155,12 @@ export const useStore = create<Store>()(
         if (!prev) return;
         set({ ...prev, history: get().history.slice(0, -1), lastChange: null });
       },
-      upsertSubject: (s) => get().commit("과목을 저장했어요", { subjects: upsert(get().subjects, s) }),
+      upsertSubject: (s) => get().commit(tr("과목을 저장했어요"), { subjects: upsert(get().subjects, s) }),
       removeSubject: (id) => {
         const taskIds = new Set(get().tasks.filter((t) => t.subjectId === id).map((t) => t.id));
         get().materials.filter((m) => m.subjectId === id).forEach((m) => del(m.id));
         const sub = get().subjects.find((s) => s.id === id);
-        get().commit("과목을 지웠어요", {
+        get().commit(tr("과목을 지웠어요"), {
           subjects: get().subjects.filter((s) => s.id !== id),
           tasks: get().tasks.filter((t) => t.subjectId !== id),
           logs: annotate(get().logs, get().tasks, taskIds, sub?.shortName),
@@ -172,7 +173,7 @@ export const useStore = create<Store>()(
         const { sample: _s, ...s } = raw; // 예시 과목도 고쳐 저장하면 내 과목이 된다
         const keep = new Set(tasks.map((t) => t.id));
         const removed = new Set(get().tasks.filter((t) => t.subjectId === s.id && !keep.has(t.id)).map((t) => t.id));
-        get().commit("과목을 저장했어요", {
+        get().commit(tr("과목을 저장했어요"), {
           subjects: upsert(get().subjects, s),
           tasks: [...get().tasks.filter((t) => t.subjectId !== s.id), ...tasks.map((t, i) => ({ ...t, order: i }))],
           logs: annotate(get().logs, get().tasks, removed, s.shortName),
@@ -180,7 +181,7 @@ export const useStore = create<Store>()(
           materials: get().materials.map((m) => ({ ...m, linkedTaskIds: m.linkedTaskIds.filter((x) => !removed.has(x)) })),
         });
       },
-      addLog: (l, label = "공부를 기록했어요") => {
+      addLog: (l, label = tr("공부를 기록했어요")) => {
         if (get().logs.some((x) => x.id === l.id)) return; // 같은 기록을 두 번 반영하지 않는다
         get().commit(label, { logs: [...get().logs, l], tasks: applyDelta(get().tasks, l.taskId, l.fractionDelta) });
       },
@@ -188,7 +189,7 @@ export const useStore = create<Store>()(
         const old = get().logs.find((x) => x.id === id);
         if (!old) return;
         const next = { ...old, ...patch };
-        get().commit("기록을 고쳤어요", {
+        get().commit(tr("기록을 고쳤어요"), {
           logs: get().logs.map((x) => (x.id === id ? next : x)),
           tasks: applyDelta(applyDelta(get().tasks, old.taskId, -old.fractionDelta), old.taskId, next.fractionDelta),
         });
@@ -196,18 +197,18 @@ export const useStore = create<Store>()(
       removeLog: (id) => {
         const l = get().logs.find((x) => x.id === id);
         if (!l) return;
-        get().commit("기록을 지웠어요", { logs: get().logs.filter((x) => x.id !== id), tasks: applyDelta(get().tasks, l.taskId, -l.fractionDelta) });
+        get().commit(tr("기록을 지웠어요"), { logs: get().logs.filter((x) => x.id !== id), tasks: applyDelta(get().tasks, l.taskId, -l.fractionDelta) });
       },
       setOverride: (date, hours, note = "") => {
         const overrides = { ...get().availability.overrides };
         if (hours === null) delete overrides[date];
         else overrides[date] = { hours, note };
-        get().commit("공부 시간을 바꿨어요", { availability: { ...get().availability, overrides } });
+        get().commit(tr("공부 시간을 바꿨어요"), { availability: { ...get().availability, overrides } });
       },
-      pin: (p, label = "일정에 고정했어요") => get().commit(label, { pins: [...get().pins.filter((x) => !(x.taskId === p.taskId && x.date === p.date)), p] }),
-      unpin: (taskId, date) => get().commit("고정을 풀었어요", { pins: get().pins.filter((x) => !(x.taskId === taskId && x.date === date)) }),
+      pin: (p, label = tr("일정에 고정했어요")) => get().commit(label, { pins: [...get().pins.filter((x) => !(x.taskId === p.taskId && x.date === p.date)), p] }),
+      unpin: (taskId, date) => get().commit(tr("고정을 풀었어요"), { pins: get().pins.filter((x) => !(x.taskId === taskId && x.date === date)) }),
       movePin: (taskId, from, to, hours) =>
-        get().commit("다른 날로 옮겼어요", {
+        get().commit(tr("다른 날로 옮겼어요"), {
           pins: [...get().pins.filter((x) => !(x.taskId === taskId && (x.date === from || x.date === to))), { taskId, date: to, hours }],
         }),
       addMaterial: (m) => set({ materials: [...get().materials, m] }),

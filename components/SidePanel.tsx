@@ -13,6 +13,7 @@ import { canMakeNotes } from "@/lib/notes";
 import { syncFiles } from "@/lib/sync";
 import type { Material } from "@/lib/types";
 import { Dot, Icon, Segmented, ui } from "./ui";
+import { t, isEn } from "@/lib/i18n";
 
 const EXT: Record<string, string> = { "application/pdf": ".pdf", "text/html": ".html", "text/plain": ".txt", "text/markdown": ".md" };
 /** Claude가 읽을 파일 이름: 원래 파일명, 없으면 제목+확장자 */
@@ -42,16 +43,16 @@ export default function SidePanel() {
     el.addEventListener("pointerup", up);
   };
   return (
-    <aside aria-label="자료 패널"
+    <aside aria-label={t("자료 패널")}
       aria-hidden={!panel} className={`${panel ? "animate-slide" : "invisible pointer-events-none"} fixed inset-0 z-50 flex flex-col bg-paper lg:inset-y-2.5 lg:left-auto lg:right-2.5 lg:z-30 lg:w-[var(--side)] lg:rounded-[20px] lg:shadow-panel`}>
-      <div onPointerDown={resize} role="separator" aria-orientation="vertical" aria-label="자료 패널 폭 조절" title="끌어서 자료 패널 넓히기"
+      <div onPointerDown={resize} role="separator" aria-orientation="vertical" aria-label={t("자료 패널 폭 조절")} title={t("끌어서 자료 패널 넓히기")}
         className="group absolute inset-y-0 -left-2 z-10 hidden w-4 cursor-ew-resize lg:block">
         <span className="absolute inset-y-[45%] left-[5px] w-1.5 rounded-full bg-neutral-300 transition-colors group-hover:bg-accent" />
       </div>
       <div className="flex items-center gap-2 px-5 pb-2 pt-4">
-        <p className="text-[14px] font-semibold">자료</p>
-        {sideW && <button className={`${ui.ghost} h-7 text-[12.5px]`} onClick={() => useSide.setState({ sideW: null })}>기본 폭</button>}
-        <button className={`${ui.icon} ml-auto`} onClick={() => show(null)} aria-label="자료 패널 닫기"><Icon name="x" className="h-4 w-4" /></button>
+        <p className="text-[14px] font-semibold">{t("자료")}</p>
+        {sideW && <button className={`${ui.ghost} h-7 text-[12.5px]`} onClick={() => useSide.setState({ sideW: null })}>{t("기본 폭")}</button>}
+        <button className={`${ui.icon} ml-auto`} onClick={() => show(null)} aria-label={t("자료 패널 닫기")}><Icon name="x" className="h-4 w-4" /></button>
       </div>
       <Viewer />
     </aside>
@@ -103,15 +104,15 @@ export function ChatWindow({ defaultSubject }: { defaultSubject?: string | null 
   };
 
   return (
-    <section aria-label="질문하기 창" style={{ left: cur.x, top: cur.y, width: cur.w, height: cur.h, backgroundColor: "var(--float, var(--color-paper))" }}
+    <section aria-label={t("질문하기 창")} style={{ left: cur.x, top: cur.y, width: cur.w, height: cur.h, backgroundColor: "var(--float, var(--color-paper))" }}
       className="chat-float animate-fade fixed z-[45] flex flex-col overflow-hidden rounded-2xl shadow-[0_18px_50px_-8px_rgba(40,30,10,.28),0_0_0_1px_rgba(40,30,10,.08)]">
-      <div onPointerDown={drag("move")} className="flex cursor-grab select-none items-center gap-2 px-4 pb-1.5 pt-3 active:cursor-grabbing" title="끌어서 옮기기">
+      <div onPointerDown={drag("move")} className="flex cursor-grab select-none items-center gap-2 px-4 pb-1.5 pt-3 active:cursor-grabbing" title={t("끌어서 옮기기")}>
         <Icon name="chat" className="h-4 w-4 text-accent" />
-        <p className="text-[14px] font-semibold">질문하기</p>
-        <button className={`${ui.icon} ml-auto h-7 w-7`} onClick={() => toggleChat(false)} aria-label="질문 창 닫기"><Icon name="x" className="h-4 w-4" /></button>
+        <p className="text-[14px] font-semibold">{t("질문하기")}</p>
+        <button className={`${ui.icon} ml-auto h-7 w-7`} onClick={() => toggleChat(false)} aria-label={t("질문 창 닫기")}><Icon name="x" className="h-4 w-4" /></button>
       </div>
       <Chat defaultSubject={defaultSubject} />
-      <div onPointerDown={drag("size")} aria-hidden="true" title="끌어서 크기 바꾸기"
+      <div onPointerDown={drag("size")} aria-hidden="true" title={t("끌어서 크기 바꾸기")}
         className="absolute bottom-1 right-1 h-4 w-4 cursor-nwse-resize bg-[linear-gradient(135deg,transparent_55%,#c9c3b8_55%,#c9c3b8_62%,transparent_62%,transparent_75%,#c9c3b8_75%,#c9c3b8_82%,transparent_82%)]" />
     </section>
   );
@@ -135,7 +136,7 @@ function Viewer() {
     const files = materials.filter((m) => m.type === "file");
     return (
       <div className="flex-1 overflow-y-auto px-4 pb-4">
-        <p className="mb-3 mt-1 text-[13px] text-neutral-500">열 자료를 고르세요. 과목 화면의 자료 버튼을 눌러도 여기 열려요.</p>
+        <p className="mb-3 mt-1 text-[13px] text-neutral-500">{t("열 자료를 고르세요. 과목 화면의 자료 버튼을 눌러도 여기 열려요.")}</p>
         {subjects.map((s) => {
           const ms = files.filter((m) => m.subjectId === s.id);
           if (!ms.length) return null;
@@ -150,7 +151,7 @@ function Viewer() {
             </div>
           );
         })}
-        {!files.length && <p className="text-[14px] text-neutral-500">아직 올린 자료가 없어요.</p>}
+        {!files.length && <p className="text-[14px] text-neutral-500">{t("아직 올린 자료가 없어요.")}</p>}
       </div>
     );
   }
@@ -159,7 +160,7 @@ function Viewer() {
   return (
     <div className="flex min-h-0 flex-1 flex-col px-3 pb-3">
       <div className="mb-2 flex items-center gap-2 px-1">
-        <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]" role="tablist" aria-label="자료 바꾸기">
+        <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]" role="tablist" aria-label={t("자료 바꾸기")}>
           {siblings.map((x) => (
             <button key={x.id} role="tab" aria-selected={x.id === m.id} onClick={() => x.id !== m.id && openMaterial(x)} title={x.title}
               className={`flex h-8 max-w-[220px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors ${x.id === m.id ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"}`}>
@@ -168,7 +169,7 @@ function Viewer() {
           ))}
         </div>
         {viewer.page && <span key={viewer.page} className="animate-pop shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-[12.5px] font-semibold tabular-nums text-accent-strong">p.{viewer.page}</span>}
-        <button className={`${ui.ghost} shrink-0`} onClick={() => openMaterial(m, viewer.page, true)} title="새 탭으로 열기"><Icon name="external" className="h-4 w-4" />새 탭</button>
+        <button className={`${ui.ghost} shrink-0`} onClick={() => openMaterial(m, viewer.page, true)} title={t("새 탭으로 열기")}><Icon name="external" className="h-4 w-4" />{t("새 탭")}</button>
       </div>
       <div className="flex flex-wrap items-start gap-x-1">
         <MemoBar material={m} page={viewer.page} />
@@ -179,7 +180,7 @@ function Viewer() {
         {/* 불러오는 동안: 자리 잡기와 Iterleaf 로딩 */}
         {!loaded[m.id] && (
           <div className="absolute inset-0 z-10 flex flex-col gap-5 rounded-xl bg-paper p-6 shadow-soft">
-            <BrandLoader size={32} label={`${m.title} 여는 중`} />
+            <BrandLoader size={32} label={t("{title} 여는 중", { title: m.title })} />
             <Skeleton lines={5} />
           </div>
         )}
@@ -223,7 +224,7 @@ function Viewer() {
           <button className="animate-pop absolute z-20 flex -translate-x-1/2 -translate-y-full items-center gap-1.5 whitespace-nowrap rounded-full bg-neutral-900 px-3 py-1.5 text-[12.5px] font-semibold text-white shadow-pop"
             style={{ left: sel.x, top: sel.y - 8 }} onMouseDown={(e) => e.preventDefault()}
             onClick={() => { const pg = selPage ?? viewer.page; askAbout(m.subjectId, sel.text, `'${m.title}'${pg ? ` p.${pg}` : ""}`); setSel(null); window.getSelection()?.removeAllRanges(); }}>
-            <Icon name="chat" className="h-3.5 w-3.5" />{aiName}에게 물어보기
+            <Icon name="chat" className="h-3.5 w-3.5" />{t("{ai}에게 물어보기", { ai: aiName })}
           </button>
         )}
       </div>
@@ -275,7 +276,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
   const ask = async (mode: "chat" | "quiz" | "weak" | "mock" | "sheet", override?: { text: string; count?: number; label?: string }) => {
     const q = override ? override.text : text.trim();
     if (!subject || busy || (mode === "chat" && !q)) return;
-    const label = override?.label ?? (mode === "quiz" ? `퀴즈 ${override?.count ?? 5}문제${q ? `: ${q}` : ""}` : mode === "mock" ? `모의고사 ${override?.count ?? 15}문제` : mode === "sheet" ? "시험 전 한 장 요약 만들어 줘" : mode === "weak" ? "약점 노트 만들어 줘" : q);
+    const label = override?.label ?? (mode === "quiz" ? t("퀴즈 {n}문제", { n: override?.count ?? 5 }) + (q ? `: ${q}` : "") : mode === "mock" ? t("모의고사 {n}문제", { n: override?.count ?? 15 }) : mode === "sheet" ? t("시험 전 한 장 요약 만들어 줘") : mode === "weak" ? t("약점 노트 만들어 줘") : q);
     const mine: ChatMsg = { role: "user", text: label, images: mode === "chat" ? images.length || undefined : undefined, at: new Date().toISOString() };
     push(subject.id, mine);
     if (!override) setText("");
@@ -300,10 +301,10 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
         }),
       });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.error || "실패");
+      if (!r.ok) throw new Error(j.error || t("실패"));
       const at = new Date().toISOString();
       push(subject.id, j.quiz
-        ? { role: "assistant", text: mode === "mock" ? `모의고사 ${j.quiz.length}문제` : `퀴즈 ${j.quiz.length}문제`, quiz: j.quiz, at, ...(mode === "mock" && { mock: { startedAt: Date.now() } }) }
+        ? { role: "assistant", text: mode === "mock" ? t("모의고사 {n}문제", { n: j.quiz.length }) : t("퀴즈 {n}문제", { n: j.quiz.length }), quiz: j.quiz, at, ...(mode === "mock" && { mock: { startedAt: Date.now() } }) }
         : { role: "assistant", text: j.text, at, ...(mode === "sheet" && { sheet: true }) });
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -324,19 +325,19 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
     const rows = ranges.filter((r) => mock.sel.includes(r.id));
     const extra = mock.extra.trim();
     const q = mock.whole ? extra : [...rows.map(rangeText), extra].filter(Boolean).join("; ");
-    const short = mock.whole ? "전체 범위" : rows.length ? rows.slice(0, 2).map((r) => r.title).join(", ") + (rows.length > 2 ? ` 외 ${rows.length - 2}개` : "") : extra;
+    const short = mock.whole ? t("전체 범위") : rows.length ? rows.slice(0, 2).map((r) => r.title).join(", ") + (rows.length > 2 ? t(" 외 {n}개", { n: rows.length - 2 }) : "") : extra;
     setMock(null);
-    ask(mock.kind, { text: q, count: mock.count, label: `${mock.kind === "quiz" ? "퀴즈" : "모의고사"} ${mock.count}문제 · ${short}` });
+    ask(mock.kind, { text: q, count: mock.count, label: `${t(mock.kind === "quiz" ? "퀴즈 {n}문제" : "모의고사 {n}문제", { n: mock.count })} · ${short}` });
   };
   const wrongAll = useSide((s) => s.wrong); // 선택자 안에서 filter하면 매번 새 배열이라 무한 렌더
   const wrongHere = wrongAll.filter((w) => w.subjectId === sid);
   /** 틀린 문제를 다시 풀기: 답을 지운 퀴즈로 대화에 넣는다 */
   const retry = () => {
     if (!sid || !wrongHere.length) return;
-    push(sid, { role: "assistant", text: `틀린 문제 다시 풀기 ${wrongHere.length}개`, quiz: wrongHere.map(({ q, choices, answer, why, page, source }) => ({ q, choices, answer, why, page, source })), at: new Date().toISOString() });
+    push(sid, { role: "assistant", text: t("틀린 문제 다시 풀기 {n}개", { n: wrongHere.length }), quiz: wrongHere.map(({ q, choices, answer, why, page, source }) => ({ q, choices, answer, why, page, source })), at: new Date().toISOString() });
   };
 
-  if (!canMakeNotes()) return <p className="px-5 py-4 text-[14px] text-neutral-600">질문하기는 이 Mac에서 연 앱(http://127.0.0.1:3000)에서만 쓸 수 있어요.</p>;
+  if (!canMakeNotes()) return <p className="px-5 py-4 text-[14px] text-neutral-600">{t("질문하기는 이 Mac에서 연 앱(http://127.0.0.1:3000)에서만 쓸 수 있어요.")}</p>;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2">
@@ -346,31 +347,31 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
             <Dot color={s.color} className="h-2 w-2" />{s.shortName}
           </button>
         ))}
-        {msgs.length > 0 && <button className={`${ui.ghost} ml-auto h-7 text-[12.5px]`} onClick={() => sid && confirm("이 과목 대화를 지울까요?") && clear(sid)}>대화 지우기</button>}
+        {msgs.length > 0 && <button className={`${ui.ghost} ml-auto h-7 text-[12.5px]`} onClick={() => sid && confirm(t("이 과목 대화를 지울까요?")) && clear(sid)}>{t("대화 지우기")}</button>}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2"
         onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
         {!msgs.length && (
           <div className="mt-6 rounded-2xl bg-surface p-5 text-[14px] leading-relaxed text-neutral-600">
-            <p className="font-semibold text-neutral-900">{subject?.name}에 대해 물어보세요</p>
-            <p className="mt-1">{files.length ? `올린 자료 ${files.length}개를 ${aiName}가 직접 찾아 읽고, 근거가 된 쪽(자료명 p.N)까지 밝혀 답해요.` : `자료함에 강의자료를 올리면 ${aiName}가 그 자료를 읽고 근거 쪽까지 밝혀 답해요. 지금은 일반 지식으로 답해요.`} 캡처는 붙여넣기(⌘V)나 끌어다 놓기로 넣을 수 있어요.</p>
-            {viewer?.material.subjectId === sid && <p className="mt-1">지금 보고 있는 「{viewer.material.title}」를 기준으로 답해요.</p>}
+            <p className="font-semibold text-neutral-900">{t("{name}에 대해 물어보세요", { name: subject?.name ?? "" })}</p>
+            <p className="mt-1">{files.length ? t("올린 자료 {n}개를 {ai}가 직접 찾아 읽고, 근거가 된 쪽(자료명 p.N)까지 밝혀 답해요.", { n: files.length, ai: aiName }) : t("자료함에 강의자료를 올리면 {ai}가 그 자료를 읽고 근거 쪽까지 밝혀 답해요. 지금은 일반 지식으로 답해요.", { ai: aiName })} {t("캡처는 붙여넣기(⌘V)나 끌어다 놓기로 넣을 수 있어요.")}</p>
+            {viewer?.material.subjectId === sid && <p className="mt-1">{t("지금 보고 있는 「{title}」를 기준으로 답해요.", { title: viewer.material.title })}</p>}
           </div>
         )}
         <div className="space-y-3">
           {msgs.map((m, i) => (
             <div key={i} className={`animate-rise ${m.role === "user" ? "flex justify-end" : ""}`}>
               <div className={m.quiz ? "w-full" : m.role === "user" ? "max-w-[85%] rounded-2xl rounded-br-md bg-accent-soft px-3.5 py-2 text-[14px] leading-relaxed text-neutral-900" : "text-[14.5px] leading-[1.7] text-neutral-800"}>
-                {m.images ? <p className="mb-1 flex items-center gap-1 text-[12px] text-neutral-500"><Icon name="image" className="h-3.5 w-3.5" />이미지 {m.images}개</p> : null}
+                {m.images ? <p className="mb-1 flex items-center gap-1 text-[12px] text-neutral-500"><Icon name="image" className="h-3.5 w-3.5" />{t("이미지 {n}개", { n: m.images })}</p> : null}
                 {m.role === "user" ? <p className="whitespace-pre-wrap">{m.text}</p> : m.quiz ? <Quiz msg={m} subjectId={sid!} onCite={cite} /> : <>
                   <Md text={m.text} onCite={cite} />
-                  {m.sheet && <button className={`${ui.secondary} mt-2`} onClick={() => printSheet(subject?.name ?? "", m.text)}><Icon name="download" className="h-4 w-4" />인쇄·PDF로 저장</button>}
+                  {m.sheet && <button className={`${ui.secondary} mt-2`} onClick={() => printSheet(subject?.name ?? "", m.text)}><Icon name="download" className="h-4 w-4" />{t("인쇄·PDF로 저장")}</button>}
                 </>}
               </div>
             </div>
           ))}
           {busy && <Thinking files={files.length} />}
-          {err && <p role="alert" className="rounded-lg bg-[#fbebe7] px-3 py-2 text-[13px] text-[#b3452f]">답을 받지 못했어요: {err}</p>}
+          {err && <p role="alert" className="rounded-lg bg-[#fbebe7] px-3 py-2 text-[13px] text-[#b3452f]">{t("답을 받지 못했어요: {err}", { err })}</p>}
           <div ref={end} />
         </div>
       </div>
@@ -380,26 +381,26 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
             {images.map((src, i) => (
               <div key={i} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt={`첨부 ${i + 1}`} className="h-14 w-14 rounded-lg object-cover shadow-soft" />
-                <button onClick={() => { useSide.setState({ pendingInsert: src }); if (viewer && pdfOf(viewer.material)) useSide.getState().show("viewer"); else alert("먼저 이미지를 넣을 PDF를 자료 패널에 열어 주세요."); }}
-                  className="absolute inset-x-0 bottom-0 rounded-b-lg bg-neutral-900/70 py-0.5 text-[10.5px] font-semibold text-white" title="열린 PDF에 새 쪽으로 넣기">자료에 넣기</button>
-                <button onClick={() => setImages((v) => v.filter((_, j) => j !== i))} aria-label={`첨부 ${i + 1} 빼기`}
+                <img src={src} alt={t("첨부 {n}", { n: i + 1 })} className="h-14 w-14 rounded-lg object-cover shadow-soft" />
+                <button onClick={() => { useSide.setState({ pendingInsert: src }); if (viewer && pdfOf(viewer.material)) useSide.getState().show("viewer"); else alert(t("먼저 이미지를 넣을 PDF를 자료 패널에 열어 주세요.")); }}
+                  className="absolute inset-x-0 bottom-0 rounded-b-lg bg-neutral-900/70 py-0.5 text-[10.5px] font-semibold text-white" title={t("열린 PDF에 새 쪽으로 넣기")}>{t("자료에 넣기")}</button>
+                <button onClick={() => setImages((v) => v.filter((_, j) => j !== i))} aria-label={t("첨부 {n} 빼기", { n: i + 1 })}
                   className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-neutral-900 text-white"><Icon name="x" className="h-3 w-3" /></button>
               </div>
             ))}
           </div>
         )}
         {mock && (
-          <div className="animate-rise mb-2.5 rounded-2xl bg-surface p-3" role="group" aria-label={`${mock.kind === "quiz" ? "퀴즈" : "모의고사"} 범위`}>
+          <div className="animate-rise mb-2.5 rounded-2xl bg-surface p-3" role="group" aria-label={t(mock.kind === "quiz" ? "퀴즈 범위" : "모의고사 범위")}>
             <div className="mb-2 flex items-center gap-2">
-              <p className="text-[13.5px] font-semibold">{mock.kind === "quiz" ? "퀴즈" : "모의고사"} 범위</p>
-              <span className="min-w-0 truncate text-[12px] text-neutral-500">{mock.whole ? "자료 전체에서 내요" : ranges.some((r) => r.studied) ? "공부한 곳까지 골라 뒀어요" : "아직 공부 기록이 없어요. 범위를 골라 주세요"}</span>
-              <button className={`${ui.icon} ml-auto h-7 w-7`} onClick={() => setMock(null)} aria-label="범위 선택 닫기"><Icon name="x" className="h-3.5 w-3.5" /></button>
+              <p className="text-[13.5px] font-semibold">{t(mock.kind === "quiz" ? "퀴즈 범위" : "모의고사 범위")}</p>
+              <span className="min-w-0 truncate text-[12px] text-neutral-500">{mock.whole ? t("자료 전체에서 내요") : ranges.some((r) => r.studied) ? t("공부한 곳까지 골라 뒀어요") : t("아직 공부 기록이 없어요. 범위를 골라 주세요")}</span>
+              <button className={`${ui.icon} ml-auto h-7 w-7`} onClick={() => setMock(null)} aria-label={t("범위 선택 닫기")}><Icon name="x" className="h-3.5 w-3.5" /></button>
             </div>
             <div className="mb-1.5 flex gap-1.5">
               {([["공부한 곳까지", false], ["전체 범위", true]] as const).map(([label, whole]) => (
                 <button key={label} aria-pressed={mock.whole === whole} onClick={() => setMock({ ...mock, whole, sel: ranges.filter((r) => r.studied).map((r) => r.id) })}
-                  className={`h-7 rounded-full px-2.5 text-[12.5px] font-medium transition-colors ${mock.whole === whole ? "bg-accent text-white" : "bg-paper text-neutral-600 shadow-soft hover:text-neutral-900"}`}>{label}</button>
+                  className={`h-7 rounded-full px-2.5 text-[12.5px] font-medium transition-colors ${mock.whole === whole ? "bg-accent text-white" : "bg-paper text-neutral-600 shadow-soft hover:text-neutral-900"}`}>{t(label)}</button>
               ))}
             </div>
             <ul className="max-h-36 space-y-0.5 overflow-y-auto">
@@ -413,40 +414,40 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
                       <span className={`min-w-0 flex-1 truncate ${on ? "font-medium" : "text-neutral-600"}`}>{r.title}</span>
                       <span className="shrink-0 text-[12px] tabular-nums text-neutral-500">
                         {r.from != null ? `p.${r.from}–${mock.whole ? r.end : r.to}` : ""}
-                        {!mock.whole && r.partial ? " · 본 데까지" : !r.studied ? `${r.from != null ? " · " : ""}아직 안 함` : ""}
+                        {!mock.whole && r.partial ? ` · ${t("본 데까지")}` : !r.studied ? `${r.from != null ? " · " : ""}${t("아직 안 함")}` : ""}
                       </span>
                     </button>
                   </li>
                 );
               })}
-              {!ranges.length && <li className="px-1.5 py-1 text-[12.5px] text-neutral-500">이 과목에는 공부 항목이 없어요. 아래에 범위를 직접 적어 주세요.</li>}
+              {!ranges.length && <li className="px-1.5 py-1 text-[12.5px] text-neutral-500">{t("이 과목에는 공부 항목이 없어요. 아래에 범위를 직접 적어 주세요.")}</li>}
             </ul>
-            <input aria-label="범위 직접 쓰기" value={mock.extra} onChange={(e) => setMock({ ...mock, extra: e.target.value })} placeholder="더 적을 범위·주제 (예: p.9~30, 2PL 위주)" className={`${ui.input} mt-2 h-8 text-[13px]`}
+            <input aria-label={t("범위 직접 쓰기")} value={mock.extra} onChange={(e) => setMock({ ...mock, extra: e.target.value })} placeholder={t("더 적을 범위·주제 (예: p.9~30, 2PL 위주)")} className={`${ui.input} mt-2 h-8 text-[13px]`}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) startMock(); }} />
             <div className="mt-2 flex items-center gap-2">
-              <Segmented label="문제 수" value={String(mock.count)} onChange={(v) => setMock({ ...mock, count: +v })} options={(mock.kind === "quiz" ? [5, 10] : [10, 15, 20]).map((n) => ({ value: String(n), label: `${n}문제` }))} />
-              <button className={`${ui.primary} ml-auto`} disabled={busy || (!mock.whole && !mock.sel.length && !mock.extra.trim())} onClick={startMock}>시작</button>
+              <Segmented label={t("문제 수")} value={String(mock.count)} onChange={(v) => setMock({ ...mock, count: +v })} options={(mock.kind === "quiz" ? [5, 10] : [10, 15, 20]).map((n) => ({ value: String(n), label: t("{n}문제", { n }) }))} />
+              <button className={`${ui.primary} ml-auto`} disabled={busy || (!mock.whole && !mock.sel.length && !mock.extra.trim())} onClick={startMock}>{t("시작")}</button>
             </div>
           </div>
         )}
         <div className="mb-2 flex flex-wrap gap-1.5">
-          <button className={`${ui.soft} h-7 text-[12.5px]`} disabled={busy} onClick={() => (text.trim() ? ask("quiz") : mock?.kind === "quiz" ? setMock(null) : openMock(false, "quiz"))} aria-expanded={mock?.kind === "quiz"} title="범위를 고르고 퀴즈 풀기 (입력 칸에 범위를 적으면 바로 그 범위로)"><Icon name="check" className="h-3.5 w-3.5" />퀴즈</button>
-          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => (mock?.kind === "mock" ? setMock(null) : openMock())} aria-expanded={mock?.kind === "mock"} title="범위를 고르고 시간을 재며 풀기">모의고사</button>
-          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => ask("weak")} title="질문 기록·틀린 문제·메모로 한 장 정리"><Icon name="sparkles" className="h-3.5 w-3.5" />약점 노트</button>
-          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => ask("sheet", { text: "" })} title="시험 직전에 볼 A4 한 장">한 장 요약</button>
-          {wrongHere.length > 0 && <button className={`${ui.ghost} h-7 text-[12.5px] text-[#b3452f]`} onClick={retry}>틀린 문제 {wrongHere.length}개 다시 풀기</button>}
+          <button className={`${ui.soft} h-7 text-[12.5px]`} disabled={busy} onClick={() => (text.trim() ? ask("quiz") : mock?.kind === "quiz" ? setMock(null) : openMock(false, "quiz"))} aria-expanded={mock?.kind === "quiz"} title={t("범위를 고르고 퀴즈 풀기 (입력 칸에 범위를 적으면 바로 그 범위로)")}><Icon name="check" className="h-3.5 w-3.5" />{t("퀴즈")}</button>
+          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => (mock?.kind === "mock" ? setMock(null) : openMock())} aria-expanded={mock?.kind === "mock"} title={t("범위를 고르고 시간을 재며 풀기")}>{t("모의고사")}</button>
+          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => ask("weak")} title={t("질문 기록·틀린 문제·메모로 한 장 정리")}><Icon name="sparkles" className="h-3.5 w-3.5" />{t("약점 노트")}</button>
+          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => ask("sheet", { text: "" })} title={t("시험 직전에 볼 A4 한 장")}>{t("한 장 요약")}</button>
+          {wrongHere.length > 0 && <button className={`${ui.ghost} h-7 text-[12.5px] text-[#b3452f]`} onClick={retry}>{t("틀린 문제 {n}개 다시 풀기", { n: wrongHere.length })}</button>}
         </div>
         <div className="flex items-end gap-2 rounded-xl bg-surface p-1.5 shadow-soft">
-          <label className={`${ui.icon} cursor-pointer`} title="이미지 첨부">
+          <label className={`${ui.icon} cursor-pointer`} title={t("이미지 첨부")}>
             <Icon name="image" className="h-4 w-4" />
             <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
           </label>
-          <textarea aria-label="질문" rows={2} value={text} placeholder={`${subject?.shortName ?? ""} 질문 (Enter 보내기, Shift+Enter 줄바꿈)`}
+          <textarea aria-label={t("질문")} rows={2} value={text} placeholder={t("{name} 질문 (Enter 보내기, Shift+Enter 줄바꿈)", { name: subject?.shortName ?? "" })}
             className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-1 py-1.5 text-[14px] outline-none placeholder:text-neutral-400"
             onChange={(e) => setText(e.target.value)}
             onPaste={(e) => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); addFiles(fs); } }}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
-          <button className={`${ui.primary} h-9 w-9 px-0`} onClick={send} disabled={busy || !text.trim()} aria-label="보내기"><Icon name="send" className="h-4 w-4" /></button>
+          <button className={`${ui.primary} h-9 w-9 px-0`} onClick={send} disabled={busy || !text.trim()} aria-label={t("보내기")}><Icon name="send" className="h-4 w-4" /></button>
         </div>
       </div>
     </div>
@@ -461,7 +462,7 @@ const cells = (l: string) => l.trim().replace(/^\|/, "").replace(/\|$/, "").spli
 export function Md({ text, onCite }: { text: string; onCite?: (page: number, line: string) => void }) {
   const pages = (s: string, line: string, k: string) => s.split(/(p\.\s?\d+(?:\s?[–~-]\s?\d+)?)/g).map((q, j): ReactNode =>
     /^p\.\s?\d/.test(q) && onCite
-      ? <button key={k + j} onClick={() => onCite(parseInt(q.slice(2)), line)} title="오른쪽에서 이 쪽 열기"
+      ? <button key={k + j} onClick={() => onCite(parseInt(q.slice(2)), line)} title={t("오른쪽에서 이 쪽 열기")}
           className="mx-px rounded-md bg-accent-soft px-1 py-px text-[12.5px] font-semibold tabular-nums text-accent-strong transition-colors hover:bg-accent hover:text-white">{q}</button>
       : q);
   const inline = (s: string, line: string) => s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((p, i): ReactNode =>
@@ -506,7 +507,7 @@ function Thinking({ files }: { files: number }) {
       <span className="flex h-8 items-center gap-1 rounded-2xl rounded-bl-md bg-surface px-3.5" aria-hidden="true">
         {[0, 1, 2].map((i) => <span key={i} className="animate-dot h-1.5 w-1.5 rounded-full bg-accent" style={{ animationDelay: `${i * 0.15}s` }} />)}
       </span>
-      <span role="status">{files ? `자료 ${files}개에서 찾아 읽는 중` : "생각하는 중"} · <span className="tabular-nums">{sec}초</span></span>
+      <span role="status">{files ? t("자료 {n}개에서 찾아 읽는 중", { n: files }) : t("생각하는 중")} · <span className="tabular-nums">{t("{n}초", { n: sec })}</span></span>
     </div>
   );
 }
@@ -525,7 +526,7 @@ function Quiz({ msg, subjectId, onCite }: { msg: ChatMsg; subjectId: string; onC
       {msg.mock && <MockClock startedAt={msg.mock.startedAt} endedAt={ended} />}
       <p className="flex items-center gap-2 text-[13px] font-semibold text-neutral-500">
         {msg.text}
-        {done.length > 0 && <span key={right} className="animate-pop rounded-full bg-accent-soft px-2 py-0.5 tabular-nums text-accent-strong">{right} / {qs.length} 맞음</span>}
+        {done.length > 0 && <span key={right} className="animate-pop rounded-full bg-accent-soft px-2 py-0.5 tabular-nums text-accent-strong">{t("{right} / {total} 맞음", { right, total: qs.length })}</span>}
       </p>
       {qs.map((q, i) => {
         const answered = q.picked !== undefined;
@@ -557,9 +558,9 @@ function Quiz({ msg, subjectId, onCite }: { msg: ChatMsg; subjectId: string; onC
       })}
       {ended && (
         <div className="animate-rise rounded-2xl bg-[linear-gradient(135deg,#f1effd,#fbf6ee)] p-4">
-          <p className="text-[13px] font-semibold text-neutral-500">모의고사 결과</p>
-          <p className="mt-0.5 text-[28px] font-bold tabular-nums tracking-[-0.03em]">{right}<span className="text-[16px] font-semibold text-neutral-500"> / {qs.length}</span> <span className="text-[15px] font-semibold text-accent">{Math.round((right / qs.length) * 100)}점</span></p>
-          <p className="text-[12.5px] text-neutral-500">걸린 시간 {fmtClock((ended - msg.mock!.startedAt) / 1000)}</p>
+          <p className="text-[13px] font-semibold text-neutral-500">{t("모의고사 결과")}</p>
+          <p className="mt-0.5 text-[28px] font-bold tabular-nums tracking-[-0.03em]">{right}<span className="text-[16px] font-semibold text-neutral-500"> / {qs.length}</span> <span className="text-[15px] font-semibold text-accent">{t("{n}점", { n: Math.round((right / qs.length) * 100) })}</span></p>
+          <p className="text-[12.5px] text-neutral-500">{t("걸린 시간")} {fmtClock((ended - msg.mock!.startedAt) / 1000)}</p>
           {Object.keys(stats).length > 0 && (
             <ul className="mt-3 space-y-1.5">
               {Object.entries(stats).sort((a, b) => a[1].right / a[1].total - b[1].right / b[1].total).map(([tid, st]) => {
@@ -575,7 +576,7 @@ function Quiz({ msg, subjectId, onCite }: { msg: ChatMsg; subjectId: string; onC
             </ul>
           )}
           {missedPages.length > 0 && (
-            <p className="mt-3 flex flex-wrap items-center gap-1 text-[13px] text-neutral-600">다시 볼 쪽
+            <p className="mt-3 flex flex-wrap items-center gap-1 text-[13px] text-neutral-600">{t("다시 볼 쪽")}
               {missedPages.map((pg) => <button key={pg} onClick={() => onCite(pg, qs.find((q) => q.page === pg)?.source ?? "")} className="rounded-md bg-accent-soft px-1.5 py-px font-semibold tabular-nums text-accent-strong hover:bg-accent hover:text-white">p.{pg}</button>)}
             </p>
           )}
@@ -602,7 +603,7 @@ function MemoBar({ material, page }: { material: Material; page?: number }) {
   return (
     <div className="mb-2 px-1">
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium text-neutral-600 transition-colors hover:bg-neutral-100">
-        <Icon name="pencil" className="h-3.5 w-3.5" />쪽 메모{memos.length ? ` ${memos.length}` : ""}
+        <Icon name="pencil" className="h-3.5 w-3.5" />{t("쪽 메모")}{memos.length ? ` ${memos.length}` : ""}
         <Icon name="chevronDown" className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -611,15 +612,15 @@ function MemoBar({ material, page }: { material: Material; page?: number }) {
             <div key={x.id} className="group flex items-start gap-2 text-[13px]">
               <button onClick={() => openMaterial(material, x.page)} className="shrink-0 rounded-md bg-accent-soft px-1.5 py-px font-semibold tabular-nums text-accent-strong hover:bg-accent hover:text-white">p.{x.page}</button>
               <span className="min-w-0 flex-1 leading-snug">{x.text}</span>
-              <button onClick={() => useSide.setState((s) => ({ memos: s.memos.filter((y) => y.id !== x.id) }))} aria-label={`p.${x.page} 메모 지우기`}
+              <button onClick={() => useSide.setState((s) => ({ memos: s.memos.filter((y) => y.id !== x.id) }))} aria-label={t("p.{n} 메모 지우기", { n: x.page })}
                 className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"><Icon name="x" className="h-3.5 w-3.5 text-neutral-400" /></button>
             </div>
           ))}
           <div className="flex gap-1.5">
-            <input aria-label="쪽" inputMode="numeric" value={pg} onChange={(e) => setPg(e.target.value.replace(/\D/g, ""))} className={`${ui.input} h-8 !w-14 shrink-0 text-center tabular-nums`} />
-            <input aria-label="메모" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) add(); }}
-              placeholder="이 쪽에서 헷갈린 점, 외울 것" className={`${ui.input} h-8 min-w-0 flex-1`} />
-            <button className={`${ui.primary} h-8`} onClick={add} disabled={!text.trim()}>추가</button>
+            <input aria-label={t("쪽")} inputMode="numeric" value={pg} onChange={(e) => setPg(e.target.value.replace(/\D/g, ""))} className={`${ui.input} h-8 !w-14 shrink-0 text-center tabular-nums`} />
+            <input aria-label={t("메모")} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) add(); }}
+              placeholder={t("이 쪽에서 헷갈린 점, 외울 것")} className={`${ui.input} h-8 min-w-0 flex-1`} />
+            <button className={`${ui.primary} h-8`} onClick={add} disabled={!text.trim()}>{t("추가")}</button>
           </div>
         </div>
       )}
@@ -643,14 +644,14 @@ function ImageInsert({ material, page }: { material: Material; page?: number }) 
     setState("busy"); setMsg("");
     try {
       const at = await insertImagePage(material, parseInt(after) || 0, await (await fetch(img)).blob());
-      setState("done"); setMsg(`p.${at}에 넣었어요. 원본은 백업해 뒀고, 뒤쪽 쪽 번호(공부 범위·메모)도 맞춰 밀었어요.`); setImg(null);
+      setState("done"); setMsg(t("p.{n}에 넣었어요. 원본은 백업해 뒀고, 뒤쪽 쪽 번호(공부 범위·메모)도 맞춰 밀었어요.", { n: at })); setImg(null);
       openMaterial(material, at);
-    } catch (e) { setState(""); setMsg(`넣지 못했어요: ${e instanceof Error ? e.message : e}`); }
+    } catch (e) { setState(""); setMsg(t("넣지 못했어요: {err}", { err: e instanceof Error ? e.message : String(e) })); }
   };
   return (
     <div className="mb-2 px-1">
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium text-neutral-600 transition-colors hover:bg-neutral-100">
-        <Icon name="image" className="h-3.5 w-3.5" />이미지 넣기
+        <Icon name="image" className="h-3.5 w-3.5" />{t("이미지 넣기")}
         <Icon name="chevronDown" className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -658,14 +659,14 @@ function ImageInsert({ material, page }: { material: Material; page?: number }) 
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); take(e.dataTransfer.files); }}>
           <label className="flex min-h-20 cursor-pointer items-center justify-center rounded-lg bg-paper p-2 text-[12.5px] text-neutral-500 shadow-[inset_0_0_0_1.5px_#e5dfd5] hover:shadow-[inset_0_0_0_1.5px_#5b4fd6]" tabIndex={0}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {img ? <img src={img} alt="넣을 이미지" className="max-h-40 rounded" /> : "캡처를 붙여넣기(⌘V)·끌어다 놓기·눌러서 고르기"}
+            {img ? <img src={img} alt={t("넣을 이미지")} className="max-h-40 rounded" /> : t("캡처를 붙여넣기(⌘V)·끌어다 놓기·눌러서 고르기")}
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => { if (e.target.files) take(e.target.files); e.target.value = ""; }} />
           </label>
           <div className="flex items-center gap-1.5 text-[13px]">
             <span className="text-neutral-600">p.</span>
-            <input aria-label="이 쪽 뒤에 넣기" inputMode="numeric" value={after} onChange={(e) => setAfter(e.target.value.replace(/\D/g, ""))} className={`${ui.input} h-8 !w-14 shrink-0 text-center tabular-nums`} />
-            <span className="flex-1 text-neutral-600">뒤에 새 쪽으로</span>
-            <button className={`${ui.primary} h-8`} onClick={insert} disabled={!img || state === "busy"}>{state === "busy" ? "넣는 중…" : "넣기"}</button>
+            <input aria-label={t("이 쪽 뒤에 넣기")} inputMode="numeric" value={after} onChange={(e) => setAfter(e.target.value.replace(/\D/g, ""))} className={`${ui.input} h-8 !w-14 shrink-0 text-center tabular-nums`} />
+            <span className="flex-1 text-neutral-600">{t("뒤에 새 쪽으로")}</span>
+            <button className={`${ui.primary} h-8`} onClick={insert} disabled={!img || state === "busy"}>{state === "busy" ? t("넣는 중…") : t("넣기")}</button>
           </div>
           {msg && <p role="status" className={`text-[12.5px] ${state === "done" ? "text-[#24603f]" : "text-[#b3452f]"}`}>{msg}</p>}
         </div>
@@ -678,7 +679,7 @@ function ImageInsert({ material, page }: { material: Material; page?: number }) 
 function MockClock({ startedAt, endedAt }: { startedAt: number; endedAt?: number }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (endedAt) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [endedAt]);
-  return <p className="sticky top-0 z-10 -mx-1 flex items-center gap-1.5 rounded-lg bg-paper/90 px-1 py-1 text-[13px] font-semibold tabular-nums text-neutral-600 backdrop-blur"><Icon name="clock" className="h-3.5 w-3.5 text-accent" />{endedAt ? "끝" : "푸는 중"} {fmtClock(((endedAt ?? now) - startedAt) / 1000)}</p>;
+  return <p className="sticky top-0 z-10 -mx-1 flex items-center gap-1.5 rounded-lg bg-paper/90 px-1 py-1 text-[13px] font-semibold tabular-nums text-neutral-600 backdrop-blur"><Icon name="clock" className="h-3.5 w-3.5 text-accent" />{endedAt ? t("끝") : t("푸는 중")} {fmtClock(((endedAt ?? now) - startedAt) / 1000)}</p>;
 }
 
 /** 한 장 요약을 인쇄용 창으로 (브라우저 인쇄에서 PDF로 저장 가능) */
@@ -702,10 +703,10 @@ function printSheet(subject: string, text: string) {
     return l.trim() ? `<p>${inline(l.replace(/^#+\s*/, ""))}</p>` : "";
   }).join("").replace(/(<li>.*?<\/li>)+/g, (m) => `<ul>${m}</ul>`);
   const w = window.open("", "_blank");
-  if (!w) return alert("팝업이 막혀 있어요. 이 사이트의 팝업을 허용해 주세요.");
-  w.document.write(`<!doctype html><html lang="ko"><meta charset="utf-8"><title>${esc(subject)} 한 장 요약</title><style>
+  if (!w) return alert(t("팝업이 막혀 있어요. 이 사이트의 팝업을 허용해 주세요."));
+  w.document.write(`<!doctype html><html lang="${isEn ? "en" : "ko"}"><meta charset="utf-8"><title>${esc(t("{name} 한 장 요약", { name: subject }))}</title><style>
     @page{size:A4;margin:12mm} body{font-family:"Pretendard Variable",-apple-system,sans-serif;font-size:10.5pt;line-height:1.45;color:#1d1b18;columns:2;column-gap:8mm}
     h1{column-span:all;font-size:15pt;margin:0 0 4mm} p{margin:0 0 1.5mm} ul{margin:0 0 2mm;padding-left:4mm} li{margin:0 0 .8mm} b{color:#3d3470} table{border-collapse:collapse;width:100%;margin:1mm 0 2mm;break-inside:avoid;font-size:9.5pt} th,td{border:.3mm solid #ddd6ca;padding:.8mm 1.5mm;text-align:left;vertical-align:top} th{background:#f4f0e9} code{background:#f1effd;padding:0 2px}
-  </style><h1>${esc(subject)} · 시험 전 한 장 요약</h1>${body}<script>onload=()=>print()<\/script>`);
+  </style><h1>${esc(t("{name} · 시험 전 한 장 요약", { name: subject }))}</h1>${body}<script>onload=()=>print()<\/script>`);
   w.document.close();
 }

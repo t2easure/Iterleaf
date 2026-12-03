@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { t } from "@/lib/i18n";
 
 const PATHS = {
   today: <><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /><path d="m9 16 2 2 4-4" /></>,
@@ -195,7 +196,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       >
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 className="text-[17px] font-bold tracking-tight">{title}</h2>
-          <button className={ui.icon} onClick={onClose} aria-label="닫기"><Icon name="x" className="h-4 w-4" /></button>
+          <button className={ui.icon} onClick={onClose} aria-label={t("닫기")}><Icon name="x" className="h-4 w-4" /></button>
         </div>
         {children}
       </div>
@@ -210,7 +211,7 @@ export function HourChips({ value, onChange, options }: { value: number; onChang
       {options.map((h) => (
         <button key={h} type="button" onClick={() => onChange(h)} aria-pressed={value === h}
           className={`h-8 rounded-lg px-3 text-[13px] font-medium transition-colors ${value === h ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}`}>
-          {h < 1 ? `${h * 60}분` : Number.isInteger(h) ? `${h}시간` : `${Math.floor(h)}시간 ${Math.round((h % 1) * 60)}분`}
+          {h < 1 ? t("{m}분", { m: h * 60 }) : Number.isInteger(h) ? t("{h}시간", { h }) : t("{h}시간 {m}분", { h: Math.floor(h), m: Math.round((h % 1) * 60) })}
         </button>
       ))}
     </div>
@@ -235,7 +236,7 @@ export function Drawer({ title, onClose, children, passive }: { title: string; o
         className={`animate-slide pointer-events-auto flex h-full w-full max-w-[500px] flex-col overflow-hidden rounded-2xl bg-paper shadow-pop ${passive ? "chat-float" : ""}`}>
         <div className="flex h-14 shrink-0 items-center justify-between px-6">
           <h2 className="text-[17px] font-bold tracking-tight">{title}</h2>
-          <button className={ui.icon} onClick={onClose} aria-label="닫기"><Icon name="x" className="h-4 w-4" /></button>
+          <button className={ui.icon} onClick={onClose} aria-label={t("닫기")}><Icon name="x" className="h-4 w-4" /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">{children}</div>
       </aside>
@@ -253,7 +254,7 @@ export function Waiting({ since, label }: { since: number; label: string }) {
       <span className="flex h-8 items-center gap-1 rounded-2xl rounded-bl-md bg-surface px-3.5" aria-hidden="true">
         {[0, 1, 2].map((i) => <span key={i} className="animate-dot h-1.5 w-1.5 rounded-full bg-accent" style={{ animationDelay: `${i * 0.15}s` }} />)}
       </span>
-      <span role="status">{label} · <span className="tabular-nums">{sec >= 60 ? `${Math.floor(sec / 60)}분 ${sec % 60}초` : `${sec}초`}</span></span>
+      <span role="status">{label} · <span className="tabular-nums">{sec >= 60 ? t("{m}분 {s}초", { m: Math.floor(sec / 60), s: sec % 60 }) : t("{s}초", { s: sec })}</span></span>
     </div>
   );
 }

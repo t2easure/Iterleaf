@@ -6,6 +6,7 @@ import { canMakeNotes } from "@/lib/notes";
 import { useAIName } from "@/lib/aiClient";
 import { Icon, Sheet, ui } from "./ui";
 import { BrandLoader, Elapsed, StateCard } from "./States";
+import { t } from "@/lib/i18n";
 
 /** 다시 짜기: 지시사항을 적으면 AI가 다시 짜고, 끝나면 창이 닫힌다. 지시 없이 규칙대로 다시 계산할 수도 있다 */
 export function ReplanSheet({ schedule, today, onRule, onClose }: { schedule: Schedule; today: string; onRule: () => void; onClose: () => void }) {
@@ -20,31 +21,31 @@ export function ReplanSheet({ schedule, today, onRule, onClose }: { schedule: Sc
     try {
       const r = await replanAI(text, { today, schedule });
       if (r.applied) return onClose(); // 바뀐 내용은 아래 알림에서 보고 되돌릴 수 있다
-      setReply({ ok: true, text: r.prose || "바꿀 게 없다고 했어요." });
+      setReply({ ok: true, text: r.prose || t("바꿀 게 없다고 했어요.") });
     } catch (e) {
-      setReply({ ok: false, text: (e as Error).message || "다시 짜지 못했어요." });
+      setReply({ ok: false, text: (e as Error).message || t("다시 짜지 못했어요.") });
     } finally { setSince(0); }
   }
 
   return (
-    <Sheet title="일정 다시 짜기" onClose={() => !since && onClose()}>
+    <Sheet title={t("일정 다시 짜기")} onClose={() => !since && onClose()}>
       <div className="space-y-3">
         <label className="block">
-          <span className="mb-1 block text-[13px] font-medium text-neutral-600">지시사항</span>
-          <textarea aria-label="다시 짜기 지시사항" autoFocus disabled={!!since} className={`${ui.input} h-28 resize-none py-2 leading-relaxed`} value={text} onChange={(e) => setText(e.target.value)}
-            placeholder={"예) RP는 하루 3시간 넘지 않게\n주말에는 딥러닝 몰아서\n데베 Ch18은 시험 3일 전까지 끝내 줘"} />
+          <span className="mb-1 block text-[13px] font-medium text-neutral-600">{t("지시사항")}</span>
+          <textarea aria-label={t("다시 짜기 지시사항")} autoFocus disabled={!!since} className={`${ui.input} h-28 resize-none py-2 leading-relaxed`} value={text} onChange={(e) => setText(e.target.value)}
+            placeholder={t("예) RP는 하루 3시간 넘지 않게\n주말에는 딥러닝 몰아서\n데베 Ch18은 시험 3일 전까지 끝내 줘")} />
         </label>
-        {since > 0 && <div className="animate-rise rounded-2xl bg-accent-soft/60 px-4 py-3"><BrandLoader size={34} label={`${ai}가 일정을 다시 짜는 중`} sub={<><Elapsed since={since} /> · 보통 1~3분 걸려요</>} /></div>}
-        {reply && <StateCard compact tone={reply.ok ? "empty" : "error"} title={reply.ok ? "바꿀 게 없대요" : "다시 짜지 못했어요"} desc={reply.text} />}
+        {since > 0 && <div className="animate-rise rounded-2xl bg-accent-soft/60 px-4 py-3"><BrandLoader size={34} label={t("{ai}가 일정을 다시 짜는 중", { ai })} sub={<><Elapsed since={since} /> · {t("보통 1~3분 걸려요")}</>} /></div>}
+        {reply && <StateCard compact tone={reply.ok ? "empty" : "error"} title={reply.ok ? t("바꿀 게 없대요") : t("다시 짜지 못했어요")} desc={reply.text} />}
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <button className={ui.ghost} disabled={!!since} onClick={() => { onRule(); onClose(); }} title="AI 없이, 지금 진도와 고정한 일정으로 계산기가 처음부터 다시 배치해요">규칙대로만 다시 계산</button>
+          <button className={ui.ghost} disabled={!!since} onClick={() => { onRule(); onClose(); }} title={t("AI 없이, 지금 진도와 고정한 일정으로 계산기가 처음부터 다시 배치해요")}>{t("규칙대로만 다시 계산")}</button>
           {local && (
             <button className={`${ui.primary} ml-auto`} disabled={!!since} onClick={go}>
-              <Icon name="sparkles" className="h-4 w-4" />{since ? "다시 짜는 중…" : `${ai}에게 다시 짜기 맡기기`}
+              <Icon name="sparkles" className="h-4 w-4" />{since ? t("다시 짜는 중…") : t("{ai}에게 다시 짜기 맡기기", { ai })}
             </button>
           )}
         </div>
-        <p className="text-[12px] text-neutral-500">다 짜면 이 창이 닫히고, 바뀐 일정은 아래 알림의 &apos;되돌리기&apos;로 한 번에 되돌릴 수 있어요. 고정한 일정과 기록은 그대로예요.</p>
+        <p className="text-[12px] text-neutral-500">{t("다 짜면 이 창이 닫히고, 바뀐 일정은 아래 알림의 '되돌리기'로 한 번에 되돌릴 수 있어요. 고정한 일정과 기록은 그대로예요.")}</p>
       </div>
     </Sheet>
   );

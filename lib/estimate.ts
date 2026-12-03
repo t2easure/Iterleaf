@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { loadBlob } from "./files";
 import { paceText } from "./pace";
+import { t as tr } from "./i18n";
 import type { Material, ProgressLog, Subject, Task } from "./types";
 
 // 자료로 시간 계산: 창과 따로 돈다. 창을 닫아도 계산은 이어지고, 왼쪽 바에 진행·완료가 보인다.
@@ -38,6 +39,6 @@ export async function startEstimate(p: { subject: Subject; docs: Material[]; lis
     const mi: Est[] = (j.missing ?? []).filter((x: Est) => x.title && x.end >= x.start && x.estHours > 0);
     put(sid, { status: "done", res: { tasks: t, missing: mi, docIds: ids } });
   } catch (e) {
-    put(sid, { status: "failed", error: (e as Error).message || "계산하지 못했어요." });
+    put(sid, { status: "failed", error: (e as Error).message || tr("계산하지 못했어요.") });
   }
 }

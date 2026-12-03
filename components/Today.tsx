@@ -21,6 +21,7 @@ import { useSide } from "@/lib/side";
 import type { Tab } from "./App";
 import { Welcome } from "./Welcome";
 import { useFlip } from "@/lib/flip";
+import { t } from "@/lib/i18n";
 
 type Row = { task: Task; planned: number; pinnedHours: number; done: number };
 const compact = fmtShort;
@@ -72,15 +73,15 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
     setBusy(r.task.id);
     const f = schedule.factors[r.task.subjectId] ?? 1;
     const delta = Math.min(1 - r.task.doneFraction, r.planned / Math.max(0.01, r.task.estHours * f));
-    addLog({ id: uid(), date: today, taskId: r.task.id, hoursSpent: r.planned, fractionDelta: delta }, `${r.task.title} 완료`);
+    addLog({ id: uid(), date: today, taskId: r.task.id, hoursSpent: r.planned, fractionDelta: delta }, t("{title} 완료", { title: r.task.title }));
     setTimeout(() => setBusy(null), 300);
   }
   function undo(r: Row) {
     const last = todayLogs.filter((l) => l.taskId === r.task.id).at(-1);
-    if (last && confirm(`'${r.task.title}' 오늘 기록 ${fmtH(last.hoursSpent)}을 취소할까요?`)) removeLog(last.id);
+    if (last && confirm(t("'{title}' 오늘 기록 {h}을 취소할까요?", { title: r.task.title, h: fmtH(last.hoursSpent) }))) removeLog(last.id);
   }
 
-  const heading = resting ? "오늘은 쉬는 날이에요" : allDone ? "오늘 공부를 모두 끝냈어요" : left > 0 ? `오늘은 ${fmtH(goal)} 공부해요` : "오늘은 할 공부가 없어요";
+  const heading = resting ? t("오늘은 쉬는 날이에요") : allDone ? t("오늘 공부를 모두 끝냈어요") : left > 0 ? t("오늘은 {h} 공부해요", { h: fmtH(goal) }) : t("오늘은 할 공부가 없어요");
 
   return (
     <div className="space-y-9">
@@ -91,7 +92,7 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
             <AlertChip a={al} />
             {next && (
               <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${nextDays <= 3 ? "bg-[#fbe7e2] text-[#a8402c]" : "bg-neutral-100 text-neutral-600"}`}>
-                {next.shortName} 시험 {dday(today, next.examDate)}
+                {t("{name} 시험 {d}", { name: next.shortName, d: dday(today, next.examDate) })}
               </span>
             )}
           </p>
@@ -108,7 +109,7 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
                   <PlayStop on={on} className="relative h-4 w-4" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[12px] font-medium" style={{ color: `color-mix(in srgb, ${s.color} 70%, var(--ink))` }}>{on ? "공부 중" : "지금 할 공부"} · {s.shortName}</span>
+                  <span className="block text-[12px] font-medium" style={{ color: `color-mix(in srgb, ${s.color} 70%, var(--ink))` }}>{on ? t("공부 중") : t("지금 할 공부")} · {s.shortName}</span>
                   <span className="block truncate text-[15.5px] font-semibold tracking-[-0.01em]">{upNext.task.title}</span>
                 </span>
                 <span className="ml-2 shrink-0 text-[13px] tabular-nums text-neutral-500">{on ? fmtClock(running) : fmtH(Math.max(0.5, upNext.planned - upNext.done))}</span>
@@ -120,8 +121,8 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
           <div className="whitespace-nowrap text-right">
             <p className={`text-[32px] font-[650] leading-none tabular-nums tracking-[-0.03em] ${timer ? "text-accent" : ""}`}><RollText text={fmtClock(studied * 3600 + running)} /></p>
             <p className="mt-2 text-[13px] text-neutral-500">
-              {timer ? <span className="font-medium text-accent">{sub(timer.subjectId)?.shortName} 재는 중</span> : "오늘 공부한 시간"}
-              {goal > 0 && <> · 목표 {fmtH(goal)}</>}
+              {timer ? <span className="font-medium text-accent">{t("{name} 재는 중", { name: sub(timer.subjectId)?.shortName ?? "" })}</span> : t("오늘 공부한 시간")}
+              {goal > 0 && <> · {t("목표 {h}", { h: fmtH(goal) })}</>}
             </p>
           </div>
           <TripleRing today={today} study={goal ? (studied + running / 3600) / goal : 0} studied={studied + running / 3600} goal={goal} />
@@ -135,7 +136,7 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
           {upNext && !resting && (() => {
             const s = sub(upNext.task.subjectId), on = timer?.taskId === upNext.task.id;
             return (
-              <button onClick={() => (on ? stopTimer(today) : startTimer(upNext.task.id, s.id, today))} aria-label={`${upNext.task.title} ${on ? "멈추기" : "시작"}`}
+              <button onClick={() => (on ? stopTimer(today) : startTimer(upNext.task.id, s.id, today))} aria-label={on ? t("{title} 멈추기", { title: upNext.task.title }) : t("{title} 시작", { title: upNext.task.title })}
                 className="flex h-8 max-w-[260px] items-center gap-2 rounded-full py-1 pl-1 pr-3 text-left font-semibold transition-transform hover:scale-[1.03] active:scale-95" style={{ background: `color-mix(in srgb, ${s.color} 16%, var(--color-paper))` }}>
                 <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-white" style={{ background: s.color }}><PlayStop on={on} className="h-3 w-3" /></span>
                 <span className="truncate">{upNext.task.title}</span>
@@ -155,24 +156,24 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
 
       <div className="grid gap-5 @4xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className="spot tile min-w-0">
-          <div className="mb-2 flex items-center gap-2">
-            <h2 className={`${ui.h2} shrink-0`}>오늘 할 일</h2>
-            <span className="text-[12.5px] text-neutral-400">남은 계획 {fmtH(left)} · 공부 가능 {fmtH(hoursFor(availability, today))}</span>
+          <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 className={`${ui.h2} shrink-0`}>{t("오늘 할 일")}</h2>
+            <span className="whitespace-nowrap text-[12.5px] text-neutral-400">{t("남은 계획 {a} · 공부 가능 {b}", { a: fmtH(left), b: fmtH(hoursFor(availability, today)) })}</span>
             <span className="ml-auto flex gap-1">
-              <button className={ui.ghost} onClick={() => setPicking(true)}><Icon name="check" className="h-4 w-4" />오늘 할 공부 고르기</button>
-              <button className={ui.ghost} onClick={openClaude}><Icon name="sparkles" className="h-4 w-4" />{aiName}로 조정</button>
+              <button className={ui.ghost} onClick={() => setPicking(true)}><Icon name="check" className="h-4 w-4" />{t("오늘 할 공부 고르기")}</button>
+              <button className={ui.ghost} onClick={openClaude}><Icon name="sparkles" className="h-4 w-4" />{t("{name}로 조정", { name: aiName })}</button>
             </span>
           </div>
 
           {rows.length === 0 ? (
-            <StateCard icon={resting ? "moon" : "today"} title={resting ? "오늘은 푹 쉬어요" : "오늘 배정된 공부가 없어요"} desc="필요하면 오늘 할 공부를 직접 골라 넣을 수 있어요."
+            <StateCard icon={resting ? "moon" : "today"} title={resting ? t("오늘은 푹 쉬어요") : t("오늘 배정된 공부가 없어요")} desc={t("필요하면 오늘 할 공부를 직접 골라 넣을 수 있어요.")}
               action={tasks.some((t) => t.doneFraction < 1 && subjects.some((s) => s.id === t.subjectId && s.examDate > today))
-                ? <button className={ui.secondary} onClick={() => setPicking(true)}>오늘 할 공부 고르기</button>
-                : <button className={ui.primary} onClick={() => go("subjects")}><Icon name="plus" className="h-4 w-4" />과목에 공부 항목 넣기</button>} />
+                ? <button className={ui.secondary} onClick={() => setPicking(true)}>{t("오늘 할 공부 고르기")}</button>
+                : <button className={ui.primary} onClick={() => go("subjects")}><Icon name="plus" className="h-4 w-4" />{t("과목에 공부 항목 넣기")}</button>} />
           ) : (
             <ul ref={listRef} className="-mx-3">
               {allDone && (
-                <li className="mx-3 mb-2"><StateCard compact tone="success" title="오늘 계획한 공부를 모두 끝냈어요" desc="수고했어요. 남은 시간은 복습이나 퀴즈로 채워도 좋아요." /></li>
+                <li className="mx-3 mb-2"><StateCard compact tone="success" title={t("오늘 계획한 공부를 모두 끝냈어요")} desc={t("수고했어요. 남은 시간은 복습이나 퀴즈로 채워도 좋아요.")} /></li>
               )}
               {rows.map((r, i) => {
                 const s = sub(r.task.subjectId);
@@ -182,20 +183,20 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
                 return (
                   <li key={r.task.id} data-flip={r.task.id} style={{ animationDelay: `${i * 45}ms` }} className={`animate-rise group flex items-start gap-1.5 rounded-xl px-1.5 py-2 transition-colors hover:bg-paper ${isRunning ? "bg-accent-soft/60" : ""}`}>
                     <Check checked={isDone} disabled={busy === r.task.id} color={s.color} onClick={() => (isDone ? undo(r) : complete(r))}
-                      label={isDone ? `${r.task.title} 완료 취소` : `${r.task.title} 오늘 분량 완료`} />
+                      label={isDone ? t("{title} 완료 취소", { title: r.task.title }) : t("{title} 오늘 분량 완료", { title: r.task.title })} />
                     <div className="min-w-0 flex-1 py-1">
                       <p className={`text-[15.5px] font-semibold leading-snug tracking-[-0.015em] ${isDone ? (r.task.doneFraction >= 1 ? "text-neutral-400" : "text-neutral-500") : ""}`}><span className={`strike ${isDone && r.task.doneFraction >= 1 ? "strike-on" : ""}`}>{r.task.title}</span></p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-neutral-500">
                         <span className="rounded-md px-1.5 py-[1px] text-[11.5px] font-semibold" style={tint(s.color, isDone ? 9 : 17)}>{s.shortName}</span>
                         {r.task.kind !== "study" && <span>{KIND[r.task.kind]}</span>}
-                        {isDone ? <span>{fmtH(r.done)} 공부함</span> : (
+                        {isDone ? <span>{t("{h} 공부함", { h: fmtH(r.done) })}</span> : (
                           <>
                             <span className="flex items-center gap-1.5">
                               <span className="h-1 w-12 overflow-hidden rounded-full bg-neutral-200"><span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${r.task.doneFraction * 100}%`, background: s.color }} /></span>
-                              진행률 {Math.round(r.task.doneFraction * 100)}%
+                              {t("진행률 {n}%", { n: Math.round(r.task.doneFraction * 100) })}
                             </span>
-                            {r.done > 0 && <span>{fmtH(r.done)} 함</span>}
-                            {partialPin && <span>고정 {fmtH(r.pinnedHours)}</span>}
+                            {r.done > 0 && <span>{t("{h} 함", { h: fmtH(r.done) })}</span>}
+                            {partialPin && <span>{t("고정 {h}", { h: fmtH(r.pinnedHours) })}</span>}
                           </>
                         )}
                       </div>
@@ -205,17 +206,17 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
                       <div className="flex items-center gap-0.5 self-center">
                         <button className={`${ui.icon} ${isRunning ? "" : "opacity-0 group-hover:opacity-100 focus:opacity-100"}`}
                           onClick={() => (isRunning ? stopTimer(today) : startTimer(r.task.id, r.task.subjectId, today))}
-                          aria-label={isRunning ? `${r.task.title} 타이머 멈추기` : `${r.task.title} 타이머 시작`} title={isRunning ? "멈추기" : "시간 재기"}>
+                          aria-label={isRunning ? t("{title} 타이머 멈추기", { title: r.task.title }) : t("{title} 타이머 시작", { title: r.task.title })} title={isRunning ? t("멈추기") : t("시간 재기")}>
                           <PlayStop on={isRunning} className={`h-4 w-4 ${isRunning ? "text-accent" : ""}`} />
                         </button>
                         <button className={`${ui.icon} ${r.pinnedHours ? "" : "opacity-0 group-hover:opacity-100 focus:opacity-100"}`}
                           onClick={() => (r.pinnedHours ? unpin(r.task.id, today) : setPinFor(r.task))} aria-pressed={r.pinnedHours > 0}
-                          aria-label={r.pinnedHours ? "고정 풀기" : "오늘 일정에 고정"} title={r.pinnedHours ? `고정 ${fmtH(r.pinnedHours)} · 눌러서 풀기` : "고정하기"}>
+                          aria-label={r.pinnedHours ? t("고정 풀기") : t("오늘 일정에 고정")} title={r.pinnedHours ? t("고정 {h} · 눌러서 풀기", { h: fmtH(r.pinnedHours) }) : t("고정하기")}>
                           <Icon name="pin" className={`h-4 w-4 ${r.pinnedHours ? "fill-current text-accent" : ""}`} />
                         </button>
                       </div>
                     )}
-                    <button className={`${ui.icon} self-center opacity-0 group-hover:opacity-100 focus:opacity-100`} onClick={() => setRecordFor(r.task)} aria-label={`${r.task.title} 공부 기록하기`} title="공부 기록하기">
+                    <button className={`${ui.icon} self-center opacity-0 group-hover:opacity-100 focus:opacity-100`} onClick={() => setRecordFor(r.task)} aria-label={t("{title} 공부 기록하기", { title: r.task.title })} title={t("공부 기록하기")}>
                       <Icon name="pencil" className="h-4 w-4" />
                     </button>
                     <span className={`w-[84px] self-center text-right text-[14px] font-semibold tabular-nums ${isDone ? "text-neutral-400" : "text-neutral-700"}`}>
@@ -227,8 +228,8 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
             </ul>
           )}
           <div className="mt-2 flex gap-1 border-t border-neutral-200/70 pt-3">
-            <button className={ui.ghost} onClick={() => setOther(true)}><Icon name="plus" className="h-4 w-4" />다른 공부 기록하기</button>
-            <button className={ui.ghost} onClick={() => setEditHours(true)}><Icon name="clock" className="h-4 w-4" />오늘 공부 시간 바꾸기</button>
+            <button className={ui.ghost} onClick={() => setOther(true)}><Icon name="plus" className="h-4 w-4" />{t("다른 공부 기록하기")}</button>
+            <button className={ui.ghost} onClick={() => setEditHours(true)}><Icon name="clock" className="h-4 w-4" />{t("오늘 공부 시간 바꾸기")}</button>
           </div>
           <div className="mt-8"><DayEnd today={today} allDone={allDone} schedule={schedule} /></div>
         </section>
@@ -236,7 +237,7 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
         <section className="space-y-7">
           <TodayReview today={today} />
           <div className="spot tile">
-          <h2 className={`${ui.h2} mb-2`}>시험까지</h2>
+          <h2 className={`${ui.h2} mb-2`}>{t("시험까지")}</h2>
           <ul className="space-y-1">
             {sorted.map((s, si) => {
               const list = orderedTasks(tasks, s.id);
@@ -250,27 +251,27 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
               const sec = subjSec(s.id);
               return (
                 <li key={s.id} style={{ animationDelay: `${60 + si * 40}ms` }} className={`animate-rise group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${on ? "bg-accent-soft/70" : "hover:bg-paper"} ${over ? "opacity-55" : ""}`}>
-                  <button onClick={() => go("subjects", s.id)} className="w-[52px] shrink-0 text-left" aria-label={`${s.shortName} 과목 보기`}>
-                    <span className={`block text-[17px] font-bold tabular-nums tracking-tight ${!over && days <= 3 ? "text-[#b3452f]" : ""}`}>{over ? "종료" : <FlipText id={`today-${s.id}`} value={dday(today, s.examDate)} className={days === 1 ? "animate-nudge" : ""} />}</span>
+                  <button onClick={() => go("subjects", s.id)} className="w-[52px] shrink-0 text-left" aria-label={t("{name} 과목 보기", { name: s.shortName })}>
+                    <span className={`block text-[17px] font-bold tabular-nums tracking-tight ${!over && days <= 3 ? "text-[#b3452f]" : ""}`}>{over ? t("종료") : <FlipText id={`today-${s.id}`} value={dday(today, s.examDate)} className={days === 1 ? "animate-nudge" : ""} />}</span>
                   </button>
                   <button onClick={() => go("subjects", s.id)} className="min-w-0 flex-1 text-left">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="truncate text-[14.5px] font-semibold" style={{ viewTransitionName: `subj-${s.id}` }}>{s.shortName}</span>
                       {(() => {
                         const r = readiness(s.id, tasks, chats);
-                        return <span title={`진행률 ${Math.round(r.progress * 100)}%${r.acc != null ? ` · 퀴즈 정답률 ${Math.round(r.acc * 100)}% (최근 ${r.answered}문제)` : " · 퀴즈를 3문제 이상 풀면 정답률도 반영돼요"}`}
-                          className="text-[12px] font-semibold tabular-nums text-neutral-500">준비도 <CountUp value={Math.round(r.score * 100)} suffix="%" /></span>;
+                        return <span title={t("진행률 {n}%", { n: Math.round(r.progress * 100) }) + (r.acc != null ? t(" · 퀴즈 정답률 {a}% (최근 {n}문제)", { a: Math.round(r.acc * 100), n: r.answered }) : t(" · 퀴즈를 3문제 이상 풀면 정답률도 반영돼요"))}
+                          className="text-[12px] font-semibold tabular-nums text-neutral-500">{t("준비도")} <CountUp value={Math.round(r.score * 100)} suffix="%" /></span>;
                       })()}
                     </span>
-                    <Bar value={readiness(s.id, tasks, chats).score} color={s.color} className="my-1.5" label={`${s.shortName} 준비도`} />
+                    <Bar value={readiness(s.id, tasks, chats).score} color={s.color} className="my-1.5" label={t("{name} 준비도", { name: s.shortName })} />
                     <span className="block text-[12px] text-neutral-500">
-                      {fmtMD(s.examDate)} {wdName(s.examDate)} · {over ? "시험 끝" : `${fmtH(Math.round(rem * 2) / 2)} 남음`}
-                      {sec >= 1 && <span className={on ? "font-semibold text-accent" : ""}> · 오늘 {fmtClock(sec)}</span>}
+                      {fmtMD(s.examDate)} {wdName(s.examDate)} · {over ? t("시험 끝") : t("{h} 남음", { h: fmtH(Math.round(rem * 2) / 2) })}
+                      {sec >= 1 && <span className={on ? "font-semibold text-accent" : ""}> · {t("오늘 {time}", { time: fmtClock(sec) })}</span>}
                     </span>
                   </button>
                   {!over && (
                     <button onClick={() => (on ? stopTimer(today) : tid && startTimer(tid, s.id, today, true))} disabled={!tid}
-                      aria-label={on ? `${s.shortName} 타이머 멈추기` : `${s.shortName} 타이머 시작`} title={on ? "멈추기" : `${s.shortName} 시간 재기`}
+                      aria-label={on ? t("{title} 타이머 멈추기", { title: s.shortName }) : t("{title} 타이머 시작", { title: s.shortName })} title={on ? t("멈추기") : t("{name} 시간 재기", { name: s.shortName })}
                       className={`grid h-8 w-8 shrink-0 place-items-center rounded-full transition-all disabled:opacity-30 ${on ? "text-white shadow-[0_2px_8px_rgba(0,0,0,.15)]" : "opacity-60 group-hover:opacity-100"}`}
                       style={on ? { background: s.color } : tint(s.color, 18)}>
                       <PlayStop on={on} />
@@ -286,8 +287,8 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
 
       <section className="reveal">
         <div className="mb-3 flex items-center">
-          <h2 className={ui.h2}>이번 주</h2>
-          <button className={`${ui.ghost} ml-auto`} onClick={() => go("plan")}>전체 일정<Icon name="chevronRight" className="h-4 w-4" /></button>
+          <h2 className={ui.h2}>{t("이번 주")}</h2>
+          <button className={`${ui.ghost} ml-auto`} onClick={() => go("plan")}>{t("전체 일정")}<Icon name="chevronRight" className="h-4 w-4" /></button>
         </div>
         <div className="grid grid-cols-7 gap-2.5 [perspective:900px]">
           {week.map((d, wi) => {
@@ -297,23 +298,23 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
             const isToday = d.date === today;
             const total = d.done + d.planned;
             return (
-              <button key={d.date} onClick={() => setDayOpen(d.date)} aria-label={`${fmtDay(d.date)} 일정 보기`} style={{ animationDelay: `${120 + wi * 35}ms` }}
+              <button key={d.date} onClick={() => setDayOpen(d.date)} aria-label={t("{day} 일정 보기", { day: fmtDay(d.date) })} style={{ animationDelay: `${120 + wi * 35}ms` }}
                 className={`spot tilt @container animate-rise flex min-h-[132px] min-w-0 flex-col rounded-2xl p-2 text-left transition-[background,box-shadow] @[100px]:p-3 ${isToday ? "bg-accent-soft shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--color-accent)_40%,transparent)]" : "bg-surface hover:bg-neutral-100"}`}>
                 {/* 칸이 좁으면(100px 미만) 날짜·요일을 위아래로, 칩은 점+시간만 */}
                 <span className="mb-2.5 flex flex-col gap-0 px-0.5 @[100px]:flex-row @[100px]:items-baseline @[100px]:gap-1.5 @[100px]:px-1">
                   <b className={`text-[19px] font-bold tabular-nums tracking-tight ${isToday ? "text-accent" : ""}`}>{+d.date.slice(8)}</b>
-                  <span className={`text-[12.5px] ${isToday ? "font-semibold text-accent" : "text-neutral-500"}`}>{isToday ? "오늘" : wdName(d.date)}</span>
+                  <span className={`text-[12.5px] ${isToday ? "font-semibold text-accent" : "text-neutral-500"}`}>{isToday ? t("오늘") : wdName(d.date)}</span>
                   {total > 0 && <span className="ml-auto hidden text-[12px] font-medium tabular-nums text-neutral-400 @[100px]:inline">{compact(total)}</span>}
                 </span>
                 <span className="flex flex-col gap-1">
-                  {exams.map((s) => <span key={s.id} className="truncate rounded-lg bg-[#f6ddd6] px-1.5 py-1 text-[12px] font-bold text-[#9c3d2b] @[100px]:px-2"><span className="hidden @[100px]:inline">{s.shortName} </span>시험</span>)}
+                  {exams.map((s) => <span key={s.id} className="truncate rounded-lg bg-[#f6ddd6] px-1.5 py-1 text-[12px] font-bold text-[#9c3d2b] @[100px]:px-2"><span className="hidden @[100px]:inline">{s.shortName} </span>{t("시험")}</span>)}
                   {[...bySub].map(([sid, h]) => (
                     <span key={sid} title={`${sub(sid)?.shortName} ${compact(h)}`} className="flex items-center justify-between gap-1 rounded-lg px-1.5 py-1 text-[12px] font-semibold @[100px]:px-2" style={tint(sub(sid)?.color ?? "#999", 17)}>
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full @[100px]:hidden" style={{ background: sub(sid)?.color }} />
                       <span className="hidden truncate @[100px]:inline">{sub(sid)?.shortName}</span><span className="whitespace-nowrap tabular-nums opacity-80">{compact(h)}</span>
                     </span>
                   ))}
-                  {!bySub.size && !exams.length && <span className="text-[12px] text-neutral-400">쉬는 날</span>}
+                  {!bySub.size && !exams.length && <span className="text-[12px] text-neutral-400">{t("쉬는 날")}</span>}
                 </span>
               </button>
             );
@@ -323,7 +324,7 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
 
       {recordFor && <RecordSheet task={recordFor} factor={schedule.factors[recordFor.subjectId] ?? 1} today={today} onClose={() => setRecordFor(null)} />}
       {pinFor && <PinSheet task={pinFor} date={today} today={today} schedule={schedule} onClose={() => setPinFor(null)} />}
-      {other && <TaskPicker title="공부 기록하기" today={today} onPick={(t) => { setOther(false); setRecordFor(t); }} onClose={() => setOther(false)} />}
+      {other && <TaskPicker title={t("공부 기록하기")} today={today} onPick={(t) => { setOther(false); setRecordFor(t); }} onClose={() => setOther(false)} />}
       {picking && <TodayPicker today={today} schedule={schedule} onClose={() => setPicking(false)} onAddTasks={() => { setPicking(false); go("subjects"); }} />}
       {dayOpen && <DaySheet date={dayOpen} today={today} schedule={schedule} past={dayOpen < today} onClose={() => setDayOpen(null)} />}
       {editHours && (
@@ -345,22 +346,22 @@ function HoursSheet({ today, current, resting, onSave, onRestore, onClose }: {
 }) {
   const [h, setH] = useState(String(current));
   return (
-    <Sheet title="오늘 공부 시간" onClose={onClose}>
-      <label className={ui.label} htmlFor="today-hours">{fmtDay(today)} 공부 가능 시간</label>
+    <Sheet title={t("오늘 공부 시간")} onClose={onClose}>
+      <label className={ui.label} htmlFor="today-hours">{t("{day} 공부 가능 시간", { day: fmtDay(today) })}</label>
       <div className="flex items-center gap-2">
         <input id="today-hours" className={ui.input} inputMode="decimal" value={h} onChange={(e) => setH(e.target.value.replace(/[^\d.]/g, ""))} />
-        <span className="shrink-0 text-sm text-neutral-600">시간</span>
+        <span className="shrink-0 text-sm text-neutral-600">{t("시간")}</span>
       </div>
-      <p className="mt-2 text-[13px] text-neutral-500">바꾸면 오늘 할 공부와 남은 일정을 다시 짜요.</p>
+      <p className="mt-2 text-[13px] text-neutral-500">{t("바꾸면 오늘 할 공부와 남은 일정을 다시 짜요.")}</p>
       <div className="mt-6 flex justify-end gap-2">
         {resting ? (
-          <button className={ui.secondary} onClick={() => { onRestore(); onClose(); }}>쉬기 취소</button>
+          <button className={ui.secondary} onClick={() => { onRestore(); onClose(); }}>{t("쉬기 취소")}</button>
         ) : (
-          <button className={ui.secondary} onClick={() => { if (confirm("오늘은 쉴까요? 오늘 할 공부는 다른 날로 옮겨져요.")) { onSave(0, "쉬는 날"); onClose(); } }}>
-            <Icon name="moon" className="h-4 w-4" />오늘은 쉬기
+          <button className={ui.secondary} onClick={() => { if (confirm(t("오늘은 쉴까요? 오늘 할 공부는 다른 날로 옮겨져요."))) { onSave(0, "쉬는 날"); onClose(); } }}>
+            <Icon name="moon" className="h-4 w-4" />{t("오늘은 쉬기")}
           </button>
         )}
-        <button className={ui.primary} onClick={() => { onSave(Math.min(24, +h || 0), ""); onClose(); }}>저장</button>
+        <button className={ui.primary} onClick={() => { onSave(Math.min(24, +h || 0), ""); onClose(); }}>{t("저장")}</button>
       </div>
     </Sheet>
   );

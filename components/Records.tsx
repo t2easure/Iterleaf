@@ -8,6 +8,10 @@ import { fmtH, fmtMD, wdName } from "@/lib/format";
 import type { ProgressLog, Task } from "@/lib/types";
 import { Dot, Icon, tint, ui } from "./ui";
 import { RecordSheet, TaskPicker } from "./sheets";
+import { t, isEn, locale } from "@/lib/i18n";
+
+const WEEK = isEn ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"];
+const monthName = (y: number, m: number, month: "short" | "long") => new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(locale, { month, ...(month === "long" && { year: "numeric" }), timeZone: "UTC" });
 
 export default function Records({ schedule, today }: { schedule: Schedule; today: string }) {
   const { logs, tasks, subjects, availability } = useStore();
@@ -17,7 +21,7 @@ export default function Records({ schedule, today }: { schedule: Schedule; today
   const task = (id: string) => tasks.find((t) => t.id === id);
   // 지운 공부 항목·과목의 기록도 남겨 둔 이름으로 보여 준다
   const subOf = (l: ProgressLog) => subjects.find((s) => s.id === task(l.taskId)?.subjectId) ?? subjects.find((s) => s.shortName === l.subjectName);
-  const titleOf = (l: ProgressLog) => task(l.taskId)?.title ?? l.taskTitle ?? "삭제된 공부 항목";
+  const titleOf = (l: ProgressLog) => task(l.taskId)?.title ?? l.taskTitle ?? t("삭제된 공부 항목");
   const sum = (xs: ProgressLog[]) => xs.reduce((a, l) => a + l.hoursSpent, 0);
   const total = sum(logs);
   const todayH = sum(logs.filter((l) => l.date === today));
@@ -40,7 +44,7 @@ export default function Records({ schedule, today }: { schedule: Schedule; today
   for (const l of logs) {
     const s = subOf(l);
     const key = s?.id ?? l.subjectName ?? "기타";
-    const cur = bySubject.get(key) ?? { name: s?.shortName ?? l.subjectName ?? "기타", color: s?.color ?? "#a3a3a3", h: 0 };
+    const cur = bySubject.get(key) ?? { name: s?.shortName ?? l.subjectName ?? t("기타"), color: s?.color ?? "#a3a3a3", h: 0 };
     cur.h += l.hoursSpent;
     bySubject.set(key, cur);
   }
@@ -56,31 +60,31 @@ export default function Records({ schedule, today }: { schedule: Schedule; today
   return (
     <div className="space-y-10">
       <header className="flex flex-wrap items-end gap-x-12 gap-y-4">
-        <h1 className={`${ui.h1} mr-auto`}>공부 기록</h1>
+        <h1 className={`${ui.h1} mr-auto`}>{t("공부 기록")}</h1>
         <dl className="flex gap-10">
-          {[["오늘", fmtH(todayH), true], ["최근 7일", fmtH(weekH)], ["누적", fmtH(total)]].map(([k, v, acc]) => (
+          {[[t("오늘"), fmtH(todayH), true], [t("최근 7일"), fmtH(weekH)], [t("누적"), fmtH(total)]].map(([k, v, acc]) => (
             <div key={k as string}>
               <dt className="text-[12.5px] font-medium text-neutral-500">{k}</dt>
               <dd className={`mt-0.5 text-[22px] font-bold tabular-nums tracking-[-0.02em] ${acc ? "text-accent" : ""}`}>{v}</dd>
             </div>
           ))}
         </dl>
-        <button className={ui.primary} onClick={() => setPicking(true)}><Icon name="plus" className="h-4 w-4" />공부 기록하기</button>
+        <button className={ui.primary} onClick={() => setPicking(true)}><Icon name="plus" className="h-4 w-4" />{t("공부 기록하기")}</button>
       </header>
 
       <div className="grid gap-x-12 gap-y-10 @4xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <section>
           <div className="mb-4 flex items-center">
-            <h2 className={ui.h2}>최근 7일</h2>
+            <h2 className={ui.h2}>{t("최근 7일")}</h2>
             <span className="ml-auto flex items-center gap-4 text-[12px] text-neutral-500">
               <span className="flex items-center gap-1.5">
                 {weekColors.length ? <span className="flex gap-[2px]">{weekColors.map((c) => <span key={c} className="h-2.5 w-1.5 rounded-[2px]" style={{ background: c }} />)}</span> : <span className="h-2.5 w-2.5 rounded-[3px] bg-accent" />}
-                실제 공부 (과목 색)
+                {t("실제 공부 (과목 색)")}
               </span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-neutral-200" />공부 가능 시간</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-neutral-200" />{t("공부 가능 시간")}</span>
             </span>
           </div>
-          <div className="relative pl-9" role="img" aria-label={`최근 7일 공부 시간: ${week.map((w) => `${fmtMD(w.d)} ${fmtH(w.h)}`).join(", ")}`}>
+          <div className="relative pl-9" role="img" aria-label={t("최근 7일 공부 시간: {list}", { list: week.map((w) => `${fmtMD(w.d)} ${fmtH(w.h)}`).join(", ") })}>
             {/* 눈금 */}
             <div className="absolute inset-x-0 top-0" style={{ height: H }}>
               {[...Array(top / step + 1)].map((_, k) => (
@@ -107,7 +111,7 @@ export default function Records({ schedule, today }: { schedule: Schedule; today
             <div className="mt-2.5 flex gap-4 px-2">
               {week.map((w) => (
                 <div key={w.d} className="flex-1 text-center">
-                  <p className={`text-[12px] ${w.d === today ? "font-bold text-accent" : "font-medium text-neutral-500"}`}>{w.d === today ? "오늘" : wdName(w.d)}</p>
+                  <p className={`text-[12px] ${w.d === today ? "font-bold text-accent" : "font-medium text-neutral-500"}`}>{w.d === today ? t("오늘") : wdName(w.d)}</p>
                   <p className={`text-[12.5px] font-semibold tabular-nums ${w.h ? "text-neutral-800" : "text-neutral-300"}`}>{w.h ? fmtH(w.h) : "–"}</p>
                 </div>
               ))}
@@ -117,8 +121,8 @@ export default function Records({ schedule, today }: { schedule: Schedule; today
 
         <section>
           <div className="mb-4 flex items-baseline">
-            <h2 className={ui.h2}>과목별 공부 시간</h2>
-            <span className="ml-auto text-[12px] text-neutral-400">기록한 실제 공부 시간</span>
+            <h2 className={ui.h2}>{t("과목별 공부 시간")}</h2>
+            <span className="ml-auto text-[12px] text-neutral-400">{t("기록한 실제 공부 시간")}</span>
           </div>
           {subjectRows.length ? (
             <>
@@ -136,7 +140,7 @@ export default function Records({ schedule, today }: { schedule: Schedule; today
                 ))}
               </ul>
             </>
-          ) : <StateCard icon="clock" title="아직 기록이 없어요" desc="타이머로 공부하거나 '공부 기록하기'로 남기면 여기에 과목별로 쌓여요." />}
+          ) : <StateCard icon="clock" title={t("아직 기록이 없어요")} desc={t("타이머로 공부하거나 '공부 기록하기'로 남기면 여기에 과목별로 쌓여요.")} />}
         </section>
       </div>
 
@@ -145,7 +149,7 @@ export default function Records({ schedule, today }: { schedule: Schedule; today
       <RetroList />
 
       <section className="reveal">
-        <h2 className={`${ui.h2} mb-3`}>기록</h2>
+        <h2 className={`${ui.h2} mb-3`}>{t("기록")}</h2>
         {rows.length ? (
           <div className="space-y-6">
             {byDate.map((d) => {
@@ -153,20 +157,20 @@ export default function Records({ schedule, today }: { schedule: Schedule; today
               return (
                 <div key={d}>
                   <p className="mb-1 flex items-baseline gap-2 px-2 text-[13.5px] font-semibold">
-                    {fmtMD(d)} {wdName(d)}{d === today && <span className="text-[12px] text-accent">오늘</span>}
+                    {fmtMD(d)} {wdName(d)}{d === today && <span className="text-[12px] text-accent">{t("오늘")}</span>}
                     <span className="ml-auto text-[12.5px] font-medium tabular-nums text-neutral-500">{fmtH(sum(items))}</span>
                   </p>
                   <ul>
                     {items.map((l) => {
-                      const sb = subOf(l), t = task(l.taskId);
+                      const sb = subOf(l), tk = task(l.taskId);
                       return (
                         <li key={l.id}>
-                          <button className="group flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-surface disabled:cursor-default" onClick={() => t && setEdit(l)} disabled={!t}>
+                          <button className="group flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-surface disabled:cursor-default" onClick={() => tk && setEdit(l)} disabled={!tk}>
                             <span className="w-14 shrink-0">{sb && <span className="rounded-md px-1.5 py-[1px] text-[11.5px] font-semibold" style={tint(sb.color, 16)}>{sb.shortName}</span>}</span>
-                            <span className={`min-w-0 flex-1 truncate text-[14.5px] font-medium ${t ? "" : "text-neutral-400"}`}>{titleOf(l)}{!t && " (삭제됨)"}</span>
-                            <span className="w-28 text-right text-[13px] tabular-nums text-neutral-500">{l.fractionDelta > 0 ? "+" : ""}{Math.round(l.fractionDelta * 100)}%{l.pageReached != null ? ` · p.${l.pageReached}` : l.pagesDone != null ? ` · ${l.pagesDone}쪽` : ""}</span>
+                            <span className={`min-w-0 flex-1 truncate text-[14.5px] font-medium ${tk ? "" : "text-neutral-400"}`}>{titleOf(l)}{!tk && t(" (삭제됨)")}</span>
+                            <span className="w-28 text-right text-[13px] tabular-nums text-neutral-500">{l.fractionDelta > 0 ? "+" : ""}{Math.round(l.fractionDelta * 100)}%{l.pageReached != null ? ` · p.${l.pageReached}` : l.pagesDone != null ? ` · ${t("{n}쪽", { n: l.pagesDone })}` : ""}</span>
                             <span className="w-24 text-right text-[14px] font-semibold tabular-nums">{fmtH(l.hoursSpent)}</span>
-                            <Icon name="pencil" className={`h-4 w-4 text-neutral-400 ${t ? "opacity-0 group-hover:opacity-100" : "opacity-0"}`} />
+                            <Icon name="pencil" className={`h-4 w-4 text-neutral-400 ${tk ? "opacity-0 group-hover:opacity-100" : "opacity-0"}`} />
                           </button>
                         </li>
                       );
@@ -178,14 +182,14 @@ export default function Records({ schedule, today }: { schedule: Schedule; today
           </div>
         ) : (
           <div className="rounded-2xl bg-surface px-6 py-12 text-center">
-            <p className="text-[15px] font-semibold text-neutral-700">아직 공부 기록이 없어요</p>
-            <p className="mt-1 text-[13.5px] text-neutral-500">오늘 화면에서 공부를 끝내거나 타이머를 쓰면 여기에 쌓여요.</p>
-            <button className={`${ui.secondary} mt-4`} onClick={() => setPicking(true)}>공부 기록하기</button>
+            <p className="text-[15px] font-semibold text-neutral-700">{t("아직 공부 기록이 없어요")}</p>
+            <p className="mt-1 text-[13.5px] text-neutral-500">{t("오늘 화면에서 공부를 끝내거나 타이머를 쓰면 여기에 쌓여요.")}</p>
+            <button className={`${ui.secondary} mt-4`} onClick={() => setPicking(true)}>{t("공부 기록하기")}</button>
           </div>
         )}
       </section>
 
-      {picking && <TaskPicker title="공부 기록하기" today={today} onPick={(t) => { setPicking(false); setRecordFor(t); }} onClose={() => setPicking(false)} />}
+      {picking && <TaskPicker title={t("공부 기록하기")} today={today} onPick={(t) => { setPicking(false); setRecordFor(t); }} onClose={() => setPicking(false)} />}
       {recordFor && <RecordSheet task={recordFor} factor={schedule.factors[recordFor.subjectId] ?? 1} today={today} onClose={() => setRecordFor(null)} />}
       {edit && task(edit.taskId) && (
         <RecordSheet task={task(edit.taskId)!} log={edit} factor={schedule.factors[task(edit.taskId)!.subjectId] ?? 1} today={today} onClose={() => setEdit(null)} />
@@ -216,12 +220,12 @@ function MonthHeatmap({ today }: { today: string }) {
   return (
     <section className="reveal">
       <div className="mb-2 flex items-center gap-1">
-        <button className={ui.icon} onClick={() => move(-1)} aria-label="이전 달"><Icon name="chevronRight" className="h-4 w-4 rotate-180" /></button>
-        <h2 className="text-[15px] font-bold">{+month.slice(0, 4)}년 {+month.slice(5)}월</h2>
-        <button className={ui.icon} onClick={() => move(1)} aria-label="다음 달"><Icon name="chevronRight" className="h-4 w-4" /></button>
-        <span className="ml-auto text-sm text-neutral-700">이번 달 합계 <b className="tabular-nums">{fmtH(total)}</b></span>
+        <button className={ui.icon} onClick={() => move(-1)} aria-label={t("이전 달")}><Icon name="chevronRight" className="h-4 w-4 rotate-180" /></button>
+        <h2 className="text-[15px] font-bold">{isEn ? monthName(+month.slice(0, 4), +month.slice(5), "long") : `${+month.slice(0, 4)}년 ${+month.slice(5)}월`}</h2>
+        <button className={ui.icon} onClick={() => move(1)} aria-label={t("다음 달")}><Icon name="chevronRight" className="h-4 w-4" /></button>
+        <span className="ml-auto text-sm text-neutral-700">{t("이번 달 합계")} <b className="tabular-nums">{fmtH(total)}</b></span>
       </div>
-      <div className="grid grid-cols-7 gap-1.5 pb-1.5 text-center text-[12px] font-semibold text-neutral-400">{["일", "월", "화", "수", "목", "금", "토"].map((w) => <div key={w}>{w}</div>)}</div>
+      <div className="grid grid-cols-7 gap-1.5 pb-1.5 text-center text-[12px] font-semibold text-neutral-400">{WEEK.map((w) => <div key={w}>{w}</div>)}</div>
       <div className="grid grid-cols-7 gap-1.5">
         {cells.map((d, i) => {
           if (!d) return <div key={i} />;
@@ -237,7 +241,7 @@ function MonthHeatmap({ today }: { today: string }) {
       </div>
       <div className="mt-3 flex items-center gap-1.5 text-[12px] text-neutral-500">
         {LEVELS.slice(1).map((l) => <span key={l.h} className="flex items-center gap-1"><span className="h-3 w-4 rounded-sm" style={{ background: l.c }} />{l.h < 1 ? "0+" : `${l.h}+`}</span>)}
-        <span className="ml-1">시간</span>
+        <span className="ml-1">{t("시간")}</span>
       </div>
     </section>
   );
@@ -266,27 +270,27 @@ function ActivityHeatmap({ today }: { today: string }) {
   const tip = (d: string) => {
     const h = byDay.get(d) ?? 0;
     const parts = [...(bySub.get(d) ?? new Map())].map(([sid, x]) => `${subjects.find((s) => s.id === sid)?.shortName ?? "?"} ${fmtH(x)}`);
-    return `${fmtMD(d)} · ${h ? fmtH(h) : "공부 안 함"}${parts.length > 1 ? ` (${parts.join(", ")})` : ""}`;
+    return `${fmtMD(d)} · ${h ? fmtH(h) : t("공부 안 함")}${parts.length > 1 ? ` (${parts.join(", ")})` : ""}`;
   };
   return (
     <section className="reveal">
       <div className="mb-3 flex flex-wrap items-baseline gap-x-5 gap-y-1">
-        <h2 className={ui.h2}>학습 활동</h2>
-        <span className="text-[13px] text-neutral-500">최근 {WEEKS}주</span>
+        <h2 className={ui.h2}>{t("학습 활동")}</h2>
+        <span className="text-[13px] text-neutral-500">{t("최근 {n}주", { n: WEEKS })}</span>
         <span className="ml-auto flex gap-5 text-[13px] text-neutral-500">
-          <span>공부한 날 <b className="tabular-nums text-neutral-900">{inRange.length}일</b></span>
-          <span>합계 <b className="tabular-nums text-neutral-900">{fmtH(Math.round(total * 2) / 2)}</b></span>
-          <span>연속 <b className="tabular-nums text-accent">{streak}일</b></span>
-          <span>최장 <b className="tabular-nums text-neutral-900">{best}일</b></span>
+          <span>{t("공부한 날")} <b className="tabular-nums text-neutral-900">{t("{n}일", { n: inRange.length })}</b></span>
+          <span>{t("합계")} <b className="tabular-nums text-neutral-900">{fmtH(Math.round(total * 2) / 2)}</b></span>
+          <span>{t("연속")} <b className="tabular-nums text-accent">{t("{n}일", { n: streak })}</b></span>
+          <span>{t("최장")} <b className="tabular-nums text-neutral-900">{t("{n}일", { n: best })}</b></span>
         </span>
       </div>
       <div className="tile">
         {/* 줄=요일, 칸=주. 폭에 맞춰 칸이 커진다 */}
         <div className="grid gap-[4px]" style={{ gridTemplateColumns: `22px repeat(${cols.length}, minmax(0, 1fr))` }}>
           <span />
-          {cols.map((c, i) => <span key={i} className="overflow-visible whitespace-nowrap text-[11px] leading-4 text-neutral-400" aria-hidden="true">{c[0] && (i === 0 || c[0].slice(5, 7) !== cols[i - 1][0]?.slice(5, 7)) ? `${+c[0].slice(5, 7)}월` : ""}</span>)}
+          {cols.map((c, i) => <span key={i} className="overflow-visible whitespace-nowrap text-[11px] leading-4 text-neutral-400" aria-hidden="true">{c[0] && (i === 0 || c[0].slice(5, 7) !== cols[i - 1][0]?.slice(5, 7)) ? (isEn ? monthName(+c[0].slice(0, 4), +c[0].slice(5, 7), "short") : `${+c[0].slice(5, 7)}월`) : ""}</span>)}
           {[0, 1, 2, 3, 4, 5, 6].map((w) => [
-            <span key={`w${w}`} className="self-center text-[10.5px] text-neutral-400" aria-hidden="true">{["", "월", "", "수", "", "금", ""][w]}</span>,
+            <span key={`w${w}`} className="self-center text-[10.5px] text-neutral-400" aria-hidden="true">{(isEn ? ["", "Mon", "", "Wed", "", "Fri", ""] : ["", "월", "", "수", "", "금", ""])[w]}</span>,
             ...cols.map((c, ci) => {
               const d = c[w];
               if (!d) return <span key={`${ci}-${w}`} />;
@@ -297,7 +301,7 @@ function ActivityHeatmap({ today }: { today: string }) {
           ])}
         </div>
         <div className="mt-3 flex items-center justify-end gap-1 text-[11.5px] text-neutral-500">
-          적게<span className="h-[11px] w-[11px] rounded-[3px] bg-neutral-200/60" />{LEVELS.slice(1).map((l) => <span key={l.h} className="h-[11px] w-[11px] rounded-[3px]" style={{ background: l.c }} />)}많이
+          {t("적게")}<span className="h-[11px] w-[11px] rounded-[3px] bg-neutral-200/60" />{LEVELS.slice(1).map((l) => <span key={l.h} className="h-[11px] w-[11px] rounded-[3px]" style={{ background: l.c }} />)}{t("많이")}
         </div>
       </div>
     </section>
