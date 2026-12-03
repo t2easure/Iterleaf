@@ -12,8 +12,6 @@
 
 <br>
 
-<p align="center"><img src="docs/screenshots/today-light.jpg" width="880" alt="Iterleaf 오늘 화면"></p>
-
 <table align="center">
 <tr>
 <td align="center" width="260"><img src="docs/brand/plan.svg" width="34" alt=""><br><b>Plan</b><br><sub>나에게 맞는 계획</sub></td>
@@ -49,6 +47,8 @@ Iterleaf는 이러한 불편함에서 시작되었습니다.
 <br>
 
 ## 둘러보기
+
+<p align="center"><img src="docs/screenshots/today-light.jpg" width="880" alt="Iterleaf 오늘 화면"></p>
 
 ### 오늘
 오늘 할 공부, 타이머, 오늘 공부한 시간과 세 겹 링(공부·복습·퀴즈), 시험까지 남은 날과 과목별 준비도를 한 화면에서 봅니다. 공부 항목을 체크하면 진행률이 오르고 남은 일정이 다시 짜입니다.
