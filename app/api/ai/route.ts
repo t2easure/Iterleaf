@@ -56,7 +56,10 @@ export async function POST(req: Request) {
   if (b.action === "use") { setProvider(p); return Response.json({ ok: true }); }
   if (b.action === "logout") {
     const r = await run(binFor(p), p === "claude" ? ["auth", "logout"] : ["logout"]);
-    return r.code === 0 ? Response.json({ ok: true }) : Response.json({ error: "로그아웃하지 못했어요." }, { status: 500 });
+    // 끊은 뒤 상태를 다시 확인한다: 명령이 성공해도 로그인이 남아 있으면 그대로 알린다
+    const after = await status(p);
+    if (r.code !== 0 || after.loggedIn) return Response.json({ error: `연결을 끊지 못했어요.${r.out.trim() ? ` (${r.out.trim().slice(-200)})` : ""}` }, { status: 500 });
+    return Response.json({ ok: true });
   }
   if (b.action === "login") {
     pending?.child.kill();

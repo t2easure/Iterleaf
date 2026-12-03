@@ -6,7 +6,7 @@ set -e
 DIR="$HOME/Iterleaf"
 echo "Iterleaf를 받는 중이에요…"
 mkdir -p "$DIR"
-curl -fsSL https://github.com/t2easure/Iterleaf/archive/refs/heads/main.tar.gz | tar -xz --strip-components 1 -C "$DIR"
+curl -fsSL https://github.com/t2easure/Iterleaf/archive/refs/heads/main.tar.gz | tar -xzm --strip-components 1 -C "$DIR"  # -m: 받은 시각으로 표시해 새 버전이면 다시 빌드되게
 chmod +x "$DIR/시작하기.command"
 # 바탕화면 실행 아이콘: 이 Mac에서 만든 파일이라 '확인되지 않은 개발자' 경고 없이 더블클릭으로 열린다
 LAUNCH="$HOME/Desktop/Iterleaf 시작.command"

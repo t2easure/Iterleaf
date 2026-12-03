@@ -11,6 +11,7 @@ export function startAutosave() {
   if (!canMakeNotes()) return () => {};
   const save = () => {
     const d = dataOf(useStore.getState());
+    if (!d.subjects.some((s) => !s.sample) && !d.logs.length && !d.materials.length) return; // 예시뿐이면 저장본을 건드리지 않는다
     const body = JSON.stringify({ data: d, side: sideDataOf(useSide.getState()) });
     if (body === last) return;
     fetch("/api/data", { method: "POST", headers: { "content-type": "application/json" }, body }).then((r) => { if (r.ok) last = body; }).catch(() => {});

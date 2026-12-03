@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import { del } from "idb-keyval";
 import type { Availability, Material, Pin, ProgressLog, Subject, Task } from "./types";
 import type { SavedPlan } from "./scheduler";
+import { sampleData } from "./sample";
 import { EVENING, seedColorUpdate, seedPins, seedPractice, seedShortNames } from "./seed";
 
 export type Data = {
@@ -105,9 +106,8 @@ export function migrateData(d: any): Data {
 export const useStore = create<Store>()(
   persist(
     (set, get) => ({
-      // 처음 여는 사람은 빈 상태에서 시작한다 (예전 기본 데이터는 seed.ts에 남아 옛 저장본 변환에만 쓴다)
-      subjects: [],
-      tasks: [],
+      // 처음 여는 사람은 예시 과목 2개로 시작한다 (예전 기본 데이터는 seed.ts에 남아 옛 저장본 변환에만 쓴다)
+      ...sampleData(),
       availability: { weekday: 3, weekend: 6, overrides: {} },
       logs: [],
       materials: [],
@@ -168,7 +168,8 @@ export const useStore = create<Store>()(
         });
       },
       /** 과목 편집 저장: 과목 정보와 그 과목의 공부 항목 목록을 한 번에 바꾼다 */
-      saveSubject: (s, tasks) => {
+      saveSubject: (raw, tasks) => {
+        const { sample: _s, ...s } = raw; // 예시 과목도 고쳐 저장하면 내 과목이 된다
         const keep = new Set(tasks.map((t) => t.id));
         const removed = new Set(get().tasks.filter((t) => t.subjectId === s.id && !keep.has(t.id)).map((t) => t.id));
         get().commit("과목을 저장했어요", {

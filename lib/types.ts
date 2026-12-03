@@ -4,6 +4,7 @@ export type Subject = {
   shortName: string; // 화면 대부분에서 쓰는 짧은 이름
   examDate: string;
   color: string;
+  sample?: boolean; // 처음 열었을 때 넣어 둔 예시 과목
 };
 
 export type Task = {

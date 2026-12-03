@@ -42,7 +42,8 @@ export async function POST(req: Request) {
   const j = JSON.parse(body);
   if (!j?.data || !Array.isArray(j.data.subjects) || !Array.isArray(j.data.tasks)) return Response.json({ error: "형식이 아니에요" }, { status: 400 });
   // 빈 브라우저가 열리자마자 보내는 빈 데이터가 기존 기록을 덮어쓰지 않게 막는다
-  const empty = (d: { subjects?: unknown[]; logs?: unknown[]; materials?: unknown[] }) => !d.subjects?.length && !d.logs?.length && !d.materials?.length;
+  // 예시 과목만 있는 것도 빈 데이터로 본다 (처음 연 브라우저)
+  const empty = (d: { subjects?: { sample?: boolean }[]; logs?: unknown[]; materials?: unknown[] }) => !d.subjects?.some((s) => !s.sample) && !d.logs?.length && !d.materials?.length;
   if (empty(j.data)) {
     try { const old = JSON.parse(await readFile(path.join(ROOT, "autosave.json"), "utf8")); if (old?.data && !empty(old.data)) return Response.json({ ok: false, skipped: "빈 데이터로 덮어쓰지 않았어요" }); } catch { /* 저장본 없음 */ }
   }

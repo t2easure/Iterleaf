@@ -59,6 +59,7 @@ export default function Subjects({ schedule, today, selected, onSelect }: { sche
                   <span className="flex items-center gap-2">
                     <Dot color={s.color} className="h-2.5 w-2.5" />
                     <span className="text-[14.5px] font-semibold">{s.shortName}</span>
+                    {s.sample && <span className="rounded-md bg-accent-soft px-1.5 py-px text-[11px] font-semibold text-accent">예시</span>}
                     <span className="ml-auto whitespace-nowrap text-[12px] tabular-nums text-neutral-600">{fmtMD(s.examDate)} · <b className={s.examDate === today ? "text-[#b3452f]" : "text-neutral-800"}>{s.examDate < today ? "시험 종료" : dday(today, s.examDate)}</b></span>
                   </span>
                   <Bar value={st.progress} color={s.color} className="my-1.5" label={`${s.shortName} 진행률`} />
@@ -157,6 +158,7 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
           <div className="min-w-64 flex-1">
             <span className="mb-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold" style={{ ...tint(subject.color, 16), viewTransitionName: `subj-${subject.id}` }}><Dot color={subject.color} className="h-2 w-2" />{subject.shortName}</span>
             <h2 className="w-fit text-[26px] font-bold leading-tight tracking-[-0.03em] [view-transition-name:subj-title]">{subject.name}</h2>
+            {subject.sample && <p className="animate-fade mt-2 w-fit rounded-lg bg-accent-soft px-2.5 py-1 text-[12.5px] text-accent-strong">예시 과목이에요. &apos;수정&apos;을 눌러 내 과목으로 바꾸거나, 수정 화면에서 지워도 돼요.</p>}
             <p className="mt-1.5 text-[14px] text-neutral-500">{fmtDayLong(subject.examDate)} 시험 · <b className={subject.examDate === today ? "text-[#b3452f]" : "text-neutral-800"}>{subject.examDate < today ? "시험 종료" : dday(today, subject.examDate)}</b>
 </p>
           </div>
