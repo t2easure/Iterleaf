@@ -8,6 +8,7 @@ import { useStore } from "@/lib/store";
 import { answerQuiz, useSide, type ChatMsg } from "@/lib/side";
 import { chapterStats, mockRanges, rangeText } from "@/lib/review";
 import { fmtClock } from "@/lib/format";
+import { seoulToday } from "@/lib/scheduler";
 import { openMaterial } from "@/lib/files";
 import { insertImagePage } from "@/lib/pdfEdit";
 import { canMakeNotes } from "@/lib/notes";
@@ -351,10 +352,11 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
   };
   // 모의고사 범위: 공부한 곳까지 미리 고르고, 진행 중인 항목은 본 쪽까지만
   // 퀴즈(kind: quiz)도 같은 범위 고르기를 쓴다
+  const [review, setReview] = useState(false); // 복습 묶음 (틀린 문제·약점 노트·한 장 요약)
   const [mock, setMock] = useState<null | { kind: "mock" | "quiz"; sel: string[]; whole: boolean; extra: string; count: number }>(null);
   const ranges = sid ? mockRanges(tasks, logs, materials, sid) : [];
   const openMock = (whole = false, kind: "mock" | "quiz" = "mock") => setMock({ kind, sel: ranges.filter((r) => r.studied).map((r) => r.id), whole, extra: "", count: kind === "quiz" ? 5 : 15 });
-  useEffect(() => setMock(null), [sid]); // 과목을 바꾸면 범위도 다시 고른다
+  useEffect(() => { setMock(null); setReview(false); }, [sid]); // 과목을 바꾸면 범위도 다시 고른다
   const startMock = () => {
     if (!mock) return;
     const rows = ranges.filter((r) => mock.sel.includes(r.id));
@@ -467,12 +469,32 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
             </div>
           </div>
         )}
+        {review && (
+          <div className="animate-rise mb-2.5 rounded-2xl bg-surface p-2" role="group" aria-label={t("복습")}>
+            <div className="mb-1 flex items-center gap-2 px-1.5">
+              <p className="text-[13.5px] font-semibold">{t("복습")}</p>
+              <button className={`${ui.icon} ml-auto h-7 w-7`} onClick={() => setReview(false)} aria-label={t("복습 닫기")}><Icon name="x" className="h-3.5 w-3.5" /></button>
+            </div>
+            {/* 복습 방법을 한곳에: 틀린 문제 → 약점 노트 → 한 장 요약 */}
+            {([
+              { key: "retry", title: t("틀린 문제 다시 풀기"), desc: wrongHere.length ? t("{n}개 · 오늘 다시 볼 차례 {d}개", { n: wrongHere.length, d: wrongHere.filter((w) => !w.due || w.due <= seoulToday()).length }) : t("아직 틀린 문제가 없어요"), off: !wrongHere.length, run: retry },
+              { key: "weak", title: t("약점 노트"), desc: t("질문 기록·틀린 문제·메모로 한 장 정리"), off: busy, run: () => ask("weak") },
+              { key: "sheet", title: t("한 장 요약"), desc: t("시험 직전에 볼 A4 한 장"), off: busy, run: () => ask("sheet", { text: "" }) },
+            ]).map((x) => (
+              <button key={x.key} disabled={x.off} onClick={() => { setReview(false); x.run(); }}
+                className="flex w-full items-baseline gap-2 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-paper disabled:opacity-50 disabled:hover:bg-transparent">
+                <span className="shrink-0 text-[13px] font-medium">{x.title}</span>
+                <span className="min-w-0 truncate text-[12px] text-neutral-500">{x.desc}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mb-2 flex flex-wrap gap-1.5">
-          <button className={`${ui.soft} h-7 text-[12.5px]`} disabled={busy} onClick={() => (text.trim() ? ask("quiz") : mock?.kind === "quiz" ? setMock(null) : openMock(false, "quiz"))} aria-expanded={mock?.kind === "quiz"} title={t("범위를 고르고 퀴즈 풀기 (입력 칸에 범위를 적으면 바로 그 범위로)")}><Icon name="check" className="h-3.5 w-3.5" />{t("퀴즈")}</button>
-          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => (mock?.kind === "mock" ? setMock(null) : openMock())} aria-expanded={mock?.kind === "mock"} title={t("범위를 고르고 시간을 재며 풀기")}>{t("모의고사")}</button>
-          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => ask("weak")} title={t("질문 기록·틀린 문제·메모로 한 장 정리")}><Icon name="sparkles" className="h-3.5 w-3.5" />{t("약점 노트")}</button>
-          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => ask("sheet", { text: "" })} title={t("시험 직전에 볼 A4 한 장")}>{t("한 장 요약")}</button>
-          {wrongHere.length > 0 && <button className={`${ui.ghost} h-7 text-[12.5px] text-[#b3452f]`} onClick={retry}>{t("틀린 문제 {n}개 다시 풀기", { n: wrongHere.length })}</button>}
+          <button className={`${ui.soft} h-7 text-[12.5px]`} disabled={busy} onClick={() => { setReview(false); text.trim() ? ask("quiz") : mock?.kind === "quiz" ? setMock(null) : openMock(false, "quiz"); }} aria-expanded={mock?.kind === "quiz"} title={t("범위를 고르고 퀴즈 풀기 (입력 칸에 범위를 적으면 바로 그 범위로)")}><Icon name="check" className="h-3.5 w-3.5" />{t("퀴즈")}</button>
+          <button className={`${ui.ghost} h-7 text-[12.5px]`} disabled={busy} onClick={() => { setReview(false); mock?.kind === "mock" ? setMock(null) : openMock(); }} aria-expanded={mock?.kind === "mock"} title={t("범위를 고르고 시간을 재며 풀기")}>{t("모의고사")}</button>
+          <button className={`${ui.ghost} h-7 text-[12.5px]`} onClick={() => { setMock(null); setReview(!review); }} aria-expanded={review} title={t("틀린 문제·약점 노트·한 장 요약")}>
+            <Icon name="sparkles" className="h-3.5 w-3.5" />{t("복습")}{wrongHere.length > 0 && <span className="rounded-full bg-[#fbe7e2] px-1.5 text-[11px] font-semibold tabular-nums text-[#b3452f]">{wrongHere.length}</span>}
+          </button>
         </div>
         <div className="rounded-xl bg-surface p-1.5 shadow-soft">
         {quote && (
