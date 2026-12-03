@@ -76,6 +76,20 @@ describe("날짜 지정·공부 가능 시간 변경", () => {
     expect(r.pins).toEqual([{ taskId: "db-1", date: "2026-12-02", hours: 2 }]);
     expect(r.availability.overrides["2026-12-02"].hours).toBe(5);
   });
+  it("그날 하겠다고 고정한 공부는 공부 가능 시간을 넘어도 그날 다 들어간다 (오늘 이미 한 공부 포함)", async () => {
+    const { applyPlanChanges } = await import("./llm");
+    const { buildSchedule } = await import("./scheduler");
+    const today = "2026-12-02";
+    const db = seedTasks.filter((t) => t.subjectId === "db").sort((a, b) => a.order - b.order).slice(0, 3);
+    const logs = [{ id: "l", date: today, taskId: seedTasks.find((t) => t.subjectId !== "db")!.id, hoursSpent: 4, fractionDelta: 0.2 }];
+    const changes = db.map((t) => ({ op: "pin" as const, taskId: t.id, date: today, hours: t.estHours * (1 - t.doneFraction) }));
+    const r = applyPlanChanges([], { weekday: 5, weekend: 8, overrides: {} }, seedTasks, changes, logs);
+    const want = changes.reduce((a, c) => a + c.hours, 0);
+    expect(r.availability.overrides[today].hours).toBeGreaterThanOrEqual(want + 4);
+    const s = buildSchedule({ subjects: seedSubjects, tasks: seedTasks, availability: r.availability, logs, pins: r.pins, today });
+    for (const t of db) expect(s.days[0].slots.find((x) => x.taskId === t.id)?.hours ?? 0, t.title).toBeGreaterThanOrEqual(t.estHours * (1 - t.doneFraction) - 0.5);
+    expect(s.conflicts.filter((c) => c.includes("모자라"))).toEqual([]);
+  });
 });
 
 describe("앱 안 채팅 (계획 조정)", () => {

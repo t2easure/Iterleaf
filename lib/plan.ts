@@ -71,7 +71,7 @@ export async function replanAI(instruction: string, ctx: { today: string; schedu
   const cur = useStore.getState();
   const next = applyChanges(cur.tasks, changes, () => uid());
   const newLogs = progressLogs(cur.tasks, changes, ctx.today, () => uid());
-  const plan = applyPlanChanges(cur.pins, cur.availability, next, changes);
+  const plan = applyPlanChanges(cur.pins, cur.availability, next, changes, [...cur.logs, ...newLogs]);
   cur.commit(tr("일정을 다시 짰어요"), { subjects: applySubjectChanges(cur.subjects, changes), tasks: next, logs: [...cur.logs, ...newLogs], pins: plan.pins, availability: plan.availability });
   useStore.getState().savePlan(undefined); // 날짜 배치는 처음부터 다시
   return { applied: changes.length, prose };

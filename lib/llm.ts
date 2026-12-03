@@ -1,5 +1,5 @@
 import type { Availability, Material, Pin, ProgressLog, Subject, Task } from "./types";
-import type { Schedule } from "./scheduler";
+import { hoursFor, type Schedule } from "./scheduler";
 import { fmtH, fmtMD, KIND } from "./format";
 import { t as tr } from "./i18n";
 
@@ -34,7 +34,7 @@ export function buildPrompt(p: {
     "1) 진도 반영: 아래 '진도 메모'는 내가 자유롭게 쓴 말이야 (예: '선대 치트시트 p.12까지', '경제 lec9까지', '고윳값 전까지'). Project 문서와 자료함 목록을 대조해서 어느 Task가 몇 % 끝났는지로 바꿔줘. done은 그 Task의 누적 완료 %(0~100)야. 쪽수가 있으면 쪽 비율로 계산해. 걸린 시간을 말했을 때만 hoursSpent를 넣어.",
     "   메모가 애매하면 추측하지 말고 먼저 물어봐.",
     "2) 계획 조정 (필요할 때만): 예상 시간 조정, Task 쪼개기·추가·삭제, 과목 안 순서 변경, 종류 구분(study=개념 공부, practice=문제풀이·실습, review=복습·최종 정리).",
-    "3) 날짜 지정: 내가 '오늘은 X랑 Y 할래', '토요일에 Z 몰아서'처럼 말하면 pin으로 그 날짜에 그 Task를 몇 시간 할지 정해. 하루 2과목, 그날 공부 가능 시간 안에서 정하고, 넘치면 어떻게 할지 먼저 물어봐. 공부 가능 시간 자체를 바꾸자고 하면 hours로.",
+    "3) 날짜 지정: 내가 '오늘은 X랑 Y 할래', '토요일에 Z 몰아서', 'X 다 오늘로'처럼 말하면 pin으로 그 날짜에 그 Task를 넣어. 내가 말한 Task는 하나도 빼지 말고 전부 그 날짜에 넣고, 시간은 따로 말하지 않으면 그 Task의 남은 시간 전부로 해. 그날 공부 가능 시간을 넘어도 괜찮아(앱이 그날 시간을 자동으로 늘린다). 단, 한 날짜에 고정할 수 있는 과목은 2개까지야. 공부 가능 시간 자체를 바꾸자고 하면 hours로.",
     "4) 시험 날짜: 내가 시험 날짜가 바뀌었다거나 틀렸다고 하면(예: '경제 시험 12일이야') exam으로 그 과목의 시험 날짜를 바꿔. 날짜만 바꾸면 앱이 그 날짜 기준으로 다시 배치해. 연도가 없으면 오늘 이후 가장 가까운 그 날짜로.",
     "5) 그 밖의 앱 설정도 전부 바꿀 수 있어: 과목 정보(subject: 이름·짧은 이름·시험일·색), 새 과목(addSubject, subjectId는 영문 소문자로 새로 지어. 같은 답에서 그 과목의 Task를 add로 함께 넣어도 돼), 과목 삭제(removeSubject), 평일·주말 기본 공부 시간(weekly), 날짜 고정 풀기(unpin).",
     "앱에서 바꿀 수 있는 건 '앱에서 직접 바꿔'라고 하지 말고 네가 JSON으로 바꿔. 정말 못 하는 것(파일 올리기, 정리본 만들기 같은 것)만 어디서 하는지 알려 줘.",
@@ -50,7 +50,7 @@ export function buildPrompt(p: {
       p.tasks
         .filter((t) => t.subjectId === s.id)
         .sort((a, b) => a.order - b.order)
-        .map((t) => `- [${t.id}] ${s.id} | ${t.title} | 예상 ${t.estHours}h | ${t.kind}${t.amount ? ` | ${t.amount}p` : ""}${t.pages ? ` | 자료 '${p.materials.find((m) => m.id === t.pages!.materialId)?.title}' p.${t.pages.start}–${t.pages.end} (진도 메모에 쪽수가 나오면 이 범위 기준으로 %를 계산)` : ""} | 완료 ${Math.round(t.doneFraction * 100)}%`),
+        .map((t) => `- [${t.id}] ${s.id} | ${t.title} | 예상 ${t.estHours}h | 남은 ${Math.ceil((p.schedule.remaining[t.id] ?? 0) * 2) / 2}h | ${t.kind}${t.amount ? ` | ${t.amount}p` : ""}${t.pages ? ` | 자료 '${p.materials.find((m) => m.id === t.pages!.materialId)?.title}' p.${t.pages.start}–${t.pages.end} (진도 메모에 쪽수가 나오면 이 범위 기준으로 %를 계산)` : ""} | 완료 ${Math.round(t.doneFraction * 100)}%`),
     ),
     "",
     "## 날짜별 공부 가능 시간과 현재 배치",
@@ -305,7 +305,7 @@ export function applySubjectChanges(subjects: Subject[], changes: Change[]) {
 }
 
 /** 날짜 지정(pin)·공부 가능 시간(hours) 변경을 고정 목록과 공부 가능 시간에 반영한다 (지운 항목의 고정은 뺀다) */
-export function applyPlanChanges(pins: Pin[], availability: Availability, tasks: Task[], changes: Change[]) {
+export function applyPlanChanges(pins: Pin[], availability: Availability, tasks: Task[], changes: Change[], logs: ProgressLog[] = []) {
   let nextPins = pins.filter((p) => tasks.some((t) => t.id === p.taskId));
   const overrides = { ...availability.overrides };
   for (const c of changes) {
@@ -315,7 +315,13 @@ export function applyPlanChanges(pins: Pin[], availability: Availability, tasks:
   }
   const weekly = [...changes].reverse().find((c): c is Extract<Change, { op: "weekly" }> => c.op === "weekly");
   const half = (h: number) => Math.round(h * 2) / 2;
-  return { pins: nextPins, availability: { ...availability, overrides, ...(weekly?.weekday !== undefined && { weekday: half(weekly.weekday) }), ...(weekly?.weekend !== undefined && { weekend: half(weekly.weekend) }) } };
+  const next = { ...availability, overrides, ...(weekly?.weekday !== undefined && { weekday: half(weekly.weekday) }), ...(weekly?.weekend !== undefined && { weekend: half(weekly.weekend) }) };
+  // 그날 하겠다고 고정한 만큼은 그날 공부 가능 시간을 늘린다 (모자라면 계산기가 고정을 잘라 다른 날로 보내기 때문)
+  for (const date of new Set(changes.filter((c) => c.op === "pin").map((c) => (c as { date: string }).date))) {
+    const need = nextPins.filter((p) => p.date === date).reduce((a, p) => a + p.hours, 0) + logs.filter((l) => l.date === date).reduce((a, l) => a + l.hoursSpent, 0);
+    if (need > hoursFor(next, date)) overrides[date] = { hours: Math.ceil(need * 2) / 2, note: overrides[date]?.note ?? "" };
+  }
+  return { pins: nextPins, availability: next };
 }
 
 /** Claude 답에서 사람이 읽을 글과 변경 JSON을 나눈다. JSON(changes 배열)이 없으면 글 전체가 답이다. */

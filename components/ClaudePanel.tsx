@@ -70,7 +70,7 @@ export default function ClaudePanel({ schedule, today }: { schedule: Schedule; t
     let j = 0;
     const logIds = chosen.map(() => uid());
     const newLogs = progressLogs(tasks, chosen, today, () => logIds[j++]);
-    const plan = applyPlanChanges(pins, availability, next, chosen);
+    const plan = applyPlanChanges(pins, availability, next, chosen, [...logs, ...newLogs]);
     // 앱과 똑같이 지금 일정을 기준으로 다시 짠다 (미리보기 = 적용 결과)
     const nextSubjects = applySubjectChanges(subjects, chosen);
     const after = buildSchedule({ subjects: nextSubjects, tasks: next, availability: plan.availability, logs: [...logs, ...newLogs], pins: plan.pins, today, baseline: schedule });
