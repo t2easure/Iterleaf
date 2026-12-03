@@ -9,6 +9,9 @@ import { t } from "@/lib/i18n";
 const KEY = "study-planner-seen-alerts", CLEARED = "study-planner-cleared-alerts";
 const read = (k = KEY): string[] => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch { return []; } };
 
+/** 같은 경고인지: 시간·분·% 숫자만 바뀐 문구는 같은 경고로 본다 (일정을 조금 바꿀 때마다 다시 뜨지 않게) */
+const alertKey = (n: string) => n.replace(/\d+(?:\.\d+)?\s*(?:시간|분|h|m|%)/g, "#").replace(/#(?:\s+#)+/g, "#");
+
 /** 일정 경고: '확인'한 문구는 작은 표시로 접고, '지우기'한 문구는 표시까지 없앤다(오늘·전체 일정 공통). 새 경고가 생기면 다시 펼친다 */
 export function useAlerts(schedule: Schedule) {
   const subjects = useStore((s) => s.subjects);
@@ -16,11 +19,14 @@ export function useAlerts(schedule: Schedule) {
   const alerts = [...schedule.conflicts, ...schedule.shortages.map((x) => `${short(x.subjectId)} ${t("{h} 부족", { h: fmtH(x.hours) })} · ${x.reason}`), ...schedule.notes];
   const [seen, setSeen] = useState<string[]>(read);
   const [reopen, setReopen] = useState(false);
-  const open = alerts.length > 0 && (reopen || alerts.some((n) => !seen.includes(n)));
+  const keys = alerts.map(alertKey);
+  const open = alerts.length > 0 && (reopen || keys.some((k) => !seen.map(alertKey).includes(k)));
   const [cleared, setCleared] = useState<string[]>(() => read(CLEARED));
-  const dismiss = () => { setSeen(alerts); setReopen(false); localStorage.setItem(KEY, JSON.stringify(alerts)); };
-  const clear = () => { dismiss(); setCleared(alerts); localStorage.setItem(CLEARED, JSON.stringify(alerts)); };
-  const chip = !open && alerts.some((n) => !cleared.includes(n));
+  // 본 경고는 쌓아 둔다: 잠깐 사라졌다 다시 생겨도 새 경고로 치지 않는다
+  const remember = (k: string, old: string[]) => { const v = [...new Set([...old.map(alertKey), ...keys])].slice(-300); localStorage.setItem(k, JSON.stringify(v)); return v; };
+  const dismiss = () => { setSeen(remember(KEY, seen)); setReopen(false); };
+  const clear = () => { dismiss(); setCleared(remember(CLEARED, cleared)); };
+  const chip = !open && keys.some((k) => !cleared.map(alertKey).includes(k));
   return { alerts, open, chip, dismiss, clear, reopen: () => setReopen(true) };
 }
 
