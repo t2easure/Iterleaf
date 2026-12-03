@@ -7,7 +7,6 @@ import type { Task } from "@/lib/types";
 import { Dot, Icon, Segmented, Sheet, StackBar, tint, ui } from "./ui";
 import { MoveSheet, PinSheet, TaskPicker } from "./sheets";
 import { ReplanSheet } from "./ReplanSheet";
-import { WhatIfSheet } from "./WhatIfSheet";
 import { useFlip } from "@/lib/flip";
 import { dayInfo, type DayInfo } from "./dayData";
 import { t, isEn } from "@/lib/i18n";
@@ -27,7 +26,6 @@ export default function Plan({ schedule, today, onReplan }: { schedule: Schedule
   const [filter, setFilter] = useState<string | null>(null);
   const [openDate, setOpenDate] = useState<string | null>(null);
   const [replan, setReplan] = useState(false);
-  const [whatIf, setWhatIf] = useState(false);
   const [showPast, setShowPast] = useState(false);
   const sub = (id: string) => subjects.find((s) => s.id === id);
   const sorted = [...subjects].sort((a, b) => a.examDate.localeCompare(b.examDate));
@@ -47,9 +45,6 @@ export default function Plan({ schedule, today, onReplan }: { schedule: Schedule
         {view === "calendar" && <Segmented label={t("범위")} value={range} onChange={setRange} options={[{ value: "exam", label: t("시험기간") }, { value: "month", label: t("월 전체") }]} />}
         <button className={ui.ghost} onClick={() => setReplan(true)} title={t("지시사항을 적어 다시 짜요")}>
           <Icon name="sparkles" className="h-4 w-4" />{t("다시 짜기")}
-        </button>
-        <button className={ui.ghost} onClick={() => setWhatIf(true)} title={t("쉬거나 시간을 바꾸면 시험까지 다 할 수 있는지 미리 봐요")}>
-          <Icon name="clock" className="h-4 w-4" />{t("만약에")}
         </button>
         <div className="ml-auto flex flex-wrap gap-1" role="group" aria-label={t("과목 필터")}>
           {[{ id: null as string | null, shortName: t("전체"), color: "" }, ...sorted].map((s) => (
@@ -86,7 +81,6 @@ export default function Plan({ schedule, today, onReplan }: { schedule: Schedule
       </div>
 
       {openDate && <DaySheet date={openDate} today={today} schedule={schedule} past={openDate < today} onClose={() => setOpenDate(null)} />}
-      {whatIf && <WhatIfSheet today={today} onClose={() => setWhatIf(false)} />}
       {replan && <ReplanSheet schedule={schedule} today={today} onRule={onReplan} onClose={() => setReplan(false)} />}
     </div>
   );

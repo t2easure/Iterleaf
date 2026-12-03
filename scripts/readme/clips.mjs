@@ -151,18 +151,6 @@ const CLIPS = {
     await p.getByRole("button", { name: new RegExp(T("이어서 공부하기")) }).first().click();
     await p.waitForTimeout(3500);
   },
-  // 만약에: 오늘 쉬거나 시간을 바꾸면 시험까지 다 할 수 있는지
-  whatif: async (p) => {
-    await nav(p, "전체 일정"); await p.waitForTimeout(1200);
-    await p.getByRole("button", { name: T("만약에"), exact: true }).click(); await p.waitForTimeout(1400);
-    const d = p.getByRole("dialog");
-    await d.getByText(T("오늘 쉬기")).click(); await p.waitForTimeout(1500);
-    const r = d.locator("input[type=range]"), b = await r.boundingBox();
-    await p.mouse.move(b.x + b.width * 0.5, b.y + b.height / 2); await p.mouse.down();
-    await p.mouse.move(b.x + b.width * 0.1, b.y + b.height / 2, { steps: 20 }); await p.mouse.up(); await p.waitForTimeout(1800);
-    for (let i = 0; i < 4; i++) { await d.getByRole("button", { name: T("{label} 30분 늘리기", { label: T("주말 하루") }) }).click(); await p.waitForTimeout(450); }
-    await p.waitForTimeout(2200);
-  },
 };
 
 for (const [name, fn] of Object.entries(CLIPS)) if (!only.length || only.includes(name)) await record(name, fn);
