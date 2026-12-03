@@ -1,7 +1,7 @@
 // README 캡처·움직이는 미리보기에 쓰는 가상 예시 데이터 (브라우저 안에서 실행: p.evaluate(seed)). 화면 언어가 영어면 영어 데이터
 export function seed() {
   const en = localStorage.getItem("iterleaf-lang") === "en", L2 = (ko, e) => (en ? e : ko);
-  const day = (n) => { const d = new Date(Date.now() - 5 * 3600e3 + n * 864e5); return d.toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }); };
+  const day = (n) => { const d = new Date(Date.now() - 5 * 3600e3 + n * 864e5); return d.toLocaleDateString("en-CA"); };
   const subjects = [
     { id: "la", name: L2("선형대수", "Linear Algebra"), shortName: L2("선대", "LinAlg"), examDate: day(5), color: "#cf7a6d" },
     { id: "ds", name: L2("자료구조", "Data Structures"), shortName: L2("자구", "DS"), examDate: day(7), color: "#6d8ec3" },

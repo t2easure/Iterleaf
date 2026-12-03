@@ -51,7 +51,7 @@ export async function POST(req: Request) {
   await mkdir(path.join(ROOT, "daily"), { recursive: true });
   await writeFile(path.join(ROOT, "autosave.json.tmp"), out);
   await writeFile(path.join(ROOT, "autosave.json"), out); // 같은 내용으로 두 번: 쓰다 끊겨도 tmp가 남는다
-  await writeFile(path.join(ROOT, "daily", `${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" })}.json`), out);
+  await writeFile(path.join(ROOT, "daily", `${new Date().toLocaleDateString("en-CA")}.json`), out);
   await icloudCopy(out).catch(() => {}); // iCloud가 없거나 실패해도 로컬 저장은 이미 끝났다
   const days = (await readdir(path.join(ROOT, "daily"))).sort();
   for (const d of days.slice(0, -30)) await rm(path.join(ROOT, "daily", d));
@@ -64,7 +64,7 @@ let lastIcloud = 0;
 async function icloudCopy(out: string) {
   if (!existsSync(ICLOUD)) return;
   const dir = path.join(ICLOUD, "study-planner-backup");
-  const today = path.join(dir, `${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" })}.json`);
+  const today = path.join(dir, `${new Date().toLocaleDateString("en-CA")}.json`);
   await mkdir(path.join(dir, "files"), { recursive: true });
   if (Date.now() - lastIcloud > 10 * 60_000) { await writeFile(path.join(dir, "latest.json"), out); lastIcloud = Date.now(); } // 10분에 한 번
 

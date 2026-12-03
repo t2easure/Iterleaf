@@ -10,7 +10,7 @@ import { t } from "@/lib/i18n";
 
 // ---------- 밤 공부 모드: 자동(밤 10시~아침 6시)·낮·밤 ----------
 export type ThemeMode = "auto" | "light" | "night";
-const seoulHour = () => +new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23" });
+const seoulHour = () => +new Date().toLocaleString("en-US", { hour: "numeric", hourCycle: "h23" });
 export const isNightNow = (mode: ThemeMode) => mode === "night" || (mode === "auto" && (seoulHour() >= 22 || seoulHour() < 6));
 export function useThemeMode() {
   const mode = useSide((s) => s.theme);

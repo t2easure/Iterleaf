@@ -64,7 +64,8 @@ export const daysBetween = (a: string, b: string) =>
   Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
 /** 공부 날짜 기준의 오늘: 새벽 5시 전까지는 전날로 친다 (밤새 공부한 것도 그날 기록) */
 export const DAY_START_HOUR = 5;
-export const seoulToday = (now = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date(now - DAY_START_HOUR * 3600_000));
+// 이 컴퓨터의 시간대 기준 오늘 (이름은 예전 그대로: 처음엔 서울 고정이었다)
+export const seoulToday = (now = Date.now()) => new Intl.DateTimeFormat("en-CA").format(new Date(now - DAY_START_HOUR * 3600_000));
 
 export const hoursFor = (a: Availability, d: string) =>
   a.overrides[d]?.hours ?? (isWeekend(d) ? a.weekend : a.weekday);

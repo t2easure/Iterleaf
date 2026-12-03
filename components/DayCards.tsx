@@ -91,8 +91,8 @@ export function ExamEve({ subjects, today }: { subjects: Subject[]; today: strin
 /** 하루 마감 카드: 밤 9시 이후나 오늘 공부를 다 끝냈을 때 */
 export function DayEnd({ today, allDone, schedule }: { today: string; allDone: boolean; schedule: Schedule }) {
   const { logs, tasks, subjects, timer, materials } = useStore();
-  const [hour, setHour] = useState(() => +new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23" }));
-  useEffect(() => { const t = setInterval(() => setHour(+new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23" })), 60_000); return () => clearInterval(t); }, []);
+  const [hour, setHour] = useState(() => +new Date().toLocaleString("en-US", { hour: "numeric", hourCycle: "h23" }));
+  useEffect(() => { const t = setInterval(() => setHour(+new Date().toLocaleString("en-US", { hour: "numeric", hourCycle: "h23" })), 60_000); return () => clearInterval(t); }, []);
   const todays = logs.filter((l) => l.date === today);
   const total = todays.reduce((a, l) => a + l.hoursSpent, 0);
   if (!(allDone || hour >= 21 || hour < 5) || total * 60 < 1 || timer) return null; // 밤 9시 ~ 새벽 5시(아직 그날) // 1분도 안 되면 띄우지 않는다 // 공부 중엔 마감 카드를 띄우지 않는다
