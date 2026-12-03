@@ -183,7 +183,7 @@ export function TripleRing({ today, study, studied, goal }: { today: string; stu
     <div className={`relative rounded-2xl ${party || shine ? "animate-ring-glow" : ""}`} style={{ ["--glow" as string]: "#8f85f0" }}>
       <ul className="space-y-1.5 whitespace-nowrap text-[12.5px] tabular-nums text-neutral-600">
         {rows.map(([label, value], i) => (
-          <li key={label} className="grid grid-cols-[30px_112px_auto] items-center gap-2.5">
+          <li key={label} className="grid grid-cols-[48px_104px_auto] items-center gap-2.5">
             <span className="font-medium">{label}</span>
             <span className="h-1.5 overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${colors[i]} 14%, transparent)` }}>
               <span className="block h-full rounded-full transition-[width] duration-[900ms] ease-[var(--ease-out)]" style={{ width: `${Math.max(0, vals[i]) * 100}%`, background: colors[i] }} />

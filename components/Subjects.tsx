@@ -38,7 +38,7 @@ export default function Subjects({ schedule, today, selected, onSelect }: { sche
   const current = sorted.find((s) => s.id === selected) ?? sorted.find((s) => s.examDate >= today) ?? sorted[0];
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[1080px] space-y-6">
       <header className="flex items-center gap-3">
         <h1 className={ui.h1}>{t("과목")}</h1>
         <button className={`${ui.secondary} ml-auto`} onClick={() => setDraft(blank())}>
@@ -191,15 +191,12 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
       </div>
 
       {!editing && (
-        <div className="spot mt-6 flex items-center gap-5 rounded-2xl bg-surface px-5 py-4" style={{ ["--spot" as string]: subject.color }}>
-          <dl className="grid flex-1 grid-cols-3 gap-4 @xl:grid-cols-5">
-            <div><dt className="text-[12px] font-medium text-neutral-500">{t("진행률")}</dt><dd className="text-[18px] font-bold tabular-nums" style={{ color: `color-mix(in srgb, ${subject.color} 75%, var(--ink))` }}><CountUp value={Math.round(st.progress * 100)} suffix="%" /></dd></div>
-            <div><dt className="text-[12px] font-medium text-neutral-500">{t("완료한 항목")}</dt><dd className="text-[18px] font-bold tabular-nums">{st.done}<span className="text-[14px] font-medium text-neutral-400"> / {st.list.length}</span></dd></div>
-            <div><dt className="text-[12px] font-medium text-neutral-500">{t("남은 공부")}</dt><dd className="text-[18px] font-bold tabular-nums">{fmtH(Math.round(st.left * 2) / 2)}</dd></div>
-            <div title={rd.acc != null ? t("진행률 {p}% · 퀴즈 정답률 {a}% (최근 {n}문제)", { p: Math.round(rd.progress * 100), a: Math.round(rd.acc * 100), n: rd.answered }) : t("퀴즈를 3문제 이상 풀면 정답률도 반영돼요")}><dt className="text-[12px] font-medium text-neutral-500">{t("준비도")}</dt><dd className="text-[18px] font-bold tabular-nums"><CountUp value={Math.round(rd.score * 100)} suffix="%" /></dd></div>
-            <div><dt className="text-[12px] font-medium text-neutral-500">{t("시험까지")}</dt><dd className="text-[18px] font-bold tabular-nums">{subject.examDate < today ? t("종료") : dday(today, subject.examDate)}</dd></div>
-          </dl>
-        </div>
+        // 요약: 카드 없이 한 줄 (시험까지 D-day는 제목 아래와 탭에 이미 있어 뺀다)
+        <dl className="mt-5 flex flex-wrap items-baseline gap-x-10 gap-y-3 border-y border-neutral-200/70 py-3.5">
+          <div className="flex items-baseline gap-2"><dt className="text-[12.5px] text-neutral-500">{t("진행률")}</dt><dd className="text-[20px] font-semibold tabular-nums tracking-tight" style={{ color: `color-mix(in srgb, ${subject.color} 75%, var(--ink))` }}><CountUp value={Math.round(st.progress * 100)} suffix="%" /><span className="ml-1.5 text-[13px] font-medium text-neutral-400">{st.done}/{st.list.length}</span></dd></div>
+          <div className="flex items-baseline gap-2"><dt className="text-[12.5px] text-neutral-500">{t("남은 공부")}</dt><dd className="text-[20px] font-semibold tabular-nums tracking-tight">{fmtH(Math.round(st.left * 2) / 2)}</dd></div>
+          <div className="flex items-baseline gap-2" title={rd.acc != null ? t("진행률 {p}% · 퀴즈 정답률 {a}% (최근 {n}문제)", { p: Math.round(rd.progress * 100), a: Math.round(rd.acc * 100), n: rd.answered }) : t("퀴즈를 3문제 이상 풀면 정답률도 반영돼요")}><dt className="text-[12.5px] text-neutral-500">{t("준비도")}</dt><dd className="text-[20px] font-semibold tabular-nums tracking-tight"><CountUp value={Math.round(rd.score * 100)} suffix="%" /></dd></div>
+        </dl>
       )}
       {weak.length > 0 && !editing && (
         <div className="animate-rise mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-[#fbefe9] px-4 py-3 text-[13.5px] text-[#8a3a28]">

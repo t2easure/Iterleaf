@@ -240,5 +240,7 @@ const en: Record<string, string> = {
   "처음으로": "Reset",
   "이 시간으로 적용": "Apply these hours",
   "적용하면 시간 설정만 바뀌어요. 공부 속도는 가정이라 적용되지 않아요. 바뀐 일정은 '되돌리기'로 되돌릴 수 있어요.": "Applying changes only your hours. Study speed is just an assumption and isn't applied. You can undo the new plan with 'Undo'.",
+  "{n}일 뒤": "{n} days later",
+  "준비도 {n}%": "Readiness {n}%",
 };
 export default en;

@@ -44,7 +44,7 @@ await p.reload(); await p.waitForTimeout(3000);
 const nav = p.getByRole("navigation", { name: T("메뉴") });
 check("예시 데이터: 환영 안내 사라짐", !(await p.locator("body").innerText()).includes(T("AI 연결하기")));
 await p.screenshot({ path: `${OUT}/today-${theme}${sfx}.png` });
-const pin = p.locator(`[aria-label='${T("시험 일정 레일")}'] > div[tabindex]`).first(); await pin.hover(); await p.waitForTimeout(500);
+const pin = p.locator(`[aria-label='${T("시험 일정 레일")}'] [tabindex]`).first(); await pin.hover(); await p.waitForTimeout(500);
 await p.screenshot({ path: `${OUT}/rail-${theme}${sfx}.png`, clip: { x: 228, y: 0, width: 1212, height: 640 } });
 await p.mouse.move(5, 5);
 for (const [name, f] of [[T("전체 일정"), "plan"], [T("공부 기록"), "records"], [T("과목"), "subjects"]]) { await nav.getByRole("button", { name, exact: true }).click(); await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/${f}-${theme}${sfx}.png` }); }

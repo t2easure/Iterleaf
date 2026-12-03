@@ -58,7 +58,7 @@ export default function Records({ schedule, today }: { schedule: Schedule; today
   const byDate = [...new Set(rows.map((l) => l.date))];
 
   return (
-    <div className="space-y-10">
+    <div className="mx-auto max-w-[1160px] space-y-10">
       <header className="flex flex-wrap items-end gap-x-12 gap-y-4">
         <h1 className={`${ui.h1} mr-auto`}>{t("공부 기록")}</h1>
         <dl className="flex gap-10">
@@ -266,7 +266,6 @@ function ActivityHeatmap({ today }: { today: string }) {
   let best = 0, run = 0;
   for (let d = start; d <= today; d = addDays(d, 1)) { run = studied(d) ? run + 1 : 0; best = Math.max(best, run); }
   const inRange = [...byDay].filter(([d, h]) => d >= start && d <= today && h > 0);
-  const total = inRange.reduce((a, [, h]) => a + h, 0);
   const tip = (d: string) => {
     const h = byDay.get(d) ?? 0;
     const parts = [...(bySub.get(d) ?? new Map())].map(([sid, x]) => `${subjects.find((s) => s.id === sid)?.shortName ?? "?"} ${fmtH(x)}`);
@@ -277,8 +276,13 @@ function ActivityHeatmap({ today }: { today: string }) {
       <div className="mb-3 flex flex-wrap items-baseline gap-x-5 gap-y-1">
         <h2 className={ui.h2}>{t("학습 활동")}</h2>
         <span className="text-[13px] text-neutral-500">{t("최근 {n}주", { n: WEEKS })}</span>
+        <span className="ml-auto flex gap-5 text-[13px] text-neutral-500">
+          <span>{t("공부한 날")} <b className="tabular-nums text-neutral-900">{t("{n}일", { n: inRange.length })}</b></span>
+          <span>{t("연속")} <b className="tabular-nums text-accent">{t("{n}일", { n: streak })}</b></span>
+          <span>{t("최장")} <b className="tabular-nums text-neutral-900">{t("{n}일", { n: best })}</b></span>
+        </span>
       </div>
-      <div className="tile flex flex-wrap items-center gap-x-10 gap-y-5">
+      <div className="w-max max-w-full">
         {/* 줄=요일, 칸=주. 칸 크기는 고정 (넓은 화면에서 지나치게 커지지 않게) */}
         <div className="max-w-full overflow-x-auto">
         <div className="grid w-max gap-[3px]" style={{ gridTemplateColumns: `22px repeat(${cols.length}, 14px)` }}>
@@ -299,11 +303,6 @@ function ActivityHeatmap({ today }: { today: string }) {
           {t("적게")}<span className="h-[11px] w-[11px] rounded-[3px] bg-neutral-200/60" />{LEVELS.slice(1).map((l) => <span key={l.h} className="h-[11px] w-[11px] rounded-[3px]" style={{ background: l.c }} />)}{t("많이")}
         </div>
         </div>
-        <dl className="grid flex-1 grid-cols-2 gap-x-8 gap-y-4 sm:min-w-[260px]">
-          {([["공부한 날", t("{n}일", { n: inRange.length }), ""], ["합계", fmtH(Math.round(total * 2) / 2), ""], ["연속", t("{n}일", { n: streak }), "text-accent"], ["최장", t("{n}일", { n: best }), ""]] as const).map(([k, v, c]) => (
-            <div key={k}><dt className="text-[12px] font-medium text-neutral-500">{t(k)}</dt><dd className={`text-[22px] font-bold tabular-nums tracking-tight ${c}`}>{v}</dd></div>
-          ))}
-        </dl>
       </div>
     </section>
   );

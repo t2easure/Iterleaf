@@ -93,7 +93,7 @@ const CLIPS = {
   // 첫 화면 둘러보기 → 질문하기
   tour: async (p) => {
     await p.waitForTimeout(1800);
-    await p.locator(`[aria-label='${T("시험 일정 레일")}'] > div[tabindex]`).first().hover(); await p.waitForTimeout(1600);
+    await p.locator(`[aria-label='${T("시험 일정 레일")}'] [tabindex]`).first().hover(); await p.waitForTimeout(1600);
     await p.mouse.move(5, 5);
     for (const n of ["전체 일정", "과목", "공부 기록"]) { await nav(p, n); await p.waitForTimeout(2300); }
     await nav(p, "오늘"); await p.waitForTimeout(1200);

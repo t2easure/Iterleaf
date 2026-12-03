@@ -54,7 +54,7 @@ A single study space where planning and doing, understanding and review are conn
 - **Today's tasks:** check one off to log today's share; progress goes up and the rest of the schedule is rebuilt. You can also log the exact hours or pages.
 - **Timer and focus mode:** start with one click and log when you stop. Focus mode (F) clears the screen; Space pauses and resumes.
 - **Pick today's tasks / change today's hours:** on days that don't go to plan, choose your own tasks or change today's available hours.
-- **Three rings:** how much study, review and quiz you did today at a glance.
+- **Today's three bars:** how much study, review and quiz you did today at a glance.
 - **Pace suggestion:** if your recent log differs a lot from your set hours, it suggests matching them.
 - **Schedule alerts:** a red box tells you when there isn't enough time before an exam. Acknowledge it or clear it with ✕.
 - **Morning briefing, end-of-day card, exam-eve summary:** what to do in the morning, what you did in the evening, and what to look at last the night before an exam.
@@ -63,7 +63,7 @@ A single study space where planning and doing, understanding and review are conn
 <p align="center"><img src="docs/screenshots/continue-en.gif" width="880" alt="Continue studying: the last notes open and the timer starts"></p>
 
 ### Exam rail
-Everything from today to your last exam on one line. The nearest exam gently pulses; hover over a pin to see readiness, remaining work and the next task.
+A single vertical line on the right of Today, from today to your last exam. Each exam shows a readiness ring, the D-day and the work left, with the days between exams in between. The nearest exam is highlighted, and ▶ starts timing that subject.
 
 <p align="center"><img src="docs/screenshots/rail-light-en.jpg" width="880" alt="Exam rail"></p>
 

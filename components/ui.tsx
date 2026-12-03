@@ -53,7 +53,7 @@ export const ui = {
   ghost: `${btn} px-2 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900`,
   danger: `${btn} text-[#b3452f] hover:bg-[#fbebe7]`,
   icon: "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900",
-  input: "h-9 w-full min-w-0 rounded-lg bg-paper px-3 text-sm text-neutral-900 shadow-soft outline-none transition-shadow placeholder:text-neutral-400 focus:shadow-[0_0_0_1px_#6253dc,0_0_0_4px_rgba(91,79,214,.14)]",
+  input: "h-8 w-full min-w-0 rounded-lg bg-paper px-3 text-sm text-neutral-900 shadow-soft outline-none transition-shadow placeholder:text-neutral-400 focus:shadow-[0_0_0_1px_#6253dc,0_0_0_4px_rgba(91,79,214,.14)]",
   // 묶음 영역: 흰 상자 대신 살짝 톤이 다른 면
   card: "rounded-2xl bg-surface",
   panel: "rounded-2xl bg-paper shadow-soft",
