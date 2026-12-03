@@ -94,5 +94,6 @@ const en: Record<string, string> = {
   "고정을 풀었어요": "Unpinned",
   "다른 날로 옮겼어요": "Moved to another day",
   "이 브라우저에는 공부 기록이 없어요. 이 Mac에 자동 저장된 데이터({at})로 복원할까요?": "This browser has no study logs. Restore the data auto-saved on this Mac ({at})?",
+  "기록을 다른 날로 옮겼어요": "Moved the log to another day",
 };
 export default en;

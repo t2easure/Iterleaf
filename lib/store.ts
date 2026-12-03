@@ -48,6 +48,7 @@ type Store = Data & {
   pin: (p: Pin, label?: string) => void;
   unpin: (taskId: string, date: string) => void;
   movePin: (taskId: string, from: string, to: string, hours: number) => void;
+  moveLogs: (taskId: string, from: string, to: string) => void;
   addMaterial: (m: Material) => void;
   removeMaterial: (id: string) => void;
 };
@@ -211,6 +212,9 @@ export const useStore = create<Store>()(
         get().commit(tr("다른 날로 옮겼어요"), {
           pins: [...get().pins.filter((x) => !(x.taskId === taskId && (x.date === from || x.date === to))), { taskId, date: to, hours }],
         }),
+      // 이미 한 공부를 다른 날로: 그날 그 항목의 기록 날짜를 바꾼다
+      moveLogs: (taskId, from, to) =>
+        get().commit(tr("기록을 다른 날로 옮겼어요"), { logs: get().logs.map((l) => (l.taskId === taskId && l.date === from ? { ...l, date: to } : l)) }),
       addMaterial: (m) => set({ materials: [...get().materials, m] }),
       removeMaterial: (id) => {
         del(id);

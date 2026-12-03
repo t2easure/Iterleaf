@@ -289,5 +289,7 @@ const en: Record<string, string> = {
   "일정은 그대로예요.": "The schedule is unchanged.",
   "{n}일의 일정이 바뀌었어요. 빨강은 빠진 공부, 초록은 새로 들어간 공부, 노랑은 시간이 바뀐 공부예요.": "{n} days changed. Red was removed, green was added, yellow changed hours.",
   "끌어서 다른 날로 옮기기": "Drag to move to another day",
+  "끌어서 기록 날짜 바꾸기": "Drag to change the log date",
+  "{title} 한 공부로 기록했어요": "Logged {title} as done",
 };
 export default en;
