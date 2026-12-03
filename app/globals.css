@@ -317,6 +317,11 @@ input[type="range"] {
 /* Iterleaf 로딩: 오른쪽 책장이 가운데를 축으로 넘어간다 */
 .brand-loader { perspective: 120px; }
 .bl-page { transform-box: view-box; transform-origin: 24px 24px; animation: page-flip 1.6s var(--ease-in-out) infinite; }
+/* 로고 그리기 (LogoDraw): 선이 펜처럼 그려지고, 마지막에 +가 톡 나타난다. 한 번만 */
+.ld-line { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; animation: ld-draw 1s var(--ease-in-out) forwards; }
+@keyframes ld-draw { 0% { stroke-dashoffset: 1; opacity: 0; } 2% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+.ld-plus { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ld-pop .5s var(--ease-spring) 1.95s forwards; }
+@keyframes ld-pop { from { opacity: 0; transform: scale(.2) rotate(-90deg); } to { opacity: 1; transform: none; } }
 @keyframes page-flip { 0%, 12% { transform: scaleX(1); } 50% { transform: scaleX(0.04); } 88%, 100% { transform: scaleX(-1); } }
 /* 자리 잡기: 은은한 빛이 지나간다 */
 .skeleton { background: linear-gradient(90deg, var(--color-neutral-200) 0%, color-mix(in srgb, var(--color-neutral-200) 40%, var(--color-paper)) 50%, var(--color-neutral-200) 100%) 0 0 / 200% 100%; animation: skeleton 1.4s ease-in-out infinite; }

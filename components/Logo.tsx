@@ -4,3 +4,20 @@ export const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10
 export function Logo({ className = "" }: { className?: string }) {
   return <span className={`inline-block ${className}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: LOGO_SVG.replace("<svg ", '<svg width="100%" height="100%" ') }} />;
 }
+
+/** 로고를 펜으로 그리듯 한 번 그린다: 책 테두리 → 책등 → 글줄 → 위의 + (반복 없음) */
+export function LogoDraw({ size = 84 }: { size?: number }) {
+  const line = (d: string, delay: number, dur: number) => <path className="ld-line" pathLength={1} d={d} style={{ animationDelay: `${delay}s`, animationDuration: `${dur}s` }} />;
+  return (
+    <svg viewBox="0 0 1024 1024" width={size} height={size} aria-hidden="true">
+      <rect width="1024" height="1024" rx="228" fill="var(--color-accent)" />
+      <g fill="none" stroke="#fff" strokeWidth="46" strokeLinecap="round" strokeLinejoin="round">
+        {line("M512 418c-58-50-150-66-222-46v330c72-20 164-4 222 58 58-62 150-78 222-58V372c-72-20-164-4-222 46z", 0.25, 1.3)}
+        {line("M512 418v342", 1.25, 0.45)}
+        {line("M352 478c34-22 74-26 108-8", 1.5, 0.4)}
+        {line("M672 478c-34-22-74-26-108-8", 1.6, 0.4)}
+      </g>
+      <path className="ld-plus" d="M512 214v84M470 256h84" stroke="#c9c2ff" strokeWidth="30" strokeLinecap="round" />
+    </svg>
+  );
+}
