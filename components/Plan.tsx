@@ -9,7 +9,6 @@ import { MoveSheet, PinSheet, TaskPicker } from "./sheets";
 import { ReplanSheet } from "./ReplanSheet";
 import { WhatIfSheet } from "./WhatIfSheet";
 import { useFlip } from "@/lib/flip";
-import { AlertBox, AlertChip, useAlerts } from "./Alerts";
 import { dayInfo, type DayInfo } from "./dayData";
 import { t, isEn } from "@/lib/i18n";
 
@@ -39,13 +38,11 @@ export default function Plan({ schedule, today, onReplan }: { schedule: Schedule
   for (let d = start; d <= lastExam; d = addDays(d, 1)) dates.push(d);
   const info = new Map(dates.map((d) => [d, dayInfo(d, today, schedule, logs, tasks, subjects, availability)]));
   const vis = (sid: string) => !filter || sid === filter;
-  const al = useAlerts(schedule);
 
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center gap-3">
         <h1 className={`${ui.h1} mr-1`}>{t("전체 일정")}</h1>
-        <AlertChip a={al} />
         <Segmented label={t("보기")} value={view} onChange={setView} options={[{ value: "calendar", label: t("달력") }, { value: "list", label: t("목록") }, { value: "timeline", label: t("타임라인") }]} />
         {view === "calendar" && <Segmented label={t("범위")} value={range} onChange={setRange} options={[{ value: "exam", label: t("시험기간") }, { value: "month", label: t("월 전체") }]} />}
         <button className={ui.ghost} onClick={() => setReplan(true)} title={t("지시사항을 적어 다시 짜요")}>
@@ -63,8 +60,6 @@ export default function Plan({ schedule, today, onReplan }: { schedule: Schedule
           ))}
         </div>
       </header>
-
-      <AlertBox a={al} />
 
       <div key={view + range} className="animate-fade">
       {view === "calendar" && <Calendar dates={dates} info={info} today={today} range={range} vis={vis} onOpen={setOpenDate} />}
@@ -163,10 +158,14 @@ function Calendar({ dates, info, today, range, vis, onOpen }: {
     if (task) addLog({ id: uid(), date: d, taskId: task.id, hoursSpent: drag.hours, fractionDelta: Math.min(1 - task.doneFraction, drag.hours / Math.max(0.01, task.estHours)) }, t("{title} 한 공부로 기록했어요", { title: task.title }));
   };
   const first = dates[0], last = dates.at(-1)!;
-  // 시험기간: 첫 주 일요일 ~ 마지막 시험 주 토요일 / 월 전체: 해당 월들
-  const from = range === "exam" ? addDays(first, -weekday(first)) : `${first.slice(0, 7)}-01`;
-  let to = range === "exam" ? addDays(last, 6 - weekday(last)) : last.slice(0, 7);
-  if (range === "month") { const [y, m] = to.split("-").map(Number); to = addDays(`${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01`, -1); }
+  // 시험기간: 첫 주 일요일 ~ 마지막 시험 주 토요일 / 월 전체: 한 달씩 (처음엔 이번 달, 화살표로 넘김)
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const monthLabel = (m: string) => (isEn ? new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1, 1)).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" }) : `${+m.slice(0, 4)}년 ${+m.slice(5)}월`);
+  const months: string[] = [];
+  for (let m = [first, today, month].sort()[0].slice(0, 7); m <= [last, today, month].sort().at(-1)!.slice(0, 7); m = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 1)).toISOString().slice(0, 7)) months.push(m);
+  const moveMonth = (n: number) => { const [y, m] = month.split("-").map(Number); setMonth(new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7)); };
+  const from = range === "exam" ? addDays(first, -weekday(first)) : `${month}-01`;
+  const to = range === "exam" ? addDays(last, 6 - weekday(last)) : addDays(new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 1)).toISOString().slice(0, 10), -1);
   const cells: (string | null)[] = Array(weekday(from)).fill(null);
   for (let d = from; d <= to; d = addDays(d, 1)) cells.push(d);
   while (cells.length % 7) cells.push(null);
@@ -176,6 +175,19 @@ function Calendar({ dates, info, today, range, vis, onOpen }: {
   useFlip(grid, sig, { flash: true, long: true });
   const seen = new Map<string, number>();
   return (
+    <>
+    {range === "month" && (
+      <div className="mb-2 flex items-center gap-1">
+        <button className={ui.icon} onClick={() => moveMonth(-1)} aria-label={t("이전 달")}><Icon name="chevronRight" className="h-4 w-4 rotate-180" /></button>
+        {/* 달 목록: 기록이 있는 첫 달 ~ 마지막 시험 달 (이번 달 포함) */}
+        <select aria-label={t("달 고르기")} value={month} onChange={(e) => setMonth(e.target.value)}
+          className="h-8 cursor-pointer rounded-lg bg-transparent px-2 text-[16px] font-bold tabular-nums outline-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-accent">
+          {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+        </select>
+        <button className={ui.icon} onClick={() => moveMonth(1)} aria-label={t("다음 달")}><Icon name="chevronRight" className="h-4 w-4" /></button>
+        {month !== today.slice(0, 7) && <button className={`${ui.ghost} h-8 text-[13px]`} onClick={() => setMonth(today.slice(0, 7))}>{t("이번 달")}</button>}
+      </div>
+    )}
     <section ref={grid} className="overflow-hidden rounded-2xl shadow-soft">
       <div className="grid grid-cols-7 bg-paper text-[12px] font-semibold text-neutral-400">
         {WEEK.map((w, k) => <div key={w} className={`px-3 py-2.5 ${k === 0 || k === 6 ? "text-neutral-300" : ""}`}>{w}</div>)}
@@ -222,6 +234,7 @@ function Calendar({ dates, info, today, range, vis, onOpen }: {
         })}
       </div>
     </section>
+    </>
   );
 }
 

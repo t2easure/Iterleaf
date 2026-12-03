@@ -14,7 +14,6 @@ import { DaySheet } from "./Plan";
 import { taskFor, useNow } from "./Timer";
 import { dayInfo } from "./dayData";
 import { Briefing, DayEnd, ExamEve } from "./DayCards";
-import { AlertBox, AlertChip, useAlerts } from "./Alerts";
 import { readiness } from "@/lib/session";
 import { RollText, TripleRing } from "./Design";
 import { ExamTrack } from "./ExamTrack";
@@ -59,13 +58,13 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
   rows.sort((a, b) => order.indexOf(a.task.subjectId) - order.indexOf(b.task.subjectId));
   useFlip(listRef, rows.map((r) => r.task.id + (r.planned === 0 ? "d" : "")).join());
   const allDone = goal > 0 && left === 0;
-  const al = useAlerts(schedule);
   // 위에 크게: 재는 중인 공부, 없으면 오늘 남은 첫 공부 (앱을 열면 바로 누를 곳이 보이게)
   const upNext = rows.find((r) => timer?.taskId === r.task.id) ?? (timer ? undefined : rows.find((r) => r.planned > r.done));
 
   const sorted = [...subjects].sort((a, b) => a.examDate.localeCompare(b.examDate));
   const next = sorted.find((s) => s.examDate >= today);
-  const resting = availability.overrides[today]?.hours === 0;
+  // 오늘 0시간이어도 이미 공부했으면 쉬는 날이 아니라 계획을 다 한 날이다
+  const resting = availability.overrides[today]?.hours === 0 && !todayLogs.length && !timer;
   const week = [...Array(7)].map((_, i) => dayInfo(addDays(today, i), today, schedule, logs, tasks, subjects, availability));
   const nextDays = next ? Math.round((Date.parse(next.examDate) - Date.parse(today)) / 864e5) : 99;
   const subjSec = (sid: string) => todayLogs.filter((l) => tasks.find((t) => t.id === l.taskId)?.subjectId === sid).reduce((a, l) => a + l.hoursSpent * 3600, 0) + (timer?.subjectId === sid ? running : 0);
@@ -93,7 +92,6 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
           <header className="hero-recede min-w-0">
           <p className="mb-2 flex items-center gap-2 text-[13.5px] font-medium text-neutral-500">
             {fmtDayLong(today)}
-            <AlertChip a={al} />
             {next && (
               <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${nextDays <= 3 ? "bg-[#fbe7e2] text-[#a8402c]" : "bg-neutral-100 text-neutral-600"}`}>
                 {t("{name} 시험 {d}", { name: next.shortName, d: dday(today, next.examDate) })}
@@ -128,7 +126,6 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
       <ExamRetro today={today} />
       <ExamEve subjects={subjects} today={today} />
       <PatternHint today={today} />
-      <AlertBox a={al} />
 
         <section className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">

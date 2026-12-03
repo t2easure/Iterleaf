@@ -125,6 +125,8 @@ const en: Record<string, string> = {
   "오늘 화면에서 공부를 끝내거나 타이머를 쓰면 여기에 쌓여요.": "Finish tasks on Today or use the timer, and they'll show up here.",
   "이전 달": "Previous month",
   "다음 달": "Next month",
+  "이번 달": "This month",
+  "달 고르기": "Choose month",
   "이번 달 합계": "Month total",
   "공부 안 함": "No study",
   "학습 활동": "Activity",

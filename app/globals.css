@@ -132,9 +132,9 @@ input[type="range"] {
 .night .bg-neutral-900 { background-color: #56544f; } /* 선택된 칩·토스트: 주변 면(#262625)과 또렷이 구분되게 */
 .night .bg-white, .night .hover\:bg-white:hover { background-color: #262625; }
 /* 코드에 직접 적힌 연한 색들: 단색 대신 반투명 */
-.night :is(.bg-\[\#fbefe9\], .bg-\[\#fbebe7\], .bg-\[\#f6ddd6\], .bg-\[\#fbe7e2\], .bg-\[\#f5ddd5\]) { background-color: rgba(240, 120, 100, 0.1); }
+.night :is(.bg-\[\#fdf3ef\], .bg-\[\#fbefe9\], .bg-\[\#fbebe7\], .bg-\[\#f6ddd6\], .bg-\[\#fbe7e2\], .bg-\[\#f5ddd5\]) { background-color: rgba(240, 120, 100, 0.1); }
 .night :is(.text-\[\#b3452f\], .text-\[\#a8402c\], .text-\[\#9c3d2b\], .text-\[\#8a3a28\]) { color: #f2a191; }
-.night :is(.bg-\[\#e6f2ea\], .bg-\[\#e9f3ec\]) { background-color: rgba(95, 158, 133, 0.14); }
+.night :is(.bg-\[\#e6f2ea\], .bg-\[\#e9f3ec\], .bg-\[\#eff7f1\], .bg-\[\#e3f1e8\]) { background-color: rgba(95, 158, 133, 0.14); }
 .night :is(.text-\[\#24603f\], .text-\[\#2f6b4c\]) { color: #93d3b1; }
 .night :is(.bg-\[\#f4f2fe\], .bg-\[\#f3f1fe\], .bg-\[\#e5e2fb\], .\!bg-\[\#f3f1fe\]) { background-color: rgba(155, 146, 255, 0.1) !important; }
 .night .bg-\[\#fafafb\] { background-color: #1c1c1b; }
