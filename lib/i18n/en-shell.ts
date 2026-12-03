@@ -222,7 +222,7 @@ const en: Record<string, string> = {
   "AI 연결하기": "Connect AI",
   "강의자료로 정리본을 만들고, 공부 시간을 계산하고, 질문에 답해 줄 AI예요. 한 번 연결하면 계속 유지돼요.": "The AI turns lecture materials into notes, estimates study time, and answers questions. Connect once and it stays connected.",
   "과목과 시험일 넣기": "Add subjects and exam dates",
-  "아래에 예시 과목 2개를 넣어 뒀어요. 어떻게 보이는지 둘러본 뒤, 예시를 고쳐서 쓰거나 지우고 내 과목을 넣으세요.": "We added 2 example subjects below. Look around, then edit them or delete them and add your own.",
+  "예시 과목 2개를 넣어 뒀어요. 어떻게 보이는지 둘러본 뒤, 예시를 고쳐서 쓰거나 지우고 내 과목을 넣으세요.": "We added 2 example subjects. Look around, then edit them or delete them and add your own.",
   "과목 이름, 시험 날짜, 공부할 단원을 넣어요.": "Add the subject name, exam date, and chapters to study.",
   "예시 고치러 가기": "Edit the examples",
   "과목 추가하러 가기": "Add a subject",
@@ -291,5 +291,8 @@ const en: Record<string, string> = {
   "끌어서 다른 날로 옮기기": "Drag to move to another day",
   "끌어서 기록 날짜 바꾸기": "Drag to change the log date",
   "{title} 한 공부로 기록했어요": "Logged {title} as done",
+  "먼저 둘러보기": "Look around first",
+  "시작하기": "Get started",
+  "단계": "Steps",
 };
 export default en;

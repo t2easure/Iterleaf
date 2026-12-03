@@ -41,6 +41,6 @@ export function useFlip(ref: RefObject<HTMLElement | null>, key: unknown, opts: 
 }
 
 function flash(el: HTMLElement, after: number) {
-  const c = css("--color-accent") || "#5b4fd6";
+  const c = css("--color-accent") || "#6253dc";
   el.animate([{ boxShadow: `0 0 0 2px ${c}` }, { boxShadow: `0 0 0 2px ${c}`, offset: 0.35 }, { boxShadow: "0 0 0 2px transparent" }], { duration: 1400, delay: after * 0.6, easing: "ease-out" });
 }

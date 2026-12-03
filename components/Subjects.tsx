@@ -45,31 +45,22 @@ export default function Subjects({ schedule, today, selected, onSelect }: { sche
           <Icon name="plus" className="h-4 w-4" />{t("과목 추가")}
         </button>
       </header>
-      <div className="grid items-start gap-10 @4xl:grid-cols-[250px_minmax(0,1fr)]">
-        <ul className="-mx-2 space-y-1 [perspective:900px]">
-          {sorted.map((s) => {
-            const st = stats(s, tasks, schedule);
-            const active = !draft && current?.id === s.id;
-            return (
-              <li key={s.id}>
-                <button onClick={() => { setDraft(null); onSelect(s.id); }} aria-current={active ? "true" : undefined}
-                  className={`spot tilt relative isolate block w-full rounded-xl px-3 py-3 text-left transition-[background] duration-200 ${active ? "" : "hover:bg-surface"}`}
-                  style={{ ["--spot" as string]: s.color }}>
-                  {/* 고른 과목 바탕: 다른 과목을 고르면 미끄러져 옮겨 간다 */}
-                  {active && <span aria-hidden="true" className="absolute inset-0 -z-10 rounded-xl [view-transition-name:subj-pill]" style={{ background: `color-mix(in srgb, ${s.color} 9%, var(--color-paper))`, boxShadow: `inset 3px 0 0 ${s.color}` }} />}
-                  <span className="flex items-center gap-2">
-                    <Dot color={s.color} className="h-2.5 w-2.5" />
-                    <span className="text-[14.5px] font-semibold">{s.shortName}</span>
-                    {s.sample && <span className="rounded-md bg-accent-soft px-1.5 py-px text-[11px] font-semibold text-accent">{t("예시")}</span>}
-                    <span className="ml-auto whitespace-nowrap text-[12px] tabular-nums text-neutral-600">{fmtMD(s.examDate)} · <b className={s.examDate === today ? "text-[#b3452f]" : "text-neutral-800"}>{s.examDate < today ? t("시험 종료") : dday(today, s.examDate)}</b></span>
-                  </span>
-                  <Bar value={st.progress} color={s.color} className="my-1.5" label={t("{name} 진행률", { name: s.shortName })} />
-                  <span className="block text-[12px] text-neutral-600">{Math.round(st.progress * 100)}% · {t("{done}/{total}개 완료", { done: st.done, total: st.list.length })} · {s.examDate < today ? (st.unfinished > 0.01 ? t("미완료 {h}", { h: fmtH(Math.round(st.unfinished * 2) / 2) }) : t("모두 완료")) : t("{h} 남음", { h: fmtH(Math.round(st.left * 2) / 2) })}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+      {/* 과목 바꾸기: 사이드바와 겹치지 않게 작은 탭 한 줄 (사이드바가 숨는 좁은 화면에서도 쓸 수 있게) */}
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist" aria-label={t("과목")}>
+        {sorted.map((s) => {
+          const active = !draft && current?.id === s.id;
+          return (
+            <button key={s.id} role="tab" aria-selected={active} onClick={() => { setDraft(null); onSelect(s.id); }}
+              className={`flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13.5px] font-semibold transition-colors ${active ? "" : "text-neutral-600 hover:bg-surface"}`}
+              style={active ? { background: `color-mix(in srgb, ${s.color} 14%, var(--color-paper))`, color: `color-mix(in srgb, ${s.color} 70%, var(--ink))` } : undefined}>
+              <Dot color={s.color} className="h-2 w-2" />{s.shortName}
+              {s.sample && <span className="rounded bg-accent-soft px-1 text-[10.5px] text-accent">{t("예시")}</span>}
+              <span className="text-[12px] font-medium tabular-nums opacity-70">{s.examDate < today ? t("종료") : dday(today, s.examDate)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div>
         {draft ? <SubjectDetail key={draft.id} subject={draft} isNew schedule={schedule} today={today} onDone={(id) => { setDraft(null); if (id) onSelect(id); }} />
           : current && <SubjectDetail key={current.id} subject={current} schedule={schedule} today={today} onDone={() => {}} />}
       </div>
@@ -201,8 +192,8 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
 
       {!editing && (
         <div className="spot mt-6 flex items-center gap-5 rounded-2xl bg-surface px-5 py-4" style={{ ["--spot" as string]: subject.color }}>
-          <Ring value={st.progress} size={56} stroke={6} color={subject.color}><span className="text-[12px] font-bold tabular-nums"><CountUp value={Math.round(st.progress * 100)} suffix="%" /></span></Ring>
-          <dl className="grid flex-1 grid-cols-4 gap-4">
+          <dl className="grid flex-1 grid-cols-3 gap-4 @xl:grid-cols-5">
+            <div><dt className="text-[12px] font-medium text-neutral-500">{t("진행률")}</dt><dd className="text-[18px] font-bold tabular-nums" style={{ color: `color-mix(in srgb, ${subject.color} 75%, var(--ink))` }}><CountUp value={Math.round(st.progress * 100)} suffix="%" /></dd></div>
             <div><dt className="text-[12px] font-medium text-neutral-500">{t("완료한 항목")}</dt><dd className="text-[18px] font-bold tabular-nums">{st.done}<span className="text-[14px] font-medium text-neutral-400"> / {st.list.length}</span></dd></div>
             <div><dt className="text-[12px] font-medium text-neutral-500">{t("남은 공부")}</dt><dd className="text-[18px] font-bold tabular-nums">{fmtH(Math.round(st.left * 2) / 2)}</dd></div>
             <div title={rd.acc != null ? t("진행률 {p}% · 퀴즈 정답률 {a}% (최근 {n}문제)", { p: Math.round(rd.progress * 100), a: Math.round(rd.acc * 100), n: rd.answered }) : t("퀴즈를 3문제 이상 풀면 정답률도 반영돼요")}><dt className="text-[12px] font-medium text-neutral-500">{t("준비도")}</dt><dd className="text-[18px] font-bold tabular-nums"><CountUp value={Math.round(rd.score * 100)} suffix="%" /></dd></div>

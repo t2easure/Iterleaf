@@ -89,13 +89,13 @@ export function TimerMini({ today }: { today: string }) {
   if (!timer) return null;
   const s = subjects.find((x) => x.id === timer.subjectId);
   return (
-    <div className="animate-rise mt-4 flex items-center gap-2 rounded-xl py-2 pl-3 pr-1 shadow-soft" style={{ background: `color-mix(in srgb, ${s?.color ?? "#5b4fd6"} 12%, var(--color-paper))` }}>
+    <div className="animate-rise mt-4 flex items-center gap-2 rounded-xl py-2 pl-3 pr-1 shadow-soft" style={{ background: `color-mix(in srgb, ${s?.color ?? "#6253dc"} 12%, var(--color-paper))` }}>
       <span className="relative grid h-2.5 w-2.5 place-items-center" aria-hidden="true">
         <span className="animate-breathe absolute inset-0 rounded-full" style={{ background: s?.color }} />
         <span className="relative h-2 w-2 rounded-full" style={{ background: s?.color }} />
       </span>
       <span className="shrink-0 text-sm font-semibold">{s?.shortName}</span>
-      <span className="ml-auto text-[14px] font-semibold tabular-nums tracking-[-0.01em]" style={{ color: `color-mix(in srgb, ${s?.color ?? "#5b4fd6"} 70%, var(--ink))` }}>{fmtClock((now - timer.startedAt) / 1000)}</span>
+      <span className="ml-auto text-[14px] font-semibold tabular-nums tracking-[-0.01em]" style={{ color: `color-mix(in srgb, ${s?.color ?? "#6253dc"} 70%, var(--ink))` }}>{fmtClock((now - timer.startedAt) / 1000)}</span>
       <button className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-600 hover:bg-white/70" onClick={() => useSide.setState({ focus: true })} aria-label={t("집중 모드")} title={t("집중 모드 (F)")}>
         <Icon name="moon" className="h-3.5 w-3.5" />
       </button>

@@ -183,16 +183,18 @@ export default function App() {
           <Logo className="h-11 w-11 drop-shadow-[0_3px_10px_rgba(91,79,214,.35)]" />
           Iterleaf
         </p>
-        <nav aria-label={t("메뉴")} className="space-y-0.5">
-          {NAV.map((n) => (
-            <button key={n.key} onClick={() => go(n.key)} aria-current={tab === n.key ? "page" : undefined}
-              className={`relative isolate flex h-9 w-full items-center gap-3 rounded-[10px] px-2.5 text-[14px] transition-[color] duration-150 ${tab === n.key ? "font-semibold text-neutral-900" : "font-medium text-neutral-600 hover:bg-neutral-200/50 hover:text-neutral-900"}`}>
-              {/* 고른 메뉴 바탕: 메뉴를 옮기면 이 바탕이 미끄러져 따라간다 */}
-              {tab === n.key && <span aria-hidden="true" className="absolute inset-0 -z-10 rounded-[10px] bg-paper shadow-soft [view-transition-name:nav-pill]" />}
-              <Icon name={n.icon} className={`h-[18px] w-[18px] ${tab === n.key ? "text-accent" : ""}`} />{n.label}
-            </button>
-          ))}
-        </nav>
+        <div className="relative">
+          {/* 고른 메뉴 바탕: 메뉴 목록 뒤에 따로 두고 미끄러지게 한다 (글씨 위로 겹치거나 비치지 않게). 칸 높이 36px + 간격 2px */}
+          {NAV.some((n) => n.key === tab) && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-9 rounded-[10px] bg-paper shadow-soft [view-transition-name:nav-pill]" style={{ transform: `translateY(${NAV.findIndex((n) => n.key === tab) * 38}px)` }} />}
+          <nav aria-label={t("메뉴")} className="relative space-y-0.5 [view-transition-name:nav-menu]">
+            {NAV.map((n) => (
+              <button key={n.key} onClick={() => go(n.key)} aria-current={tab === n.key ? "page" : undefined}
+                className={`flex h-9 w-full items-center gap-3 rounded-[10px] px-2.5 text-[14px] transition-[color] duration-150 ${tab === n.key ? "font-semibold text-neutral-900" : "font-medium text-neutral-600 hover:bg-neutral-200/50 hover:text-neutral-900"}`}>
+                <Icon name={n.icon} className={`h-[18px] w-[18px] ${tab === n.key ? "text-accent" : ""}`} />{n.label}
+              </button>
+            ))}
+          </nav>
+        </div>
         <p className="mb-1.5 mt-7 px-2.5 text-[11.5px] font-semibold tracking-[0.04em] text-neutral-400">{t("과목")}</p>
         <ul className="space-y-0.5">
           {sorted.map((s) => {

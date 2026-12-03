@@ -277,16 +277,11 @@ function ActivityHeatmap({ today }: { today: string }) {
       <div className="mb-3 flex flex-wrap items-baseline gap-x-5 gap-y-1">
         <h2 className={ui.h2}>{t("학습 활동")}</h2>
         <span className="text-[13px] text-neutral-500">{t("최근 {n}주", { n: WEEKS })}</span>
-        <span className="ml-auto flex gap-5 text-[13px] text-neutral-500">
-          <span>{t("공부한 날")} <b className="tabular-nums text-neutral-900">{t("{n}일", { n: inRange.length })}</b></span>
-          <span>{t("합계")} <b className="tabular-nums text-neutral-900">{fmtH(Math.round(total * 2) / 2)}</b></span>
-          <span>{t("연속")} <b className="tabular-nums text-accent">{t("{n}일", { n: streak })}</b></span>
-          <span>{t("최장")} <b className="tabular-nums text-neutral-900">{t("{n}일", { n: best })}</b></span>
-        </span>
       </div>
-      <div className="tile">
-        {/* 줄=요일, 칸=주. 폭에 맞춰 칸이 커진다 */}
-        <div className="grid gap-[4px]" style={{ gridTemplateColumns: `22px repeat(${cols.length}, minmax(0, 1fr))` }}>
+      <div className="tile flex flex-wrap items-center gap-x-10 gap-y-5">
+        {/* 줄=요일, 칸=주. 칸 크기는 고정 (넓은 화면에서 지나치게 커지지 않게) */}
+        <div className="max-w-full overflow-x-auto">
+        <div className="grid w-max gap-[3px]" style={{ gridTemplateColumns: `22px repeat(${cols.length}, 14px)` }}>
           <span />
           {cols.map((c, i) => <span key={i} className="overflow-visible whitespace-nowrap text-[11px] leading-4 text-neutral-400" aria-hidden="true">{c[0] && (i === 0 || c[0].slice(5, 7) !== cols[i - 1][0]?.slice(5, 7)) ? (isEn ? monthName(+c[0].slice(0, 4), +c[0].slice(5, 7), "short") : `${+c[0].slice(5, 7)}월`) : ""}</span>)}
           {[0, 1, 2, 3, 4, 5, 6].map((w) => [
@@ -296,13 +291,19 @@ function ActivityHeatmap({ today }: { today: string }) {
               if (!d) return <span key={`${ci}-${w}`} />;
               const h = byDay.get(d) ?? 0, future = d > today;
               return <span key={d} title={future ? undefined : tip(d)} aria-label={future ? undefined : tip(d)} style={{ ["--i" as string]: ci, ...(h && !future ? { background: shade(h) } : {}) }}
-                className={`heat-cell aspect-square w-full rounded-[5px] ${future ? "opacity-0" : h ? "" : "bg-neutral-200/60"} ${d === today ? "ring-[1.5px] ring-accent ring-offset-1 ring-offset-[var(--color-surface)]" : ""}`} />;
+                className={`heat-cell h-[14px] w-[14px] rounded-[4px] ${future ? "opacity-0" : h ? "" : "bg-neutral-200/60"} ${d === today ? "ring-[1.5px] ring-accent ring-offset-1 ring-offset-[var(--color-surface)]" : ""}`} />;
             }),
           ])}
         </div>
-        <div className="mt-3 flex items-center justify-end gap-1 text-[11.5px] text-neutral-500">
+        <div className="mt-2.5 flex items-center justify-end gap-1 text-[11.5px] text-neutral-500">
           {t("적게")}<span className="h-[11px] w-[11px] rounded-[3px] bg-neutral-200/60" />{LEVELS.slice(1).map((l) => <span key={l.h} className="h-[11px] w-[11px] rounded-[3px]" style={{ background: l.c }} />)}{t("많이")}
         </div>
+        </div>
+        <dl className="grid flex-1 grid-cols-2 gap-x-8 gap-y-4 sm:min-w-[260px]">
+          {([["공부한 날", t("{n}일", { n: inRange.length }), ""], ["합계", fmtH(Math.round(total * 2) / 2), ""], ["연속", t("{n}일", { n: streak }), "text-accent"], ["최장", t("{n}일", { n: best }), ""]] as const).map(([k, v, c]) => (
+            <div key={k}><dt className="text-[12px] font-medium text-neutral-500">{t(k)}</dt><dd className={`text-[22px] font-bold tabular-nums tracking-tight ${c}`}>{v}</dd></div>
+          ))}
+        </dl>
       </div>
     </section>
   );

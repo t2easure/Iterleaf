@@ -118,7 +118,7 @@ export function ExamRail({ today, subjects }: { today: string; subjects: Subject
               const left = rest.reduce((a, t) => a + t.estHours * (1 - t.doneFraction), 0);
               const edge = x(s.examDate) > 75 ? "right-0" : x(s.examDate) < 25 ? "left-0" : "left-1/2 -translate-x-1/2";
               return (
-                <span role="tooltip" className={`pointer-events-none absolute top-full z-20 mt-2 w-60 rounded-2xl p-3.5 text-left opacity-0 shadow-[0_12px_32px_-12px_rgba(40,30,10,.35)] transition-[opacity,translate] duration-200 [translate:0_4px] group-hover:opacity-100 group-hover:[translate:0_0] group-focus:opacity-100 group-focus:[translate:0_0] ${edge}`} style={{ background: "var(--float)" }}>
+                <span role="tooltip" className={`pointer-events-none absolute top-full z-20 mt-2 w-60 rounded-2xl p-3.5 text-left opacity-0 shadow-[0_12px_32px_-12px_rgba(20,20,40,.35)] transition-[opacity,translate] duration-200 [translate:0_4px] group-hover:opacity-100 group-hover:[translate:0_0] group-focus:opacity-100 group-focus:[translate:0_0] ${edge}`} style={{ background: "var(--float)" }}>
                   <span className="flex items-center gap-1.5 text-[13.5px] font-bold"><span className="h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</span>
                   <span className="mt-0.5 block text-[12px] text-neutral-500">{fmtDayLong(s.examDate)} · {dday(today, s.examDate)}</span>
                   <span className="mt-2.5 grid grid-cols-2 gap-2 text-[11.5px] text-neutral-500">
@@ -152,7 +152,7 @@ export function TripleRing({ today, study, studied, goal }: { today: string; stu
   const due = Math.min(5, wrong.filter((w) => !w.due || w.due <= today).length);
   const reviewGoal = Math.min(5, d.reviews + due);
   const vals = [Math.min(1, study), reviewGoal ? Math.min(1, d.reviews / reviewGoal) : 1, Math.min(1, d.quiz / QUIZ_GOAL)];
-  const colors = ["#5b4fd6", "#5f9e85", "#cfa258"];
+  const colors = ["#6253dc", "#5f9e85", "#cfa258"];
   const all = goal > 0 && vals.every((v) => v >= 1);
   const [party, setParty] = useState(false);
   const fired = useRef(false);
@@ -173,31 +173,29 @@ export function TripleRing({ today, study, studied, goal }: { today: string; stu
     if (studyDone && !wasDone.current) { setShine(true); const t = setTimeout(() => setShine(false), 1400); wasDone.current = true; return () => clearTimeout(t); }
     wasDone.current = studyDone;
   }, [studyDone]);
-  const S = 66, W = 5, gap = 3;
+  // 오늘의 세 가지(공부·복습·퀴즈): 앱의 다른 진행 막대와 같은 모양으로
+  const rows = [
+    [t("공부"), `${fmtH(Math.round(studied * 2) / 2)} / ${fmtH(goal)}`],
+    [t("복습"), reviewGoal ? `${Math.min(d.reviews, reviewGoal)} / ${reviewGoal}` : t("오늘 없음")],
+    [t("퀴즈"), `${Math.min(d.quiz, QUIZ_GOAL)} / ${QUIZ_GOAL}`],
+  ];
   return (
-    <div className="flex items-center gap-4">
-      <div className="relative" style={{ width: S, height: S }}>
-        <svg width={S} height={S} viewBox={`0 0 ${S} ${S}`} className={party || shine ? "animate-ring-glow" : ""} style={{ ["--glow" as string]: "#8f85f0" }} aria-hidden="true">
-          {vals.map((v, i) => {
-            const r = S / 2 - W / 2 - i * (W + gap), C = 2 * Math.PI * r;
-            return (
-              <g key={i}>
-                <circle cx={S / 2} cy={S / 2} r={r} fill="none" stroke={`color-mix(in srgb, ${colors[i]} 14%, transparent)`} strokeWidth={W} />
-                <circle cx={S / 2} cy={S / 2} r={r} fill="none" stroke={colors[i]} strokeWidth={W} strokeLinecap="round" strokeDasharray={`${Math.max(0.001, v) * C} ${C}`} transform={`rotate(-90 ${S / 2} ${S / 2})`} className="transition-[stroke-dasharray] duration-[900ms] ease-[var(--ease-out)]" />
-              </g>
-            );
-          })}
-        </svg>
-        {party && [...Array(22)].map((_, k) => {
-          const a = (k / 22) * Math.PI * 2, dist = 46 + (k % 4) * 12;
-          return <span key={k} className="animate-confetti pointer-events-none absolute left-1/2 top-1/2 h-2 w-1 rounded-sm" style={{ background: subjects[k % Math.max(1, subjects.length)]?.color ?? colors[k % 3], ["--dx" as string]: `${Math.cos(a) * dist}px`, ["--dy" as string]: `${Math.sin(a) * dist}px`, ["--rot" as string]: `${k * 47}deg` }} />;
-        })}
-      </div>
-      <ul className="space-y-0.5 whitespace-nowrap text-[12.5px] tabular-nums text-neutral-600">
-        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colors[0] }} />{t("공부")} {fmtH(Math.round(studied * 2) / 2)} / {fmtH(goal)}</li>
-        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colors[1] }} />{t("복습")} {reviewGoal ? `${Math.min(d.reviews, reviewGoal)} / ${reviewGoal}` : t("오늘 없음")}</li>
-        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: colors[2] }} />{t("퀴즈")} {Math.min(d.quiz, QUIZ_GOAL)} / {QUIZ_GOAL}</li>
+    <div className={`relative rounded-2xl ${party || shine ? "animate-ring-glow" : ""}`} style={{ ["--glow" as string]: "#8f85f0" }}>
+      <ul className="space-y-1.5 whitespace-nowrap text-[12.5px] tabular-nums text-neutral-600">
+        {rows.map(([label, value], i) => (
+          <li key={label} className="grid grid-cols-[30px_112px_auto] items-center gap-2.5">
+            <span className="font-medium">{label}</span>
+            <span className="h-1.5 overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${colors[i]} 14%, transparent)` }}>
+              <span className="block h-full rounded-full transition-[width] duration-[900ms] ease-[var(--ease-out)]" style={{ width: `${Math.max(0, vals[i]) * 100}%`, background: colors[i] }} />
+            </span>
+            <span>{value}</span>
+          </li>
+        ))}
       </ul>
+      {party && [...Array(22)].map((_, k) => {
+        const a = (k / 22) * Math.PI * 2, dist = 46 + (k % 4) * 12;
+        return <span key={k} className="animate-confetti pointer-events-none absolute left-1/2 top-1/2 h-2 w-1 rounded-sm" style={{ background: subjects[k % Math.max(1, subjects.length)]?.color ?? colors[k % 3], ["--dx" as string]: `${Math.cos(a) * dist}px`, ["--dy" as string]: `${Math.sin(a) * dist}px`, ["--rot" as string]: `${k * 47}deg` }} />;
+      })}
     </div>
   );
 }

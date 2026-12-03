@@ -49,11 +49,11 @@ const btn = "inline-flex items-center justify-center gap-1.5 whitespace-nowrap r
 export const ui = {
   primary: `${btn} bg-accent text-white shadow-[0_1px_2px_rgba(60,40,160,.25),inset_0_1px_0_rgba(255,255,255,.14)] hover:bg-accent-strong`,
   secondary: `${btn} bg-paper text-neutral-800 shadow-soft hover:bg-white hover:text-neutral-900`,
-  soft: `${btn} bg-accent-soft text-accent-strong hover:bg-[#e3e0fa]`,
+  soft: `${btn} bg-accent-soft text-accent-strong hover:bg-[#e5e2fb]`,
   ghost: `${btn} px-2 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900`,
   danger: `${btn} text-[#b3452f] hover:bg-[#fbebe7]`,
   icon: "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900",
-  input: "h-9 w-full min-w-0 rounded-lg bg-paper px-3 text-sm text-neutral-900 shadow-soft outline-none transition-shadow placeholder:text-neutral-400 focus:shadow-[0_0_0_1px_#5b4fd6,0_0_0_4px_rgba(91,79,214,.14)]",
+  input: "h-9 w-full min-w-0 rounded-lg bg-paper px-3 text-sm text-neutral-900 shadow-soft outline-none transition-shadow placeholder:text-neutral-400 focus:shadow-[0_0_0_1px_#6253dc,0_0_0_4px_rgba(91,79,214,.14)]",
   // 묶음 영역: 흰 상자 대신 살짝 톤이 다른 면
   card: "rounded-2xl bg-surface",
   panel: "rounded-2xl bg-paper shadow-soft",
@@ -108,7 +108,7 @@ export function Bar({ value, color, className = "", label }: { value: number; co
 }
 
 /** 원형 진행률 */
-export function Ring({ value, size = 64, stroke = 7, color = "#5b4fd6", children }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
+export function Ring({ value, size = 64, stroke = 7, color = "#6253dc", children }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
   const on = useEntered();
   return (
@@ -145,12 +145,12 @@ export function Check({ checked, onClick, label, color, disabled }: { checked: b
   return (
     <button onClick={onClick} disabled={disabled} aria-label={label} aria-pressed={checked}
       className="group/cb relative grid h-9 w-9 shrink-0 place-items-center rounded-lg">
-      {checked && <span key="burst" aria-hidden="true" className="animate-burst pointer-events-none absolute left-1/2 top-1/2 h-[19px] w-[19px] rounded-[6px]" style={{ ["--burst" as string]: color ?? "#5b4fd6" }} />}
+      {checked && <span key="burst" aria-hidden="true" className="animate-burst pointer-events-none absolute left-1/2 top-1/2 h-[19px] w-[19px] rounded-[6px]" style={{ ["--burst" as string]: color ?? "#6253dc" }} />}
       {checked && [0, 60, 120, 180, 240, 300].map((a) => (
-        <span key={a} aria-hidden="true" className="animate-spark pointer-events-none absolute left-1/2 top-1/2 -ml-[2px] -mt-[2px] h-1 w-1 rounded-full" style={{ ["--a" as string]: `${a}deg`, background: color ?? "#5b4fd6" }} />
+        <span key={a} aria-hidden="true" className="animate-spark pointer-events-none absolute left-1/2 top-1/2 -ml-[2px] -mt-[2px] h-1 w-1 rounded-full" style={{ ["--a" as string]: `${a}deg`, background: color ?? "#6253dc" }} />
       ))}
       <span key={String(checked)} className={`grid h-[19px] w-[19px] place-items-center rounded-[6px] transition-colors ${checked ? "animate-pop bg-accent text-white" : "shadow-[inset_0_0_0_1.6px_#cfc7bb] group-hover/cb:shadow-[inset_0_0_0_1.6px_var(--hover)]"}`}
-        style={{ ["--hover" as string]: color ?? "#5b4fd6" }}>
+        style={{ ["--hover" as string]: color ?? "#6253dc" }}>
         {checked && <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round"><path d="M4 12.5l5 5L20 6.5" className="animate-draw" /></svg>}
       </span>
     </button>
@@ -171,7 +171,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
     <div className="inline-flex rounded-[10px] bg-neutral-200/60 p-[3px]" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} onClick={() => onChange(o.value)} aria-pressed={value === o.value}
-          className={`h-7 rounded-[8px] px-3 text-[13px] font-medium transition-all ${value === o.value ? "bg-paper text-neutral-900 shadow-[0_1px_2px_rgba(40,30,10,.12)]" : "text-neutral-500 hover:text-neutral-900"}`}>
+          className={`h-7 rounded-[8px] px-3 text-[13px] font-medium transition-all ${value === o.value ? "bg-paper text-neutral-900 shadow-[0_1px_2px_rgba(20,20,40,.12)]" : "text-neutral-500 hover:text-neutral-900"}`}>
           {o.label}
         </button>
       ))}
@@ -186,7 +186,7 @@ export function Sheet({ title, onClose, children, wide }: { title: string; onClo
     return () => window.removeEventListener("keydown", f);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#2a2219]/25 backdrop-blur-[1px] md:items-center md:p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1e1e2a]/25 backdrop-blur-[1px] md:items-center md:p-6" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -230,7 +230,7 @@ export function Drawer({ title, onClose, children, passive }: { title: string; o
     return () => window.removeEventListener("keydown", f);
   }, [onClose]);
   return (
-    <div className={passive ? "pointer-events-none fixed inset-0 z-50 flex justify-end p-3" : "fixed inset-0 z-50 flex justify-end bg-[#2a2219]/20 p-3"} onClick={passive ? undefined : onClose}>
+    <div className={passive ? "pointer-events-none fixed inset-0 z-50 flex justify-end p-3" : "fixed inset-0 z-50 flex justify-end bg-[#1e1e2a]/20 p-3"} onClick={passive ? undefined : onClose}>
       {/* 뒤 화면 위에 떠 있는 창은 한 단계 밝은 면(--float)으로 구분한다. Tailwind 임의 값 bg-[var(..)]는 색으로 안 잡혀 style로 준다 */}
       <aside {...(passive ? {} : { role: "dialog", "aria-modal": true })} aria-label={title} onClick={(e) => e.stopPropagation()} style={passive ? { backgroundColor: "var(--float)" } : undefined}
         className={`animate-slide pointer-events-auto flex h-full w-full max-w-[500px] flex-col overflow-hidden rounded-2xl bg-paper shadow-pop ${passive ? "chat-float" : ""}`}>

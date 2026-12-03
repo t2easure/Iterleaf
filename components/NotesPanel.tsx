@@ -12,10 +12,13 @@ import { Icon, Segmented, ui } from "./ui";
 import { locale, t } from "@/lib/i18n";
 
 /** 단계 카드와 체크 표시 (컴포넌트 밖에 두어야 입력 중 다시 그려져도 포커스를 잃지 않는다) */
-const Step = ({ n, title, hint, children }: { n: number; title: string; hint?: string; children: ReactNode }) => (
-  <div className="rounded-2xl bg-surface p-4">
-    <p className="mb-2.5 flex items-center gap-2 text-[14px] font-semibold">
-      <span className="grid h-5 w-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-white">{n}</span>{title}
+// 단계: 회색 상자 대신 왼쪽 번호와 세로선으로 이어 보여 준다
+const Step = ({ n, title, hint, last, children }: { n: number; title: string; hint?: string; last?: boolean; children: ReactNode }) => (
+  <div className="relative pb-5 pl-9">
+    {!last && <span aria-hidden="true" className="absolute bottom-0 left-[11px] top-7 w-px bg-neutral-200" />}
+    <span className="absolute left-0 top-0 grid h-6 w-6 place-items-center rounded-full bg-accent text-[12px] font-bold text-white">{n}</span>
+    <p className="mb-2.5 flex min-h-6 items-center gap-2 text-[14.5px] font-semibold">
+      {title}
       {hint && <span className="ml-auto text-[12px] font-normal text-neutral-500">{hint}</span>}
     </p>
     {children}
@@ -146,7 +149,7 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
               const on = baseId === m.id;
               return (
                 <button key={m.id} onClick={() => { setBaseId(m.id); setTitle(m.noteId ? m.title : t("{title} (업데이트)", { title: m.title })); }} aria-pressed={on}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] transition-colors ${on ? "bg-paper shadow-[inset_0_0_0_1.5px_var(--color-accent)]" : "hover:bg-paper"}`}>
+                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] transition-colors ${on ? "bg-paper shadow-[inset_0_0_0_1.5px_var(--color-accent)]" : "hover:bg-surface"}`}>
                   <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full ${on ? "bg-accent" : "shadow-[inset_0_0_0_1.5px_var(--color-neutral-300)]"}`}>{on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">{m.title}</span>
                   <span className="shrink-0 rounded-md bg-neutral-100 px-1.5 py-px text-[11.5px] text-neutral-500">{m.noteId ? t("정리본") : "PDF"}</span>
@@ -174,7 +177,7 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
                 return (
                   <li key={m.id}>
                     <button role="checkbox" aria-checked={on} onClick={() => setPicked(on ? picked.filter((x) => x !== m.id) : [...picked, m.id])}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13.5px] transition-colors hover:bg-paper">
+                      className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13.5px] transition-colors hover:bg-surface">
                       <Check on={on} /><Icon name="file" className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
                       <span className={`min-w-0 flex-1 truncate ${on ? "font-medium" : "text-neutral-700"}`}>{m.title}</span>
                     </button>
@@ -223,7 +226,7 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
         <button className={`${ui.ghost} mt-1.5 h-7 text-[12.5px]`} onClick={() => setTrs([...trs, { title: "", text: "" }])}><Icon name="plus" className="h-3.5 w-3.5" />{trs.length ? t("전사본 하나 더") : t("녹취 전사본 붙여넣기")}</button>
       </Step>
 
-      <Step n={3} title={t("마무리")}>
+      <Step n={3} last title={t("마무리")}>
         <div className="space-y-2">
           <input aria-label={t("제목")} className={ui.input} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("제목")} />
           <label className="block">

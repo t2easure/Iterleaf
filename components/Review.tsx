@@ -50,7 +50,7 @@ export function TodayReview({ today }: { today: string }) {
               const done = picked !== null, isAns = ci === w.answer, isPick = ci === picked;
               return (
                 <button key={ci} disabled={done} onClick={() => pick(ci)}
-                  className={`rounded-xl px-3 py-2 text-left text-[13.5px] transition-[background,box-shadow] duration-200 ${!done ? "bg-paper hover:shadow-[inset_0_0_0_1.5px_#5b4fd6]" : isAns ? "animate-pop bg-[#e6f2ea] text-[#24603f]" : isPick ? "animate-pop bg-[#fbebe7] text-[#a8402c]" : "bg-paper opacity-55"}`}>
+                  className={`rounded-xl px-3 py-2 text-left text-[13.5px] transition-[background,box-shadow] duration-200 ${!done ? "bg-paper hover:shadow-[inset_0_0_0_1.5px_#6253dc]" : isAns ? "animate-pop bg-[#e6f2ea] text-[#24603f]" : isPick ? "animate-pop bg-[#fbebe7] text-[#a8402c]" : "bg-paper opacity-55"}`}>
                   {c}
                 </button>
               );

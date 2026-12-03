@@ -21,27 +21,27 @@
 }
 
 @theme {
-  /* 따뜻한 중립색 (Tailwind neutral 대체) */
-  --color-neutral-50: #faf8f4;
-  --color-neutral-100: #f3efe8;
-  --color-neutral-200: #e9e4db;
-  --color-neutral-300: #d8d1c6;
-  --color-neutral-400: #aba398;
-  --color-neutral-500: #8b847a;
-  --color-neutral-600: #6b655d;
-  --color-neutral-700: #4e4943;
-  --color-neutral-800: #2f2c28;
-  --color-neutral-900: #1d1b18;
-  --color-paper: #fffdf9;
-  --color-canvas: #f4f0e9;
-  --color-surface: #f8f5f0;
-  --color-accent: #5b4fd6;
-  --color-accent-strong: #4a3fc0;
-  --color-accent-soft: #eeecfb;
+  /* 중립색 (Tailwind neutral 대체, 시안 A: 차가운 회색) */
+  --color-neutral-50: #fafafc;
+  --color-neutral-100: #f0f0f4;
+  --color-neutral-200: #e4e4eb;
+  --color-neutral-300: #d1d1da;
+  --color-neutral-400: #a3a3b0;
+  --color-neutral-500: #7e7e8b;
+  --color-neutral-600: #60606c;
+  --color-neutral-700: #464650;
+  --color-neutral-800: #2e2e36;
+  --color-neutral-900: #202027;
+  --color-paper: #ffffff;
+  --color-canvas: #f5f5f7;
+  --color-surface: #f4f4f7;
+  --color-accent: #6253dc;
+  --color-accent-strong: #5143c4;
+  --color-accent-soft: #efedfc;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
-  --shadow-panel: 0 0 0 1px #ebe6dd, 0 12px 32px -16px rgba(60, 40, 10, 0.16);
-  --shadow-pop: 0 0 0 1px rgba(40, 30, 10, 0.06), 0 16px 40px -12px rgba(40, 30, 10, 0.25);
-  --shadow-soft: 0 1px 2px rgba(40, 30, 10, 0.06), 0 0 0 1px #ebe6dd;
+  --shadow-panel: 0 0 0 1px #e6e6ee, 0 12px 32px -16px rgba(25,22,60, 0.16);
+  --shadow-pop: 0 0 0 1px rgba(20,20,40, 0.06), 0 16px 40px -12px rgba(20,20,40, 0.25);
+  --shadow-soft: 0 1px 2px rgba(20,20,40, 0.06), 0 0 0 1px #e6e6ee;
 }
 
 html {
@@ -60,7 +60,7 @@ body {
 }
 
 input[type="range"] {
-  accent-color: #5b4fd6;
+  accent-color: #6253dc;
 }
 
 /* 완료할 때 짧게 튀는 체크 */
@@ -100,25 +100,25 @@ input[type="range"] {
 @media (prefers-reduced-motion: reduce) { .animate-pop, .animate-slide, .animate-fade, .animate-burst, .animate-breathe, .animate-dot, .animate-rise, .animate-grow, .animate-draw, .animate-spark { animation: none; } .animate-spark { display: none; } .morph { transition: none; } }
 
 /* ---------- 과목색과 섞는 글자 기준색 (밤 모드에서 밝게) ---------- */
-:root { --ink: #1d1b18; --today-cell: #f3f1fe; --float: #ffffff; }
+:root { --ink: #202027; --today-cell: #f3f1fe; --float: #ffffff; }
 
 /* ---------- 밤 공부 모드: 거의 무채색인 흑연색 바탕 + 강조색은 반투명으로 살짝만 ---------- */
 .night {
   color-scheme: dark;
-  --ink: #f0eee9;
-  --color-neutral-50: #1e1e1d;
-  --color-neutral-100: #262625;
-  --color-neutral-200: #31312f;
-  --color-neutral-300: #43423f;
-  --color-neutral-400: #6f6d68;
-  --color-neutral-500: #8f8d87;
-  --color-neutral-600: #aeaca6;
-  --color-neutral-700: #cac8c2;
-  --color-neutral-800: #e2e0db;
-  --color-neutral-900: #f0eee9;
-  --color-paper: #1a1a19;
-  --color-canvas: #111110;
-  --color-surface: #222221;
+  --ink: #f4f4f7;
+  --color-neutral-50: #1c1c21;
+  --color-neutral-100: #25252b;
+  --color-neutral-200: #32323a;
+  --color-neutral-300: #46464f;
+  --color-neutral-400: #80808c;
+  --color-neutral-500: #a1a1ad;
+  --color-neutral-600: #bdbdc8;
+  --color-neutral-700: #d4d4dc;
+  --color-neutral-800: #e6e6ec;
+  --color-neutral-900: #f4f4f7;
+  --color-paper: #18181d;
+  --color-canvas: #0e0e11;
+  --color-surface: #212127;
   --color-accent: #9b92ff;
   --color-accent-strong: #bcb6ff;
   --color-accent-soft: rgba(155, 146, 255, 0.13);
@@ -136,8 +136,8 @@ input[type="range"] {
 .night :is(.text-\[\#b3452f\], .text-\[\#a8402c\], .text-\[\#9c3d2b\], .text-\[\#8a3a28\]) { color: #f2a191; }
 .night :is(.bg-\[\#e6f2ea\], .bg-\[\#e9f3ec\]) { background-color: rgba(95, 158, 133, 0.14); }
 .night :is(.text-\[\#24603f\], .text-\[\#2f6b4c\]) { color: #93d3b1; }
-.night :is(.bg-\[\#f6f3fd\], .bg-\[\#f3f1fe\], .bg-\[\#e3e0fa\], .\!bg-\[\#f3f1fe\]) { background-color: rgba(155, 146, 255, 0.1) !important; }
-.night .bg-\[\#fcfaf6\] { background-color: #1c1c1b; }
+.night :is(.bg-\[\#f4f2fe\], .bg-\[\#f3f1fe\], .bg-\[\#e5e2fb\], .\!bg-\[\#f3f1fe\]) { background-color: rgba(155, 146, 255, 0.1) !important; }
+.night .bg-\[\#fafafb\] { background-color: #1c1c1b; }
 .night [class*="linear-gradient(135deg,#f1effd"] { background: rgba(155, 146, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(155, 146, 255, 0.14); }
 /* 바뀔 때만 1초 동안 부드럽게 */
 .theme-fade, .theme-fade * { transition: background-color 0.9s ease, color 0.9s ease, box-shadow 0.9s ease !important; }
@@ -206,7 +206,7 @@ input[type="range"] {
       position: absolute; left: 50%; display: flex; align-items: center; gap: 10px; white-space: nowrap;
       padding: 5px 6px 5px 16px; border-radius: 999px;
       background: color-mix(in srgb, var(--float) 78%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
-      box-shadow: 0 10px 30px -10px rgba(40, 30, 10, 0.3), 0 0 0 1px rgba(40, 30, 10, 0.07);
+      box-shadow: 0 10px 30px -10px rgba(20,20,40, 0.3), 0 0 0 1px rgba(20,20,40, 0.07);
       opacity: 0; transform: translate(-50%, -16px) scale(0.95); pointer-events: none;
       animation: mini-in linear both; animation-timeline: scroll(root); animation-range: 110px 150px;
     }
@@ -232,10 +232,10 @@ input[type="range"] {
 
 /* 화면 위쪽 색 번짐: 과목 색 두 개가 아주 천천히 흐른다 */
 .aura {
-  position: absolute; inset: 0 0 auto 0; height: 380px; z-index: -1; pointer-events: none; border-radius: inherit;
+  position: absolute; inset: 0 0 auto 0; height: 320px; z-index: -1; pointer-events: none; border-radius: inherit;
   background:
-    radial-gradient(55% 75% at 12% 0%, color-mix(in oklab, var(--aura) 26%, transparent), transparent 70%),
-    radial-gradient(40% 65% at 88% 0%, color-mix(in oklab, var(--aura2) 20%, transparent), transparent 72%);
+    radial-gradient(55% 75% at 12% 0%, color-mix(in oklab, var(--aura) 15%, transparent), transparent 70%),
+    radial-gradient(40% 65% at 88% 0%, color-mix(in oklab, var(--aura2) 9%, transparent), transparent 72%);
   background-size: 130% 130%;
   -webkit-mask-image: linear-gradient(#000 35%, transparent);
   mask-image: linear-gradient(#000 35%, transparent);
@@ -254,7 +254,7 @@ input[type="range"] {
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .spot:hover::before, .spot:hover::after { opacity: 1; }
 .tilt { rotate: var(--tilt, 0 0 1 0deg); transition: rotate .25s ease-out, background-color .2s, box-shadow .2s; will-change: rotate; }
-.tilt:hover { box-shadow: 0 8px 22px -12px rgba(40, 30, 10, .25); }
+.tilt:hover { box-shadow: 0 8px 22px -12px rgba(20,20,40, .25); }
 .night .spot::after { background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--spot, var(--color-accent)) 16%, transparent), transparent 70%); }
 
 /* 오늘 화면 타일 (벤토) */
@@ -287,6 +287,11 @@ input[type="range"] {
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
 ::view-transition-group(nav-pill), ::view-transition-group(subj-pill) { animation-duration: var(--dur-m); animation-timing-function: var(--ease-out); }
+/* 메뉴 바탕은 비치게 섞지 않고 불투명한 채로 위치만 옮긴다 */
+::view-transition-old(nav-pill) { display: none; }
+::view-transition-new(nav-pill) { animation: none; }
+::view-transition-old(nav-menu), ::view-transition-new(nav-menu) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(nav-menu) { display: none; }
 ::view-transition-group(subj-title) { animation-duration: var(--dur-m); animation-timing-function: var(--ease-out); }
 /* 과목 이름(오늘의 '시험까지' ↔ 과목 상세의 과목 표시)은 같은 요소처럼 자리를 옮긴다 */
 ::view-transition-group(*) { animation-duration: var(--dur-m); animation-timing-function: var(--ease-in-out); }

@@ -25,7 +25,7 @@ export function FocusOverlay({ today }: { today: string }) {
   const todaySec = logs.filter((l) => l.date === today).reduce((a, l) => a + l.hoursSpent * 3600, 0) + sec;
   const cyc = (POMO + REST) * 60, inCyc = sec % cyc, resting = pomo && inCyc >= POMO * 60;
   const left = resting ? cyc - inCyc : POMO * 60 - inCyc;
-  const color = s?.color ?? "#5b4fd6";
+  const color = s?.color ?? "#6253dc";
   const phase = SKY[Math.floor(sec / 60 / 25) % SKY.length];
   return (
     <div role="dialog" data-focus aria-label={t("집중 모드")} className="animate-fade fixed inset-0 z-[70] grid place-items-center transition-[background-color] duration-[8000ms]"

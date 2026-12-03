@@ -105,7 +105,7 @@ export function ChatWindow({ defaultSubject }: { defaultSubject?: string | null 
 
   return (
     <section aria-label={t("질문하기 창")} style={{ left: cur.x, top: cur.y, width: cur.w, height: cur.h, backgroundColor: "var(--float, var(--color-paper))" }}
-      className="chat-float animate-fade fixed z-[45] flex flex-col overflow-hidden rounded-2xl shadow-[0_18px_50px_-8px_rgba(40,30,10,.28),0_0_0_1px_rgba(40,30,10,.08)]">
+      className="chat-float animate-fade fixed z-[45] flex flex-col overflow-hidden rounded-2xl shadow-[0_18px_50px_-8px_rgba(20,20,40,.28),0_0_0_1px_rgba(20,20,40,.08)]">
       <div onPointerDown={drag("move")} className="flex cursor-grab select-none items-center gap-2 px-4 pb-1.5 pt-3 active:cursor-grabbing" title={t("끌어서 옮기기")}>
         <Icon name="chat" className="h-4 w-4 text-accent" />
         <p className="text-[14px] font-semibold">{t("질문하기")}</p>
@@ -538,7 +538,7 @@ function Quiz({ msg, subjectId, onCite }: { msg: ChatMsg; subjectId: string; onC
             <div className="space-y-1.5">
               {q.choices.map((c, ci) => {
                 const isAns = ci === q.answer, isPick = ci === q.picked;
-                const tone = !answered ? "bg-paper hover:shadow-[inset_0_0_0_1.5px_#5b4fd6]" : isAns ? "bg-[#e6f2ea] text-[#24603f] shadow-[inset_0_0_0_1.5px_#8cc3a3]" : isPick ? "bg-[#fbebe7] text-[#a8402c] shadow-[inset_0_0_0_1.5px_#eab0a2]" : "bg-paper opacity-60";
+                const tone = !answered ? "bg-paper hover:shadow-[inset_0_0_0_1.5px_#6253dc]" : isAns ? "bg-[#e6f2ea] text-[#24603f] shadow-[inset_0_0_0_1.5px_#8cc3a3]" : isPick ? "bg-[#fbebe7] text-[#a8402c] shadow-[inset_0_0_0_1.5px_#eab0a2]" : "bg-paper opacity-60";
                 return (
                   <button key={ci} disabled={answered} onClick={() => answerQuiz(subjectId, msg.at, i, ci)}
                     className={`flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left text-[13.5px] transition-[background,box-shadow,opacity] duration-200 ${tone} ${answered && (isAns || isPick) ? "animate-pop" : ""}`}>
@@ -659,7 +659,7 @@ function ImageInsert({ material, page }: { material: Material; page?: number }) 
       {open && (
         <div className="animate-fade mt-1 w-[min(420px,100%)] space-y-2 rounded-xl bg-surface p-2.5" onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); take(e.clipboardData.files); } }}
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); take(e.dataTransfer.files); }}>
-          <label className="flex min-h-20 cursor-pointer items-center justify-center rounded-lg bg-paper p-2 text-[12.5px] text-neutral-500 shadow-[inset_0_0_0_1.5px_#e5dfd5] hover:shadow-[inset_0_0_0_1.5px_#5b4fd6]" tabIndex={0}>
+          <label className="flex min-h-20 cursor-pointer items-center justify-center rounded-lg bg-paper p-2 text-[12.5px] text-neutral-500 shadow-[inset_0_0_0_1.5px_#e5dfd5] hover:shadow-[inset_0_0_0_1.5px_#6253dc]" tabIndex={0}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {img ? <img src={img} alt={t("넣을 이미지")} className="max-h-40 rounded" /> : t("캡처를 붙여넣기(⌘V)·끌어다 놓기·눌러서 고르기")}
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => { if (e.target.files) take(e.target.files); e.target.value = ""; }} />
@@ -707,8 +707,8 @@ function printSheet(subject: string, text: string) {
   const w = window.open("", "_blank");
   if (!w) return alert(t("팝업이 막혀 있어요. 이 사이트의 팝업을 허용해 주세요."));
   w.document.write(`<!doctype html><html lang="${isEn ? "en" : "ko"}"><meta charset="utf-8"><title>${esc(t("{name} 한 장 요약", { name: subject }))}</title><style>
-    @page{size:A4;margin:12mm} body{font-family:"Pretendard Variable",-apple-system,sans-serif;font-size:10.5pt;line-height:1.45;color:#1d1b18;columns:2;column-gap:8mm}
-    h1{column-span:all;font-size:15pt;margin:0 0 4mm} p{margin:0 0 1.5mm} ul{margin:0 0 2mm;padding-left:4mm} li{margin:0 0 .8mm} b{color:#3d3470} table{border-collapse:collapse;width:100%;margin:1mm 0 2mm;break-inside:avoid;font-size:9.5pt} th,td{border:.3mm solid #ddd6ca;padding:.8mm 1.5mm;text-align:left;vertical-align:top} th{background:#f4f0e9} code{background:#f1effd;padding:0 2px}
+    @page{size:A4;margin:12mm} body{font-family:"Pretendard Variable",-apple-system,sans-serif;font-size:10.5pt;line-height:1.45;color:#202027;columns:2;column-gap:8mm}
+    h1{column-span:all;font-size:15pt;margin:0 0 4mm} p{margin:0 0 1.5mm} ul{margin:0 0 2mm;padding-left:4mm} li{margin:0 0 .8mm} b{color:#3d3470} table{border-collapse:collapse;width:100%;margin:1mm 0 2mm;break-inside:avoid;font-size:9.5pt} th,td{border:.3mm solid #ddd6ca;padding:.8mm 1.5mm;text-align:left;vertical-align:top} th{background:#f5f5f7} code{background:#f1effd;padding:0 2px}
   </style><h1>${esc(t("{name} · 시험 전 한 장 요약", { name: subject }))}</h1>${body}<script>onload=()=>print()<\/script>`);
   w.document.close();
 }

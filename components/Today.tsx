@@ -59,8 +59,8 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
   useFlip(listRef, rows.map((r) => r.task.id + (r.planned === 0 ? "d" : "")).join());
   const allDone = goal > 0 && left === 0;
   const al = useAlerts(schedule);
-  // 재는 중인 공부만 위에 크게 보여 준다 (무엇을 할지는 내가 고른다)
-  const upNext = rows.find((r) => timer?.taskId === r.task.id);
+  // 위에 크게: 재는 중인 공부, 없으면 오늘 남은 첫 공부 (앱을 열면 바로 누를 곳이 보이게)
+  const upNext = rows.find((r) => timer?.taskId === r.task.id) ?? (timer ? undefined : rows.find((r) => r.planned > r.done));
 
   const sorted = [...subjects].sort((a, b) => a.examDate.localeCompare(b.examDate));
   const next = sorted.find((s) => s.examDate >= today);
@@ -105,7 +105,7 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
               <button onClick={() => (on ? stopTimer(today) : startTimer(upNext.task.id, s.id, today))}
                 className="animate-rise group mt-4 flex max-w-full items-center gap-3 rounded-2xl py-2 pl-2 pr-4 text-left transition-[background,box-shadow] hover:shadow-soft"
                 style={{ background: `color-mix(in srgb, ${s.color} ${on ? 16 : 9}%, var(--color-paper))` }}>
-                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-[0_2px_6px_rgba(40,30,10,.15)] transition-transform group-hover:scale-105" style={{ background: s.color }}>
+                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-[0_2px_6px_rgba(20,20,40,.15)] transition-transform group-hover:scale-105" style={{ background: s.color }}>
                   {on && <span className="animate-breathe absolute inset-0 rounded-xl" style={{ background: s.color }} />}
                   <PlayStop on={on} className="relative h-4 w-4" />
                 </span>
@@ -385,7 +385,7 @@ function Continue({ today, rows }: { today: string; rows: Row[] }) {
   return (
     <button onClick={go} className="animate-rise group mt-3 flex max-w-full items-center gap-3 rounded-2xl py-2 pl-2 pr-4 text-left transition-[background,box-shadow] hover:shadow-soft"
       style={{ background: `color-mix(in srgb, ${s.color} 9%, var(--color-paper))` }}>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-[0_2px_6px_rgba(40,30,10,.15)] transition-transform group-hover:scale-105" style={{ background: s.color }}>
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-[0_2px_6px_rgba(20,20,40,.15)] transition-transform group-hover:scale-105" style={{ background: s.color }}>
         <Icon name="book" className="h-4 w-4" />
       </span>
       <span className="min-w-0">

@@ -78,7 +78,7 @@ export function ExamEve({ subjects, today }: { subjects: Subject[]; today: strin
               <button className={ui.ghost} onClick={() => useSide.setState({ chatSubject: s.id, chatOpen: true, pendingAsk: { subjectId: s.id, mode: "sheet", text: "" } })}>{t("한 장 요약")}</button>
               {m.slice(0, 6).map((x) => {
                 const mat = materials.find((y) => y.id === x.materialId);
-                return mat && <button key={x.id} title={x.text} onClick={() => openMaterial(mat, x.page)} className="h-8 rounded-lg bg-paper px-2.5 text-[12.5px] font-medium shadow-soft hover:shadow-[inset_0_0_0_1.5px_#5b4fd6]">p.{x.page} {x.text.slice(0, 14)}{x.text.length > 14 ? "…" : ""}</button>;
+                return mat && <button key={x.id} title={x.text} onClick={() => openMaterial(mat, x.page)} className="h-8 rounded-lg bg-paper px-2.5 text-[12.5px] font-medium shadow-soft hover:shadow-[inset_0_0_0_1.5px_#6253dc]">p.{x.page} {x.text.slice(0, 14)}{x.text.length > 14 ? "…" : ""}</button>;
               })}
             </div>
           </div>
