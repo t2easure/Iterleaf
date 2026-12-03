@@ -17,7 +17,7 @@ export type Data = {
   savedPlan?: SavedPlan; // 마지막으로 확정한 일정 (새로고침·백업 후에도 같은 일정을 보여 주기 위해)
 };
 
-export type Change = { id: number; label: string };
+export type Change = { id: number; label: string; quiet?: boolean }; // quiet: 다시 눌러 되돌릴 수 있는 체크라 알림을 띄우지 않는다
 
 /** 재고 있는 공부 타이머 (새로고침해도 이어지도록 저장) */
 export type Timer = { taskId: string; subjectId: string; startedAt: number; bySubject?: boolean }; // bySubject: 과목 ▶로 시작 (항목은 멈춘 뒤 고름)
@@ -36,14 +36,14 @@ type Store = Data & {
   appliedAnswers: string[]; // 이미 적용한 Claude 답변 (같은 답을 두 번 적용하지 않도록)
   set: (patch: Partial<Data & { memo: string; appliedAnswers: string[]; pendingRecord: PendingRecord | null }>) => void;
   savePlan: (p: SavedPlan | undefined) => void;
-  commit: (label: string, patch: Partial<Data>) => void;
+  commit: (label: string, patch: Partial<Data>, quiet?: boolean) => void;
   undo: () => void;
   upsertSubject: (s: Subject) => void;
   removeSubject: (id: string) => void;
   saveSubject: (s: Subject, tasks: Task[], label?: string) => void;
-  addLog: (l: ProgressLog, label?: string) => void;
+  addLog: (l: ProgressLog, label?: string, quiet?: boolean) => void;
   updateLog: (id: string, patch: Pick<ProgressLog, "hoursSpent" | "fractionDelta" | "pagesDone" | "pageReached">) => void;
-  removeLog: (id: string) => void;
+  removeLog: (id: string, quiet?: boolean) => void;
   setOverride: (date: string, hours: number | null, note?: string) => void;
   pin: (p: Pin, label?: string) => void;
   unpin: (taskId: string, date: string) => void;
@@ -148,8 +148,8 @@ export const useStore = create<Store>()(
       set: (patch) => set(patch),
       savePlan: (p) => set({ savedPlan: p }),
       /** 일정에 영향을 주는 변경: 직전 상태를 남겨 되돌릴 수 있게 한다 */
-      commit: (label, patch) =>
-        set({ ...patch, history: [...get().history.slice(-19), dataOf(get())], lastChange: { id: Date.now() + Math.random(), label } }),
+      commit: (label, patch, quiet) =>
+        set({ ...patch, history: [...get().history.slice(-19), dataOf(get())], lastChange: { id: Date.now() + Math.random(), label, quiet } }),
       undo: () => {
         const prev = get().history.at(-1);
         if (!prev) return;
@@ -181,9 +181,9 @@ export const useStore = create<Store>()(
           materials: get().materials.map((m) => ({ ...m, linkedTaskIds: m.linkedTaskIds.filter((x) => !removed.has(x)) })),
         });
       },
-      addLog: (l, label = tr("공부를 기록했어요")) => {
+      addLog: (l, label = tr("공부를 기록했어요"), quiet) => {
         if (get().logs.some((x) => x.id === l.id)) return; // 같은 기록을 두 번 반영하지 않는다
-        get().commit(label, { logs: [...get().logs, l], tasks: applyDelta(get().tasks, l.taskId, l.fractionDelta) });
+        get().commit(label, { logs: [...get().logs, l], tasks: applyDelta(get().tasks, l.taskId, l.fractionDelta) }, quiet);
       },
       updateLog: (id, patch) => {
         const old = get().logs.find((x) => x.id === id);
@@ -194,10 +194,10 @@ export const useStore = create<Store>()(
           tasks: applyDelta(applyDelta(get().tasks, old.taskId, -old.fractionDelta), old.taskId, next.fractionDelta),
         });
       },
-      removeLog: (id) => {
+      removeLog: (id, quiet) => {
         const l = get().logs.find((x) => x.id === id);
         if (!l) return;
-        get().commit(tr("기록을 지웠어요"), { logs: get().logs.filter((x) => x.id !== id), tasks: applyDelta(get().tasks, l.taskId, -l.fractionDelta) });
+        get().commit(tr("기록을 지웠어요"), { logs: get().logs.filter((x) => x.id !== id), tasks: applyDelta(get().tasks, l.taskId, -l.fractionDelta) }, quiet);
       },
       setOverride: (date, hours, note = "") => {
         const overrides = { ...get().availability.overrides };

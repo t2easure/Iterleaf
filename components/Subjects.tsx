@@ -108,7 +108,7 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
     const logged = Math.min(0.99, useStore.getState().logs.filter((l) => l.taskId === task.id).reduce((a, l) => a + l.fractionDelta, 0));
     const done = task.doneFraction >= 1 ? Math.max(0, logged) : 1;
     useStore.getState().commit(done === 1 ? t("{title} 완료", { title: task.title }) : t("{title} 완료 취소", { title: task.title }),
-      { tasks: useStore.getState().tasks.map((x) => (x.id === task.id ? { ...x, doneFraction: done } : x)) });
+      { tasks: useStore.getState().tasks.map((x) => (x.id === task.id ? { ...x, doneFraction: done } : x)) }, true);
   };
   const removeTask = (task: Task) => {
     if (!confirm(t("'{title}'을(를) 지울까요? 공부 기록은 남아요.", { title: task.title }))) return;

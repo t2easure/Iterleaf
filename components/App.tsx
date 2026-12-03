@@ -108,16 +108,22 @@ export default function App() {
       const moved = d.moved.length + d.added.length + d.removed.length;
       const c: Changes = { label: lastChange.label, before: prev.current.schedule, after: schedule, tasksBefore: prev.current.tasks, tasksAfter: tasks };
       prev.current = { schedule, tasks };
+      if (lastChange.quiet) return;
       // AI가 일정을 다시 짰으면 바뀐 내용을 바로 양쪽으로 비교해 보여 준다
       if (moved && lastChange.label === t("일정을 다시 짰어요")) { setToast(null); setChanges(c); return; }
       setToast({ id: lastChange.id, label: lastChange.label, detail: moved ? t("공부 일정 {n}개 변경", { n: moved }) : "", changes: moved ? c : undefined });
-      const tm = setTimeout(() => setToast((x) => (x?.id === lastChange.id ? null : x)), 7000);
-      prev.current = { schedule, tasks };
-      return () => clearTimeout(tm);
+      return;
     }
     prev.current = { schedule, tasks };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [schedule]);
+
+  // 알림은 10초 뒤 저절로 닫힌다 (일정이 다시 계산돼도 타이머가 끊기지 않게 알림 id에만 묶는다)
+  useEffect(() => {
+    if (!toast) return;
+    const tm = setTimeout(() => setToast((x) => (x?.id === toast.id ? null : x)), 10_000);
+    return () => clearTimeout(tm);
+  }, [toast?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 공부 중이면 그 과목 색, 과목 화면이면 고른 과목 색으로 바탕이 은은하게 물든다
   const moodSub = useStore((s) => s.timer?.subjectId) ?? (tab === "subjects" ? subjectSel : null);

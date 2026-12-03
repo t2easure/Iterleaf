@@ -74,12 +74,12 @@ export default function Dashboard({ schedule, today, go, openClaude }: { schedul
     setBusy(r.task.id);
     const f = schedule.factors[r.task.subjectId] ?? 1;
     const delta = Math.min(1 - r.task.doneFraction, r.planned / Math.max(0.01, r.task.estHours * f));
-    addLog({ id: uid(), date: today, taskId: r.task.id, hoursSpent: r.planned, fractionDelta: delta }, t("{title} 완료", { title: r.task.title }));
+    addLog({ id: uid(), date: today, taskId: r.task.id, hoursSpent: r.planned, fractionDelta: delta }, t("{title} 완료", { title: r.task.title }), true);
     setTimeout(() => setBusy(null), 300);
   }
   function undo(r: Row) {
     const last = todayLogs.filter((l) => l.taskId === r.task.id).at(-1);
-    if (last && confirm(t("'{title}' 오늘 기록 {h}을 취소할까요?", { title: r.task.title, h: fmtH(last.hoursSpent) }))) removeLog(last.id);
+    if (last && confirm(t("'{title}' 오늘 기록 {h}을 취소할까요?", { title: r.task.title, h: fmtH(last.hoursSpent) }))) removeLog(last.id, true);
   }
 
   const heading = resting ? t("오늘은 쉬는 날이에요") : allDone ? t("오늘 공부를 모두 끝냈어요") : left > 0 ? t("오늘은 {h} 공부해요", { h: fmtH(goal) }) : t("오늘은 할 공부가 없어요");
