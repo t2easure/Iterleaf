@@ -16,3 +16,22 @@ export function unflattenTables(text: string): string {
     return [prose, ...rows].filter(Boolean).join("\n");
   }).join("\n");
 }
+
+export type MathPart = string | { sub: string } | { sup: string };
+// 아래첨자: 한 글자 문자·)·‖ 뒤의 _a, _{..} (file_name 같은 낱말은 건드리지 않게 앞 글자가 한 글자일 때만)
+// 위첨자: 문자·숫자·) 뒤의 ^2, ^sh, ^{n+1}
+const MATH = /(?<=(?:^|[^A-Za-z])[A-Za-z]|[)\]‖])_(\{[^{}]+\}|[A-Za-z0-9]{1,3})(?![A-Za-z0-9])|(?<=[A-Za-z0-9)\]‖])\^(\{[^{}]+\}|-?[A-Za-z0-9]{1,4})/g;
+const unbrace = (x: string) => (x.startsWith("{") ? x.slice(1, -1) : x);
+
+/** 답변 글 속 s_a, x^2, x^{n+1} 를 아래·위첨자 조각으로 나눈다 */
+export function mathParts(s: string): MathPart[] {
+  const out: MathPart[] = [];
+  let at = 0;
+  for (const m of s.matchAll(MATH)) {
+    if (m.index! > at) out.push(s.slice(at, m.index));
+    out.push(m[1] != null ? { sub: unbrace(m[1]) } : { sup: unbrace(m[2]) });
+    at = m.index! + m[0].length;
+  }
+  if (at < s.length) out.push(s.slice(at));
+  return out;
+}

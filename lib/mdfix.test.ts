@@ -16,3 +16,15 @@ describe("unflattenTables", () => {
     expect(unflattenTables("문제\\n| a | b |")).toBe("문제\n| a | b |");
   });
 });
+
+import { mathParts } from "./mdfix";
+describe("mathParts", () => {
+  it("아래·위첨자를 나눈다", () => {
+    expect(mathParts("s_a⊗m_a")).toEqual(["s", { sub: "a" }, "⊗m", { sub: "a" }]);
+    expect(mathParts("(max(r·v, 0))^sh·s_s")).toEqual(["(max(r·v, 0))", { sup: "sh" }, "·s", { sub: "s" }]);
+    expect(mathParts("x^{n+1}, s_{spec}")).toEqual(["x", { sup: "n+1" }, ", s", { sub: "spec" }]);
+  });
+  it("낱말 속 밑줄은 그대로", () => {
+    expect(mathParts("file_name, snake_case")).toEqual(["file_name, snake_case"]);
+  });
+});

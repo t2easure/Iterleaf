@@ -1,5 +1,5 @@
 "use client";
-import { unflattenTables } from "@/lib/mdfix";
+import { mathParts, unflattenTables } from "@/lib/mdfix";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PdfView } from "./PdfView";
 import { BrandLoader, Skeleton } from "./States";
@@ -534,11 +534,14 @@ const cells = (l: string) => l.trim().replace(/^\|/, "").replace(/\|$/, "").spli
 
 /** 답변용 아주 작은 마크다운: 목록(-, 1.)과 **굵게**, `코드`, 누를 수 있는 쪽수(p.N) */
 export function Md({ text, onCite }: { text: string; onCite?: (page: number, line: string) => void }) {
+  // 수식의 s_a, x^2 를 아래·위첨자로
+  const math = (s: string, k: string) => mathParts(s).map((x, i): ReactNode =>
+    typeof x === "string" ? x : "sub" in x ? <sub key={k + "m" + i} className="text-[0.75em]">{x.sub}</sub> : <sup key={k + "m" + i} className="text-[0.75em]">{x.sup}</sup>);
   const pages = (s: string, line: string, k: string) => s.split(/(p\.\s?\d+(?:\s?[–~-]\s?\d+)?)/g).map((q, j): ReactNode =>
     /^p\.\s?\d/.test(q) && onCite
       ? <button key={k + j} onClick={() => onCite(parseInt(q.slice(2)), line)} title={t("오른쪽에서 이 쪽 열기")}
           className="mx-px rounded-md bg-accent-soft px-1 py-px text-[12.5px] font-semibold tabular-nums text-accent-strong transition-colors hover:bg-accent hover:text-white">{q}</button>
-      : q);
+      : math(q, k + j));
   const inline = (s: string, line: string) => s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((p, i): ReactNode =>
     p.startsWith("**") && p.endsWith("**") ? <strong key={i} className="font-semibold text-neutral-900">{pages(p.slice(2, -2), line, `b${i}`)}</strong>
       : p.startsWith("`") && p.endsWith("`") ? <code key={i} className="rounded bg-neutral-100 px-1 text-[13px]">{p.slice(1, -1)}</code> : <span key={i}>{pages(p, line, `t${i}`)}</span>);
