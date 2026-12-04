@@ -9,11 +9,10 @@ const base: ScheduleInput = { subjects: seedSubjects, tasks: seedTasks, availabi
 const subjectsOn = (s: ReturnType<typeof buildSchedule>, date: string) => new Set(s.days.find((d) => d.date === date)!.slots.map((x) => x.subjectId));
 
 describe("Hard Constraint: 잘못된 고정은 넣지 않고 이유를 알린다", () => {
-  it("한 날짜에 서로 다른 3과목을 고정하면 2과목까지만 넣고 충돌을 알린다", () => {
+  it("한 날짜에 서로 다른 3과목을 고정하면 직접 정한 것이라 3과목 모두 넣는다", () => {
     const pins: Pin[] = [{ taskId: "rp-1", date: "2026-12-03", hours: 1 }, { taskId: "dv-2", date: "2026-12-03", hours: 1 }, { taskId: "db-1", date: "2026-12-03", hours: 1 }];
     const s = buildSchedule({ ...base, pins });
-    expect(subjectsOn(s, "2026-12-03").size).toBeLessThanOrEqual(2);
-    expect(s.conflicts.some((c) => c.includes("2개"))).toBe(true);
+    expect(subjectsOn(s, "2026-12-03").size).toBe(3);
     expect(validateSchedule(s, { ...base, pins })).toEqual([]);
   });
 
@@ -26,13 +25,14 @@ describe("Hard Constraint: 잘못된 고정은 넣지 않고 이유를 알린다
     }
   });
 
-  it("고정한 날의 공부 가능 시간을 줄이면 가능 시간을 넘지 않고 충돌을 알린다", () => {
+  it("고정한 날의 공부 가능 시간을 줄여도 고정은 자르지 않고 그날 용량을 늘린다", () => {
     const availability = { ...seedAvailability, overrides: { ...seedAvailability.overrides, "2026-12-05": { hours: 1, note: "" } } };
     const pins = [...seedPins, { taskId: "db-1", date: "2026-12-05", hours: 2 }];
     const s = buildSchedule({ ...base, availability, pins });
     const d = s.days.find((x) => x.date === "2026-12-05")!;
-    expect(d.slots.reduce((a, x) => a + x.hours, 0)).toBeLessThanOrEqual(1);
-    expect(s.conflicts.some((c) => c.includes("공부 가능 시간이 모자라"))).toBe(true);
+    expect(d.slots.find((x) => x.taskId === "db-1")?.pinnedHours).toBe(2);
+    expect(d.capacity).toBeGreaterThanOrEqual(2);
+    expect(validateSchedule(s, { ...base, availability, pins })).toEqual([]);
   });
 
   it("같은 고정이 두 번 있거나 시간이 잘못되면 하나만 넣거나 넣지 않는다", () => {

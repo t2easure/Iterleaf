@@ -388,12 +388,12 @@ export function buildSchedule(input: ScheduleInput): Schedule {
     seen.add(p.date + p.taskId);
     const i = idx.get(p.date), t = tIndex.get(p.taskId);
     if (i === undefined || t === undefined) continue;
-    if (!fits(i, P.tSub[t])) { pinConflicts.push(tr("{date} {what} 고정: 이 날 이미 고정한 과목이 2개라 넣지 않았어요.", { date: md(p.date), what })); continue; }
+    // 사용자가 직접 정한 것(고정·옮기기·시간 입력)은 공부 가능 시간이나 하루 과목 수로 자르지 않는다.
+    // 공부 가능 시간은 나머지를 자동으로 배분할 때만 쓰고, 고정이 넘치면 그날 용량을 그만큼 늘린다
     const done = p.date === today ? logs.filter((l) => l.date === today && l.taskId === p.taskId).reduce((a, l) => a + l.hoursSpent, 0) : 0;
     const want = Math.min(units(p.hours - done), P.need[t]);
-    const u = Math.min(want, P.free[i]);
-    if (u < want) pinConflicts.push(tr("{date} {what} 고정: 공부 가능 시간이 모자라 {h}시간만 넣었어요.", { date: md(p.date), what, h: u / 2 }));
-    if (u > 0) { put(P, i, t, u); P.pin[i][t] += u; }
+    if (want > P.free[i]) { const add = want - P.free[i]; P.cap[i] += add; P.free[i] += add; capacity[i] += add / 2; }
+    if (want > 0) { put(P, i, t, want); P.pin[i][t] += want; }
   }
 
   // 직전 일정에서 출발: 그대로 둘 수 있는 만큼 먼저 넣는다 (용량·하루 2과목·순서를 지키는 범위)
@@ -546,7 +546,9 @@ export function validateSchedule(s: Pick<Schedule, "days" | "remaining">, input:
   for (const d of s.days) {
     const sum = d.slots.reduce((a, x) => a + x.hours, 0);
     if (sum > d.capacity + 1e-9) out.push(tr("{date} 공부 가능 시간 초과 ({sum} > {cap})", { date: d.date, sum, cap: d.capacity }));
-    if (new Set(d.slots.map((x) => x.subjectId)).size > 2) out.push(tr("{date} 하루 3과목 이상", { date: d.date }));
+    // 하루 2과목은 자동 배분 규칙이다: 직접 고정한 과목이 그보다 많으면 그만큼은 허용
+    const pinnedSubs = new Set(d.slots.filter((x) => x.pinnedHours).map((x) => x.subjectId)).size;
+    if (new Set(d.slots.map((x) => x.subjectId)).size > Math.max(2, pinnedSubs)) out.push(tr("{date} 하루 3과목 이상", { date: d.date }));
     if (d.date < input.today) out.push(tr("{date} 지난 날짜에 배치", { date: d.date }));
     for (const x of d.slots) {
       const t = task.get(x.taskId);

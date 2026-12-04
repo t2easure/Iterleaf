@@ -146,7 +146,8 @@ function Calendar({ dates, info, today, range, vis, onOpen }: {
   const drop = (d: string) => {
     if (!drag || !canDrop(d)) return;
     if (drag.done) return moveLogs(drag.taskId, drag.from, d);
-    if (d >= today) return movePin(drag.taskId, drag.from, d, drag.hours);
+    // 옮길 날에 이미 있는 공부 시간(같은 항목의 계획은 빼고, 오늘이면 한 공부 포함)
+    if (d >= today) return movePin(drag.taskId, drag.from, d, drag.hours, (info.get(d)?.lines ?? []).filter((l) => l.done || l.taskId !== drag.taskId).reduce((a, l) => a + l.hours, 0));
     const task = tasks.find((x) => x.id === drag.taskId);
     if (task) addLog({ id: uid(), date: d, taskId: task.id, hoursSpent: drag.hours, fractionDelta: Math.min(1 - task.doneFraction, drag.hours / Math.max(0.01, task.estHours)) }, t("{title} 한 공부로 기록했어요", { title: task.title }));
   };

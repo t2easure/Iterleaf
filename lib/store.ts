@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { del } from "idb-keyval";
 import type { Availability, Material, Pin, ProgressLog, Subject, Task } from "./types";
-import type { SavedPlan } from "./scheduler";
+import { hoursFor, type SavedPlan } from "./scheduler";
 import { t as tr } from "./i18n";
 import { sampleData } from "./sample";
 import { EVENING, seedColorUpdate, seedPins, seedPractice, seedShortNames } from "./seed";
@@ -64,7 +64,7 @@ type Store = Data & {
   setOverride: (date: string, hours: number | null, note?: string) => void;
   pin: (p: Pin, label?: string) => void;
   unpin: (taskId: string, date: string) => void;
-  movePin: (taskId: string, from: string, to: string, hours: number) => void;
+  movePin: (taskId: string, from: string, to: string, hours: number, dayTotal?: number) => void;
   moveLogs: (taskId: string, from: string, to: string) => void;
   reorderDay: (date: string, ids: string[]) => void;
   addMaterial: (m: Material) => void;
@@ -227,10 +227,14 @@ export const useStore = create<Store>()(
       },
       pin: (p, label = tr("일정에 고정했어요")) => get().commit(label, { pins: [...get().pins.filter((x) => !(x.taskId === p.taskId && x.date === p.date)), p] }),
       unpin: (taskId, date) => get().commit(tr("고정을 풀었어요"), { pins: get().pins.filter((x) => !(x.taskId === taskId && x.date === date)) }),
-      movePin: (taskId, from, to, hours) =>
+      // 옮긴 블록은 통째로 그날에 들어가야 한다: 그날 이미 있는 공부(dayTotal)와 합쳐 공부 가능 시간을 넘으면 그만큼 늘린다 (나머지가 다음 날로 쪼개지지 않게)
+      movePin: (taskId, from, to, hours, dayTotal) => {
+        const av = get().availability, need = (dayTotal ?? 0) + hours;
         get().commit(tr("다른 날로 옮겼어요"), {
           pins: [...get().pins.filter((x) => !(x.taskId === taskId && (x.date === from || x.date === to))), { taskId, date: to, hours }],
-        }),
+          ...(dayTotal != null && need > hoursFor(av, to) && { availability: { ...av, overrides: { ...av.overrides, [to]: { hours: Math.ceil(need * 2) / 2, note: av.overrides[to]?.note ?? "" } } } }),
+        });
+      },
       // 이미 한 공부를 다른 날로: 그날 그 항목의 기록 날짜를 바꾼다
       reorderDay: (date, ids) => get().commit(tr("순서를 바꿨어요"), { order: { ...get().order, [date]: ids } }, true),
       moveLogs: (taskId, from, to) =>
