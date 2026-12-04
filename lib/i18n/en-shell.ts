@@ -186,6 +186,7 @@ const en: Record<string, string> = {
   "지금은 바꾸지 못했어요.": "Couldn't update right now.",
   "새 버전으로 바꾸는 중이에요": "Updating to the new version",
   "1~2분 걸려요. 끝나면 저절로 다시 열려요.": "Takes 1–2 minutes. It reopens on its own when done.",
+  "너무 오래 걸리고 있어요. 앱 폴더의 '시작하기'를 더블클릭해 주세요. 문제가 있으면 창에 이유가 보여요.": "This is taking too long. Double-click '시작하기' in the app folder; if something is wrong, the window shows why.",
   "새 버전이 있어요": "New version available",
   "앱을 잠시 안 볼 때 저절로 바뀌어요.": "It updates on its own while you're away.",
   "지금 바꾸기": "Update now",

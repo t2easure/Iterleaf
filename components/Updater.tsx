@@ -13,6 +13,7 @@ export function Updater() {
   const [avail, setAvail] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [msg, setMsg] = useState("");
+  const [slow, setSlow] = useState(false);
   const info = useRef<{ available: boolean; busy: boolean } | null>(null);
 
   const idle = () => !useStore.getState().timer && !Object.values(useEst.getState().jobs).some((j) => j.status === "running") && !info.current?.busy;
@@ -21,11 +22,13 @@ export function Updater() {
     const r = await fetch("/api/app", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "update" }) }).catch(() => null);
     if (!r?.ok) { setMsg((await r?.json().catch(() => null))?.error ?? t("지금은 바꾸지 못했어요.")); return; }
     setUpdating(true);
-    // 서버가 꺼졌다가 새 버전으로 다시 켜지면 새로고침
+    // 서버가 꺼졌다가 다시 켜지면 새로고침. 끝내 꺼지지 않으면(30초) 그냥 새로고침, 다시 켜지지 않으면(5분) 직접 켜 달라고 안내한다
     let down = false;
+    const start = Date.now();
+    setTimeout(() => setSlow(true), 5 * 60_000);
     const poll = () => {
       const i = new Image();
-      i.onload = () => (down ? location.reload() : setTimeout(poll, 1500));
+      i.onload = () => (down || Date.now() - start > 30_000 ? location.reload() : setTimeout(poll, 1500));
       i.onerror = () => { down = true; setTimeout(poll, 2000); };
       i.src = `/icon.svg?${Date.now()}`;
     };
@@ -54,6 +57,7 @@ export function Updater() {
         <div className="mx-auto w-fit"><BrandLoader size={64} /></div>
         <p className="mt-4 text-[17px] font-semibold">{t("새 버전으로 바꾸는 중이에요")}</p>
         <p className="mt-1 text-[13px] text-neutral-500">{t("1~2분 걸려요. 끝나면 저절로 다시 열려요.")}</p>
+        {slow && <p className="mx-auto mt-4 max-w-sm text-[13px] text-neutral-600">{t("너무 오래 걸리고 있어요. 앱 폴더의 '시작하기'를 더블클릭해 주세요. 문제가 있으면 창에 이유가 보여요.")}</p>}
       </div>
     </div>
   );
