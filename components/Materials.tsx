@@ -49,16 +49,24 @@ export function MaterialBox({ subjectId, tasks }: { subjectId: string; tasks: Ta
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<string | null>(null); // 공부 항목 연결을 펼친 자료 (새 자료는 "new")
+  const [tr, setTr] = useState<{ title: string; text: string } | null>(null); // 붙여 넣는 녹취 전사본
+  const saveTr = async () => {
+    if (!tr?.text.trim()) return;
+    const name = tr.title.trim() || new Date().toISOString().slice(0, 10);
+    const safe = name.replace(/[/\\:]/g, "-");
+    await upload([new File([tr.text], `전사본-${safe}.txt`, { type: "text/plain" })], t("전사본 · {title}", { title: name }));
+    setTr(null);
+  };
 
   const base = () => ({ id: uid(), subjectId, addedAt: new Date().toISOString(), linkedTaskIds: linked, pageRef: pageRef.trim() || undefined });
 
-  async function upload(files: FileList | null) {
+  async function upload(files: FileList | File[] | null, title?: string) {
     if (!files?.length) return;
     setBusy(true);
     setError("");
     try {
       for (const f of Array.from(files)) {
-        const m: Material = { ...base(), title: f.name.replace(/\.[^.]+$/, ""), type: "file", fileName: f.name, mimeType: f.type, size: f.size };
+        const m: Material = { ...base(), title: title ?? f.name.replace(/\.[^.]+$/, ""), type: "file", fileName: f.name, mimeType: f.type, size: f.size };
         await saveBlob(m.id, f);
         addMaterial(m);
       }
@@ -141,6 +149,19 @@ export function MaterialBox({ subjectId, tasks }: { subjectId: string; tasks: Ta
           {busy ? t("저장하는 중이에요…") : t("PDF나 파일을 끌어다 놓거나 눌러서 고르세요")}
           <input type="file" multiple className="sr-only" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
         </label>
+        {/* 녹취 전사본: 붙여 넣으면 텍스트 자료로 저장 (정리본 만들 때 골라 쓸 수 있다) */}
+        {tr ? (
+          <div className="animate-rise rounded-xl bg-surface p-2.5">
+            <input className={`${ui.input} h-8 text-[13px]`} placeholder={t("전사본 제목 (예: 12/1 수업)")} aria-label={t("전사본 제목")} value={tr.title} onChange={(e) => setTr({ ...tr, title: e.target.value })} />
+            <textarea autoFocus className={`${ui.input} mt-1.5 h-28 resize-y py-2 text-[13px]`} placeholder={t("클로바노트 등에서 받은 전사본을 그대로 붙여 넣어 주세요.")} aria-label={t("전사본 내용")} value={tr.text} onChange={(e) => setTr({ ...tr, text: e.target.value })} />
+            <div className="mt-1.5 flex justify-end gap-2">
+              <button className={ui.ghost} onClick={() => setTr(null)}>{t("취소")}</button>
+              <button className={ui.primary} onClick={saveTr} disabled={busy || !tr.text.trim()}>{t("자료함에 저장")}</button>
+            </div>
+          </div>
+        ) : (
+          <button className={`${ui.secondary} w-full`} onClick={() => setTr({ title: "", text: "" })}><Icon name="file" className="h-4 w-4" />{t("녹취 전사본 붙여넣기")}</button>
+        )}
         <div className="flex gap-2">
           <input className={ui.input} placeholder={t("링크 (Google Drive, Claude 공유 링크 등)")} aria-label={t("링크 주소")} value={url} onChange={(e) => setUrl(e.target.value)} />
           <button className={ui.secondary} onClick={addLink} disabled={!url.trim()}>{t("추가")}</button>

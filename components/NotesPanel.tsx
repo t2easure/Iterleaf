@@ -2,12 +2,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { BrandLoader, Skeleton, StateCard } from "./States";
 import { useAIName } from "@/lib/aiClient";
-import { loadBlob, openMaterial } from "@/lib/files";
+import { loadBlob, openMaterial, saveBlob } from "@/lib/files";
 import { canMakeNotes, importable, importNote, listNoteJobs, type NoteItem, type NoteJob } from "@/lib/notes";
 import { orderedTasks } from "@/lib/scheduler";
 import { uid, useStore } from "@/lib/store";
 import { fmtH, KIND } from "@/lib/format";
-import type { Subject } from "@/lib/types";
+import type { Material, Subject } from "@/lib/types";
 import { Icon, Segmented, ui } from "./ui";
 import { locale, t } from "@/lib/i18n";
 
@@ -32,7 +32,7 @@ const Check = ({ on }: { on: boolean }) => (
 /** 과목의 강의자료·전사본으로 정리본 만들기 (오른쪽 패널) */
 export default function NotesPanel({ subject }: { subject: Subject }) {
   const aiName = useAIName((s) => s.name);
-  const { materials, tasks, commit } = useStore();
+  const { materials, tasks, commit, addMaterial } = useStore();
   const [picked, setPicked] = useState<string[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [trs, setTrs] = useState<{ title: string; text: string }[]>([]); // 녹취 전사본 여러 개, 각각 제목(강의 날짜 등)을 붙인다
@@ -110,13 +110,24 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
         const b = m && (await loadBlob(m.id));
         if (b) fd.append("files", new File([b], m.fileName ?? `${m.title}.pdf`, { type: m.mimeType }));
       }
+      // 새로 넣은 파일·전사본·스타일 파일은 자료함에도 넣어 둔다 (다음엔 다시 붙여 넣지 않고 골라 쓰게, 같은 이름·크기는 한 번만)
+      const keep = async (f: File, title: string) => {
+        if (materials.some((m) => m.subjectId === subject.id && m.fileName === f.name && m.size === f.size)) return;
+        const m: Material = { id: uid(), subjectId: subject.id, title, type: "file", fileName: f.name, mimeType: f.type || "text/plain", size: f.size, addedAt: new Date().toISOString(), linkedTaskIds: [] };
+        await saveBlob(m.id, f);
+        addMaterial(m);
+      };
+      const trFiles = trs.filter((x) => x.text.trim()).map((x, i) => ({ f: new File([x.text], `전사본-${(x.title.trim() || new Date().toISOString().slice(0, 10) + "-" + (i + 1)).replace(/[/\\:]/g, "-")}.txt`, { type: "text/plain" }), title: t("전사본 · {title}", { title: x.title.trim() || String(i + 1) }) }));
+      for (const f of files) await keep(f, f.name.replace(/\.[^.]+$/, ""));
+      for (const x of trFiles) await keep(x.f, x.title);
+      if (styleFile) await keep(styleFile, styleFile.name.replace(/\.[^.]+$/, ""));
       for (const f of files) fd.append("files", f);
       if (styleFile) fd.set("style", styleFile);
       else if (styleMat) {
         const sb = await loadBlob(styleMat.id);
         if (sb) fd.set("style", new File([sb], styleMat.fileName ?? `${styleMat.title}.${styleMat.noteId ? "html" : "pdf"}`, { type: styleMat.mimeType }));
       }
-      trs.forEach((t, i) => t.text.trim() && fd.append("files", new File([t.text], `전사본-${t.title.trim() || i + 1}.txt`, { type: "text/plain" })));
+      for (const x of trFiles) fd.append("files", x.f);
       const r = await fetch("/api/notes", { method: "POST", body: fd });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
@@ -270,7 +281,7 @@ export default function NotesPanel({ subject }: { subject: Subject }) {
         <Icon name="sparkles" className="h-4 w-4" />{busy ? t("보내는 중…") : mode === "update" ? (base ? t("'{title}'에 {n}개 더하기", { title: base.title, n: nNew }) : t("더할 정리본을 골라 주세요")) : nNew ? t("자료 {n}개로 정리본 만들기", { n: nNew }) : t("자료를 골라 주세요")}
       </button>
       {msg && <p className="animate-rise rounded-xl bg-accent-soft px-3.5 py-2.5 text-[13px] text-neutral-800">{msg}</p>}
-      <p className="text-[12px] text-neutral-400">{t("녹음 파일은 전사본으로 붙여 넣어 주세요. 결과는 자료함과 앱 폴더의 notes 폴더에 저장돼요.")}</p>
+      <p className="text-[12px] text-neutral-400">{t("녹음 파일은 전사본으로 붙여 넣어 주세요. 새로 넣은 파일과 전사본은 자료함에도 저장돼서 다음엔 위 목록에서 고르면 돼요. 결과는 자료함과 앱 폴더의 notes 폴더에 저장돼요.")}</p>
 
       <section className="pt-3">
         <h3 className={`${ui.h2} mb-2`}>{t("이 과목 정리본")}</h3>
