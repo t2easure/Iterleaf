@@ -11,8 +11,8 @@ import { chapterStats, mockRanges, rangeText } from "@/lib/review";
 import { fmtClock } from "@/lib/format";
 import { seoulToday } from "@/lib/scheduler";
 import { loadBlob, openMaterial } from "@/lib/files";
-import { insertImagePage, placeImageOnPage } from "@/lib/pdfEdit";
-import { canMakeNotes } from "@/lib/notes";
+import { deletePages, insertImagePage, parsePageDelete, placeImageOnPage, restoreLatest } from "@/lib/pdfEdit";
+import { canMakeNotes, importNote, listNoteJobs } from "@/lib/notes";
 import { syncFiles } from "@/lib/sync";
 import type { Material } from "@/lib/types";
 import { Dot, Icon, Segmented, ui } from "./ui";
@@ -810,20 +810,52 @@ function MemoBar({ material, page }: { material: Material; page?: number }) {
 }
 
 /** 캡처·이미지를 PDF의 원하는 쪽 뒤에 새 쪽으로 넣는다 (원본은 백업) */
-/** 자료 창에서 말로 고치기: "이 쪽에 ~ 설명 더해 줘"를 정리본 업데이트로 보낸다. 끝나면 이 자료가 바뀐다 (원본 백업) */
+/** 자료 창에서 말로 고치기. 쪽 지우기는 앱이 바로 하고, 내용 더하기·고치기는 정리본 업데이트로 보낸다 (끝나면 이 자료가 바뀌고 원본은 백업) */
 function AiEdit({ material, page }: { material: Material; page?: number }) {
   const aiName = useAIName((s) => s.name);
   const subjects = useStore((s) => s.subjects);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
-  const [state, setState] = useState<"" | "busy" | "sent">("");
-  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [job, setJob] = useState<{ id: string; at: number } | null>(null); // 보낸 작업: 끝날 때까지 지켜본다
+  const [typical, setTypical] = useState<number | null>(null); // 지난 고치기 작업이 보통 걸린 분
+  const [now, setNow] = useState(Date.now());
   const html = !!material.noteId && /html/.test(material.mimeType ?? "");
+  useEffect(() => {
+    if (!job) return;
+    const tick = async () => {
+      setNow(Date.now());
+      try {
+        const all = await listNoteJobs();
+        const j = all.find((x) => x.id === job.id);
+        if (!j || j.status === "running") return;
+        setJob(null);
+        if (j.status === "failed") return setMsg({ ok: false, text: t("고치지 못했어요: {err}", { err: (j.error ?? "").slice(0, 200) }) });
+        await importNote(j); // 30초 주기를 기다리지 않고 바로 반영
+        setMsg({ ok: true, text: t("다 고쳤어요. 이 자료가 바뀌었어요 (원본은 백업, 아래 '되돌리기'로 돌아갈 수 있어요).") });
+      } catch { /* 다음에 다시 */ }
+    };
+    const id = setInterval(tick, 3000);
+    return () => clearInterval(id);
+  }, [job]);
+  const elapsed = job ? Math.max(0, Math.round((now - job.at) / 1000)) : 0;
   const send = async () => {
     const s = subjects.find((x) => x.id === material.subjectId);
-    if (!text.trim() || !s || state === "busy") return;
-    setState("busy"); setMsg("");
+    if (!text.trim() || !s || busy || job) return;
+    setBusy(true); setMsg(null);
     try {
+      // 쪽 지우기는 AI 없이 바로
+      const del = !html && parsePageDelete(text, page);
+      if (del) {
+        const label = del.from === del.to ? `p.${del.from}` : `p.${del.from}–${del.to}`;
+        if (!confirm(t("{p}를 지울까요? 원본은 백업해 둬요.", { p: label }))) return;
+        await deletePages(material, del.from, del.to);
+        setText("");
+        setMsg({ ok: true, text: t("{p}를 지웠어요. 공부 범위·쪽 메모 번호도 맞췄어요.", { p: label }) });
+        openMaterial(material, Math.max(1, del.from - 1));
+        return;
+      }
       const fd = new FormData();
       fd.set("subjectId", s.id); fd.set("shortName", s.shortName); fd.set("subjectName", s.name); fd.set("title", material.title);
       fd.set("scope", `${text.trim()}${page ? `\n\n(학생이 지금 보고 있는 쪽: p.${page}. '여기', '이 쪽'은 이 쪽을 말해)` : ""}`);
@@ -838,28 +870,53 @@ function AiEdit({ material, page }: { material: Material; page?: number }) {
       const r = await fetch("/api/notes", { method: "POST", body: fd });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
-      setState("sent"); setText("");
-      setMsg(html ? t("{ai}가 고치는 중이에요. 몇 분 걸리고, 끝나면 이 정리본이 바뀌어요 (이전 버전은 notes 폴더에 남아요).", { ai: aiName })
-        : t("{ai}가 고치는 중이에요. 몇 분 걸리고, 끝나면 이 PDF가 바뀌어요. 원래 쪽은 그대로 두고 요청한 내용을 그 쪽 뒤에 끼워요 (원본은 백업).", { ai: aiName }));
-    } catch (e) { setState(""); setMsg(t("보내지 못했어요: {err}", { err: e instanceof Error ? e.message : String(e) })); }
+      setText(""); setJob({ id: j.job.id, at: Date.now() }); setNow(Date.now());
+      // 지난 고치기 작업이 걸린 시간으로 대략 얼마나 걸릴지
+      listNoteJobs().then((all) => {
+        const mins = all.filter((x) => x.status === "done" && !x.sources.length && x.finishedAt).map((x) => (Date.parse(x.finishedAt!) - Date.parse(x.createdAt)) / 60000).sort((a, b) => a - b);
+        setTypical(mins.length ? Math.max(1, Math.round(mins[Math.floor(mins.length / 2)])) : null);
+      }).catch(() => {});
+    } catch (e) { setMsg({ ok: false, text: t("보내지 못했어요: {err}", { err: e instanceof Error ? e.message : String(e) }) }); }
+    finally { setBusy(false); }
+  };
+  const restore = async () => {
+    if (html || !confirm(t("'{title}'을 바로 전 백업으로 되돌릴까요?", { title: material.title }))) return;
+    try {
+      setMsg((await restoreLatest(material)) ? { ok: true, text: t("바로 전 백업으로 되돌렸어요.") } : { ok: false, text: t("되돌릴 백업이 없어요.") });
+      openMaterial(material, page);
+    } catch (e) { setMsg({ ok: false, text: t("되돌리지 못했어요: {err}", { err: e instanceof Error ? e.message : String(e) }) }); }
   };
   return (
     <div className="mb-2 px-1">
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium text-neutral-600 transition-colors hover:bg-neutral-100">
         <Icon name="sparkles" className="h-3.5 w-3.5" />{t("AI로 고치기")}
+        {job && <span className="rounded-full bg-accent-soft px-1.5 text-[11.5px] font-semibold tabular-nums text-accent-strong">{fmtClock(elapsed)}</span>}
         <Icon name="chevronDown" className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div className="animate-fade mt-1 w-[min(460px,100%)] space-y-2 rounded-xl bg-surface p-2.5">
-          <textarea autoFocus rows={2} aria-label={t("고칠 내용")} value={text} onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
-            placeholder={page ? t("예: p.{n}에 Dual depth peeling 예시 그림이랑 설명 더해 줘", { n: page }) : t("예: OIT 부분에 예시 더해 줘")}
-            className={`${ui.input} h-auto resize-y py-2 text-[13px]`} />
-          <div className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 text-[12px] text-neutral-500">{html ? t("정리본 내용을 바로 고쳐요.") : t("PDF 글자는 그대로 두고, 요청한 내용을 해당 쪽 뒤에 새 쪽으로 끼워요.")}</span>
-            <button className={`${ui.primary} h-8`} onClick={send} disabled={!text.trim() || state === "busy"}>{state === "busy" ? t("보내는 중…") : t("고치기")}</button>
-          </div>
-          {msg && <p role="status" className={`text-[12.5px] ${state === "sent" ? "text-[#24603f]" : "text-[#b3452f]"}`}>{msg}</p>}
+          {job ? (
+            <div role="status" className="flex items-center gap-2.5 rounded-lg bg-paper px-3 py-2.5 text-[13px]">
+              <span className="flex gap-1" aria-hidden="true">{[0, 1, 2].map((i) => <span key={i} className="animate-dot h-1.5 w-1.5 rounded-full bg-accent" style={{ animationDelay: `${i * 0.15}s` }} />)}</span>
+              <span className="min-w-0 flex-1">
+                <b className="font-semibold">{t("{ai}가 고치는 중", { ai: aiName })}</b> · <span className="tabular-nums">{t("{t} 지남", { t: fmtClock(elapsed) })}</span>
+                <span className="block text-[12px] text-neutral-500">{typical ? t("보통 {n}분쯤 걸려요. 창을 닫아도 계속되고, 끝나면 이 자료가 바뀌어요.", { n: typical }) : t("보통 몇 분 걸려요. 창을 닫아도 계속되고, 끝나면 이 자료가 바뀌어요.")}</span>
+              </span>
+            </div>
+          ) : (
+            <>
+              <textarea autoFocus rows={2} aria-label={t("고칠 내용")} value={text} onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
+                placeholder={page ? t("예: p.{n}에 예시 더해 줘 · p.{n} 지워 줘", { n: page }) : t("예: OIT 부분에 예시 더해 줘")}
+                className={`${ui.input} h-auto resize-y py-2 text-[13px]`} />
+              <div className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 text-[12px] text-neutral-500">{html ? t("정리본 내용을 바로 고쳐요.") : t("쪽 지우기는 바로 돼요. 내용 더하기는 해당 쪽 뒤에 새 쪽으로 끼워요.")}</span>
+                <button className={`${ui.primary} h-8`} onClick={send} disabled={!text.trim() || busy}>{busy ? t("보내는 중…") : t("고치기")}</button>
+              </div>
+            </>
+          )}
+          {msg && <p role="status" className={`text-[12.5px] ${msg.ok ? "text-[#24603f]" : "text-[#b3452f]"}`}>{msg.text}</p>}
+          {!html && !job && <button className="text-[12px] font-medium text-neutral-500 underline-offset-2 hover:text-neutral-900 hover:underline" onClick={restore}>{t("되돌리기 (바로 전 백업으로)")}</button>}
         </div>
       )}
     </div>

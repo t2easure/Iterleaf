@@ -130,7 +130,7 @@ export async function POST(req: Request) {
     `너는 대학생의 시험 대비 정리본을 만드는 조교야. 과목: ${subjectName} (${shortName}). 정리본 제목: ${title}.`,
     sources.length
       ? `현재 폴더의 src/ 안에 새 강의자료와 전사본이 있어: ${sources.join(", ")}. 모두 Read로 끝까지 읽어 (PDF는 pages 인자 없이 파일 전체를 한 번에. 이 Mac에는 poppler가 없어 pages 지정 읽기는 실패한다).`
-      : "이번에는 새 자료가 없어. 아래 '내 지시사항'대로 고치거나 더하는 작업이야. 지시와 상관없는 부분은 건드리지 마.",
+      : "이번에는 새 자료가 없어. 아래 '내 지시사항'대로 고치거나 더하는 작업이야. 지시와 상관없는 부분은 건드리지 마. 이 방식으로 할 수 없는 요청이면(원본 PDF 쪽 지우기·순서 바꾸기·원본 글자 고치기 등) 아무것도 만들지 말고 body.html에 <p data-cannot>할 수 없는 이유 한 문장</p> 하나만 써.",
     baseJob && !sources.length
       ? "현재 폴더의 body.html은 이미 만든 정리본이야. 먼저 끝까지 읽고, 내 지시사항대로만 Edit로 고쳐 (처음부터 다시 쓰지 말 것). 지시와 상관없는 내용은 그대로 둬."
       : baseJob
@@ -178,6 +178,9 @@ export async function POST(req: Request) {
     // 그림 자리를 강의자료의 실제 그림으로 채운다 (body.html 은 자리 표시 그대로 두어 다음 업데이트에서도 쓴다)
     if (body.includes("<figure")) { try { body = (await fillFigures(body, base)).html; } catch { /* 그림 없이 */ } }
     if (!body.trim()) error ??= "정리본 본문이 만들어지지 않았어요.";
+    // AI가 할 수 없다고 한 요청: 자료를 바꾸지 않고 이유만 남긴다
+    const cannot = /<p[^>]*data-cannot[^>]*>([\s\S]*?)<\/p>/.exec(body);
+    if (cannot) error ??= cannot[1].replace(/<[^>]+>/g, "").trim() || "이 요청은 할 수 없어요.";
     if (!error) await writeFile(path.join(base, "정리본.html"), noteDocument(title, body));
     let pdf = false;
     // 원본 PDF 기준: 원본은 그대로, 추가 조각만 PDF로 찍어 알맞은 쪽 뒤에 끼운다

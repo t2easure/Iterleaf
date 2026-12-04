@@ -26,6 +26,61 @@ export function shiftPagesMany(materialId: string, shifts: { after: number; n: n
   };
 }
 
+/** from~to쪽을 지웠을 때: 그 뒤 쪽 번호는 당기고, 지운 범위 안을 가리키던 것은 from(맨 끝이면 앞 쪽)으로 */
+export function unshiftPages(materialId: string, from: number, to: number, total: number, tasks: Task[], logs: ProgressLog[], memos: Memo[]) {
+  const cnt = to - from + 1, last = Math.max(1, total - cnt);
+  const sh = (p: number) => Math.min(last, Math.max(1, p > to ? p - cnt : p >= from ? from : p));
+  const ofMat = new Set(tasks.filter((t) => t.pages?.materialId === materialId).map((t) => t.id));
+  return {
+    tasks: tasks.map((t) => (t.pages?.materialId === materialId ? { ...t, pages: { ...t.pages, start: sh(t.pages.start), end: sh(t.pages.end) } } : t)),
+    logs: logs.map((l) => (ofMat.has(l.taskId) && l.pageReached != null ? { ...l, pageReached: sh(l.pageReached) } : l)),
+    memos: memos.filter((m) => !(m.materialId === materialId && m.page >= from && m.page <= to)).map((m) => (m.materialId === materialId ? { ...m, page: sh(m.page) } : m)),
+  };
+}
+
+/** "p.30 지워 줘", "30~32쪽 삭제", "이 쪽 빼 줘" 같은 쪽 지우기 요청이면 지울 범위. 다른 요청이 섞여 있으면 null (AI에 맡긴다) */
+export function parsePageDelete(text: string, current?: number): { from: number; to: number } | null {
+  const s = text.trim();
+  if (!/(지워|지우|삭제|빼|없애|제거|delete|remove)/i.test(s) || /(추가|더해|더하|넣어|설명|고쳐|바꿔|요약|정리|옮겨)/.test(s)) return null;
+  // 숫자(또는 범위)에 p·쪽·페이지 표시가 붙은 첫 덩어리
+  for (const m of s.matchAll(/(p\.?\s*)?(\d+)(?:\s*(?:~|-|–|부터)\s*(?:p\.?\s*)?(\d+))?\s*(p\b|쪽|페이지|page)?/gi)) {
+    if (!m[1] && !m[4]) continue;
+    const a = +m[2], b = m[3] ? +m[3] : a;
+    return a > 0 && b >= a ? { from: a, to: b } : null;
+  }
+  if (current && /(이|현재|지금)\s*(쪽|페이지)/.test(s)) return { from: current, to: current };
+  return null;
+}
+
+/** from~to쪽을 지운다. 원본은 백업하고, 공부 범위·메모 쪽 번호를 맞춘다 */
+export async function deletePages(m: Material, from: number, to: number) {
+  const { PDFDocument } = await import("pdf-lib");
+  const orig = await loadBlob(m.id);
+  if (!orig) throw new Error(tr("이 기기에 자료 파일이 없어요"));
+  const doc = await PDFDocument.load(await orig.arrayBuffer());
+  const n = doc.getPageCount();
+  if (from < 1 || to > n || to - from + 1 >= n) throw new Error(tr("{n}쪽짜리 자료라 그 범위는 지울 수 없어요.", { n }));
+  for (let i = to; i >= from; i--) doc.removePage(i - 1);
+  await replacePdf(m, orig, await doc.save(), (st) => {
+    const next = unshiftPages(m.id, from, to, n, st.tasks, st.logs, useSide.getState().memos);
+    st.set({ tasks: next.tasks, logs: next.logs });
+    useSide.setState({ memos: next.memos });
+  });
+}
+
+/** 가장 최근 백업으로 되돌린다 (그 백업은 지운다). 되돌린 백업이 없으면 false */
+export async function restoreLatest(m: Material): Promise<boolean> {
+  const r = await fetch(`/api/data?backups=${m.id}`);
+  const { backups } = (await r.json()) as { backups: string[] };
+  const id = backups?.[0];
+  const b = id && (await loadBlob(id));
+  if (!id || !b) return false;
+  const cur = await loadBlob(m.id);
+  await replacePdf(m, cur ?? b, new Uint8Array(await b.arrayBuffer()), undefined, false);
+  await fetch(`/api/data?file=${id}`, { method: "DELETE" }).catch(() => {});
+  return true;
+}
+
 /** 이미지를 PNG 바이트로 (PNG·JPG가 아니어도 캔버스로 바꿔 넣는다) */
 async function toPng(img: Blob) {
   const bmp = await createImageBitmap(img);
@@ -37,8 +92,8 @@ async function toPng(img: Blob) {
 }
 
 /** 원본을 백업한 뒤 고친 PDF로 바꾸고, 열려 있던 PDF 칸을 버려 새 파일로 다시 열리게 한다 */
-async function replacePdf(m: Material, orig: Blob, bytes: Uint8Array, patch?: (st: ReturnType<typeof useStore.getState>) => void) {
-  await saveBlob(`${m.id}-backup-${Date.now()}`, orig); // 되돌릴 수 있게 원본 보관
+async function replacePdf(m: Material, orig: Blob, bytes: Uint8Array, patch?: (st: ReturnType<typeof useStore.getState>) => void, backup = true) {
+  if (backup) await saveBlob(`${m.id}-backup-${Date.now()}`, orig); // 되돌릴 수 있게 원본 보관
   const out = new Blob([bytes as BlobPart], { type: "application/pdf" });
   await saveBlob(m.id, out);
   const st = useStore.getState();

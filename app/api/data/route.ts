@@ -20,6 +20,13 @@ export async function GET(req: Request) {
     if (!existsSync(f)) return new Response("없음", { status: 404 });
     return new Response(await readFile(f), { headers: { "content-type": u.searchParams.get("type") || "application/octet-stream" } });
   }
+  // 자료 백업 목록 (최근 것부터): 쪽 위에 이미지 놓기·쪽 지우기·AI로 고치기 전에 남긴 원본
+  const bk = safeId(u.searchParams.get("backups"));
+  if (bk) {
+    const dir = path.join(ROOT, "files");
+    const list = existsSync(dir) ? (await readdir(dir)).filter((f) => f.startsWith(`${bk}-backup-`)).sort().reverse() : [];
+    return Response.json({ backups: list });
+  }
   const has = u.searchParams.get("has"); // 쉼표로 나눈 id들 중 이미 있는 것
   if (has !== null) {
     const ids = has.split(",").map(safeId).filter((x): x is string => !!x);
@@ -73,4 +80,13 @@ async function icloudCopy(out: string) {
   await writeFile(today, out);
   const src = path.join(ROOT, "files");
   if (existsSync(src)) for (const f of await readdir(src)) if (!f.endsWith(".txt") && !existsSync(path.join(dir, "files", f))) await copyFile(path.join(src, f), path.join(dir, "files", f));
+}
+
+/** 되돌리기에 쓴 백업 지우기 (백업 파일만) */
+export async function DELETE(req: Request) {
+  if (!local(req)) return Response.json({ error: "로컬 전용" }, { status: 403 });
+  const id = safeId(new URL(req.url).searchParams.get("file"));
+  if (!id || !/-backup-\d+$/.test(id)) return Response.json({ error: "백업 파일만 지울 수 있어요" }, { status: 400 });
+  await rm(path.join(ROOT, "files", id), { force: true });
+  return Response.json({ ok: true });
 }

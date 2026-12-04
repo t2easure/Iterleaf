@@ -76,3 +76,21 @@ describe("shiftPagesMany", () => {
     expect(r.memos[0].page).toBe(33);
   });
 });
+
+import { parsePageDelete, unshiftPages } from "./pdfEdit";
+describe("쪽 지우기", () => {
+  it("요청 읽기", () => {
+    expect(parsePageDelete("p.30 지워줘")).toEqual({ from: 30, to: 30 });
+    expect(parsePageDelete("30p 없애줘")).toEqual({ from: 30, to: 30 });
+    expect(parsePageDelete("30~32쪽 삭제")).toEqual({ from: 30, to: 32 });
+    expect(parsePageDelete("이 쪽 빼 줘", 12)).toEqual({ from: 12, to: 12 });
+    expect(parsePageDelete("p.30 지우고 설명 추가해 줘")).toBeNull();
+    expect(parsePageDelete("p.30에 예시 더해 줘")).toBeNull();
+  });
+  it("지운 뒤 쪽 번호", () => {
+    const tasks = [{ id: "a", subjectId: "s", title: "A", estHours: 1, order: 0, kind: "study", doneFraction: 0, pages: { materialId: "m", start: 29, end: 35 } }] as never[];
+    const r = unshiftPages("m", 30, 31, 79, tasks, [], [{ id: "x", materialId: "m", subjectId: "s", page: 30, text: "", at: "" }, { id: "y", materialId: "m", subjectId: "s", page: 40, text: "", at: "" }] as never[]);
+    expect((r.tasks[0] as { pages: { start: number; end: number } }).pages).toEqual({ materialId: "m", start: 29, end: 33 });
+    expect(r.memos.map((m) => m.page)).toEqual([38]);
+  });
+});

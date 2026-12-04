@@ -47,10 +47,11 @@ export async function mergeInserts(original: Uint8Array, inserts: Insert[]): Pro
     const d = await PDFDocument.load(pdf);
     for (const p of await out.copyPages(d, d.getPageIndices())) out.addPage(p);
   };
+  // 원본 쪽은 한 번에 복사한다 (쪽마다 따로 복사하면 글꼴·이미지가 쪽 수만큼 중복돼 파일이 몇 배로 커진다)
+  const pages = await out.copyPages(src, src.getPageIndices());
   for (const x of at(0)) await add(x.pdf);
   for (let i = 0; i < n; i++) {
-    const [p] = await out.copyPages(src, [i]);
-    out.addPage(p);
+    out.addPage(pages[i]);
     for (const x of at(i + 1)) await add(x.pdf);
   }
   return out.save();
