@@ -66,3 +66,13 @@ describe("하루 공부 순서", () => {
     expect(moveId(["a", "b"], "a", "x")).toEqual(["a", "b"]);
   });
 });
+
+import { shiftPagesMany } from "./pdfEdit";
+describe("shiftPagesMany", () => {
+  it("끼운 쪽 뒤의 쪽 번호만 민다 (원본 쪽 번호 기준)", () => {
+    const tasks = [{ id: "a", subjectId: "s", title: "A", estHours: 1, order: 0, kind: "study", doneFraction: 0, pages: { materialId: "m", start: 23, end: 29 } }] as never[];
+    const r = shiftPagesMany("m", [{ after: 25, n: 2 }, { after: 0, n: 1 }], tasks, [], [{ id: "x", materialId: "m", subjectId: "s", page: 30, text: "", at: "" }] as never[]);
+    expect((r.tasks[0] as { pages: { start: number; end: number } }).pages).toEqual({ materialId: "m", start: 24, end: 32 });
+    expect(r.memos[0].page).toBe(33);
+  });
+});

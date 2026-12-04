@@ -19,6 +19,8 @@ type Job = {
   baseFile?: string; // 사용자의 기존 필기본 PDF를 바탕으로 했으면 그 파일 이름
   pdf?: boolean; // 원본 PDF에 끼워 넣은 결과(정리본.pdf)가 있다
   hidden?: boolean; // 자료함에서 지운 정리본: 다시 가져오지 않는다 (파일은 notes 폴더에 남음)
+  replaces?: string; // 자료 창에서 말로 고친 결과: 이 자료(id)를 바꾼다
+  shifts?: { after: number; n: number }[]; // 원본 PDF에 끼운 쪽: after쪽 뒤에 n쪽 (공부 범위·메모 쪽 번호를 밀 때 쓴다)
 };
 
 const localOnly = (req: Request) => ["localhost", "127.0.0.1"].includes(new URL(req.url).hostname) && !process.env.VERCEL;
@@ -79,7 +81,10 @@ export async function POST(req: Request) {
   const subjectId = get("subjectId"), shortName = get("shortName"), subjectName = get("subjectName"), title = get("title") || `${shortName} 정리본`;
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   const transcript = get("transcript");
-  if (!subjectId || (!files.length && !transcript)) return Response.json({ error: "새로 넣을 자료나 전사본을 골라 주세요." }, { status: 400 });
+  // 말로 고치기: 새 자료 없이 기준 정리본(또는 PDF)과 지시사항만으로
+  const edit = get("edit") === "1" && !!get("scope").trim() && (!!get("baseNoteId") || form.get("baseFile") instanceof File);
+  const replaces = get("replaces");
+  if (!subjectId || (!files.length && !transcript && !edit)) return Response.json({ error: "새로 넣을 자료나 전사본을 골라 주세요." }, { status: 400 });
   const baseNoteId = get("baseNoteId");
   const baseFile = form.get("baseFile");
   const dirsNow = existsSync(ROOT) ? await readdir(ROOT) : [];
@@ -118,18 +123,24 @@ export async function POST(req: Request) {
     sources.push("transcript.txt");
   }
   const job: Job = { id, dir, subjectId, shortName, title, createdAt: new Date().toISOString(), status: "running", sources,
-    ...(baseJob && { baseNoteId: baseJob.id }), ...(baseName && { baseFile: baseName }) };
+    ...(baseJob && { baseNoteId: baseJob.id }), ...(baseName && { baseFile: baseName }), ...(replaces && /^[\w-]{1,80}$/.test(replaces) && { replaces }) };
   await saveJob(job);
 
   const prompt = [
     `너는 대학생의 시험 대비 정리본을 만드는 조교야. 과목: ${subjectName} (${shortName}). 정리본 제목: ${title}.`,
-    `현재 폴더의 src/ 안에 새 강의자료와 전사본이 있어: ${sources.join(", ")}. 모두 Read로 끝까지 읽어 (PDF는 pages 인자 없이 파일 전체를 한 번에. 이 Mac에는 poppler가 없어 pages 지정 읽기는 실패한다).`,
-    baseJob
+    sources.length
+      ? `현재 폴더의 src/ 안에 새 강의자료와 전사본이 있어: ${sources.join(", ")}. 모두 Read로 끝까지 읽어 (PDF는 pages 인자 없이 파일 전체를 한 번에. 이 Mac에는 poppler가 없어 pages 지정 읽기는 실패한다).`
+      : "이번에는 새 자료가 없어. 아래 '내 지시사항'대로 고치거나 더하는 작업이야. 지시와 상관없는 부분은 건드리지 마.",
+    baseJob && !sources.length
+      ? "현재 폴더의 body.html은 이미 만든 정리본이야. 먼저 끝까지 읽고, 내 지시사항대로만 Edit로 고쳐 (처음부터 다시 쓰지 말 것). 지시와 상관없는 내용은 그대로 둬."
+      : baseJob
       ? "현재 폴더의 body.html은 이미 만든 정리본이야. 먼저 끝까지 읽고, 새 자료의 내용을 여기에 통합해: 새 내용은 알맞은 장·절에 추가하거나 새 장을 만들고(목차도 갱신), 겹치는 내용은 보강·수정하고, 최종 정리 비교표·체크리스트도 갱신해. 기존 내용은 틀린 게 아니면 지우지 마. body.html을 Edit로 고쳐 (처음부터 다시 쓰지 말 것)."
       : baseName
         ? [
             `src/${baseName}은 내가 직접 쓴 원본 필기본 PDF${basePages ? `(${basePages}쪽)` : ""}야. 앱이 이 원본을 한 쪽도 바꾸지 않고 그대로 두고, 네가 쓴 '추가 내용'만 원본의 알맞은 쪽 사이에 끼워 넣어 새 PDF를 만들어. 그러니 원본 내용을 옮겨 적거나 다시 정리하지 마.`,
-            "할 일: 1) 원본을 끝까지 읽고 쪽마다 무슨 내용인지 파악해. 2) 새 자료에서 원본에 없거나 부족한 내용만 골라. 원본에 이미 있는 내용은 다시 쓰지 마. 3) 추가 내용을 들어갈 자리별로 나눠 body.html에 <section class=\"chapter\" data-after=\"N\">…</section>로 써. N은 그 내용이 바로 뒤에 들어갈 원본 쪽 번호(맨 앞이면 0).",
+            (sources.length
+              ? "할 일: 1) 원본을 끝까지 읽고 쪽마다 무슨 내용인지 파악해. 2) 새 자료에서 원본에 없거나 부족한 내용만 골라. 원본에 이미 있는 내용은 다시 쓰지 마. 3) 추가"
+              : "할 일: 1) 원본을 끝까지 읽고 쪽마다 무슨 내용인지 파악해. 2) 내 지시사항이 요구하는 내용만 써. 원본의 글자는 바꿀 수 없으니, 고쳐 달라는 요청이면 '바로잡기' 박스로 그 쪽 바로 뒤에 써. 3) 추가") + " 내용을 들어갈 자리별로 나눠 body.html에 <section class=\"chapter\" data-after=\"N\">…</section>로 써. N은 그 내용이 바로 뒤에 들어갈 원본 쪽 번호(맨 앞이면 0).",
             "각 section의 <h1>은 '+ 추가: 주제 (원본 p.N 다음)'처럼, 원본 어디에 이어지는지 보이게 써. 원본의 펜 색 체계(정의 파랑, 시험·중요 빨강, 예시 초록, 주의 주황)를 아래 양식의 박스·글자 색으로 똑같이 맞춰.",
             "이번에는 아래 양식의 표지·목차·최종 정리 장은 만들지 마. 추가할 내용이 정말 없으면 그 사실을 한 문장으로 쓴 section 하나만 원본 맨 뒤(data-after가 원본 쪽 수)에 둬.",
           ].join("\n")
@@ -142,15 +153,15 @@ export async function POST(req: Request) {
       "위 기본 양식(펜 색 박스, 최종 정리 장 등)과 부딪히면 내 스타일을 따라. 다만 앱이 읽는 HTML 형식(figure 그림 자리, section 등)은 지켜.",
       "다 쓴 뒤 내 스타일 파일과 body.html을 나란히 놓고 비교해서, 구성·말투·강조가 다른 곳이 있으면 Edit로 고쳐.",
     ].join("\n"),
-    "# 그림 넣기 (반드시 지킬 것)",
-    "강의자료 PDF의 그림·도표·다이어그램·그래프·표 이미지와, 첨부한 사진·캡처는 정리본에 반드시 넣어. 글로만 옮기지 말고, 그 개념을 설명하는 바로 그 자리에 넣어.",
-    "넣는 법: <figure class=\"slide\" data-src=\"src/파일이름\" data-page=\"PDF 쪽 번호(1부터)\"><figcaption>이 그림이 보여 주는 것과 볼 포인트 한두 줄</figcaption></figure>. 사진·캡처 파일(png·jpg)은 data-page 없이 data-src만. 앱이 그 쪽을 실제 그림으로 바꿔 넣는다.",
-    "기준: 장(chapter)마다 최소 1개, 그림이 많은 장은 핵심 그림 위주로 2~4개. 구조도·흐름도·그래프·비교 그림·예제 그림은 빠뜨리지 마. 글만 있는 쪽은 넣지 마.",
-    "다 쓴 뒤 body.html 의 figure 개수를 장마다 세어 보고, 그림이 있는 자료인데 figure가 없는 장이 있으면 추가해.",
-    "# 공부 항목 제안",
-    "정리본을 다 쓴 뒤 items.json에 이 자료를 시험 전에 공부할 항목을 제안해: {\"items\":[{\"title\":\"Ch13 Storage\",\"kind\":\"study|practice|review\",\"estHours\":2,\"reason\":\"슬라이드 40쪽, 계산 예제 많음\"}]}.",
-    "estHours는 0.5 단위로, 자료 분량·난이도를 보고 정리본을 읽고 이해하는 데 걸릴 현실적인 시간으로.",
-    get("existing") && `이미 있는 공부 항목(겹치면 같은 제목을 쓰고 시간만 다시 추정): ${get("existing")}`,
+    sources.length > 0 && "# 그림 넣기 (반드시 지킬 것)",
+    sources.length > 0 && "강의자료 PDF의 그림·도표·다이어그램·그래프·표 이미지와, 첨부한 사진·캡처는 정리본에 반드시 넣어. 글로만 옮기지 말고, 그 개념을 설명하는 바로 그 자리에 넣어.",
+    sources.length > 0 && "넣는 법: <figure class=\"slide\" data-src=\"src/파일이름\" data-page=\"PDF 쪽 번호(1부터)\"><figcaption>이 그림이 보여 주는 것과 볼 포인트 한두 줄</figcaption></figure>. 사진·캡처 파일(png·jpg)은 data-page 없이 data-src만. 앱이 그 쪽을 실제 그림으로 바꿔 넣는다.",
+    sources.length > 0 && "기준: 장(chapter)마다 최소 1개, 그림이 많은 장은 핵심 그림 위주로 2~4개. 구조도·흐름도·그래프·비교 그림·예제 그림은 빠뜨리지 마. 글만 있는 쪽은 넣지 마.",
+    sources.length > 0 && "다 쓴 뒤 body.html 의 figure 개수를 장마다 세어 보고, 그림이 있는 자료인데 figure가 없는 장이 있으면 추가해.",
+    sources.length > 0 && "# 공부 항목 제안",
+    sources.length > 0 && "정리본을 다 쓴 뒤 items.json에 이 자료를 시험 전에 공부할 항목을 제안해: {\"items\":[{\"title\":\"Ch13 Storage\",\"kind\":\"study|practice|review\",\"estHours\":2,\"reason\":\"슬라이드 40쪽, 계산 예제 많음\"}]}.",
+    sources.length > 0 && "estHours는 0.5 단위로, 자료 분량·난이도를 보고 정리본을 읽고 이해하는 데 걸릴 현실적인 시간으로.",
+    sources.length > 0 && get("existing") && `이미 있는 공부 항목(겹치면 같은 제목을 쓰고 시간만 다시 추정): ${get("existing")}`,
     get("scope").trim() && [
       "# 내 지시사항 (가장 우선)",
       "아래는 내가 직접 쓴 요청이야. 위의 양식·규칙(분량, bullet 위주, 장 구성, 최종 정리 등)과 부딪히면 이 지시를 따라. HTML 태그·클래스 형식만 유지하면 돼.",
@@ -176,6 +187,9 @@ export async function POST(req: Request) {
         const parts = splitSections(body);
         const inserts = [];
         for (const s of parts.length ? parts : [{ after: Number.MAX_SAFE_INTEGER, html: body }]) inserts.push({ after: s.after, pdf: await htmlToPdf(noteDocument(title, s.html)) });
+        // 끼운 쪽 수를 남겨 둔다 (앱이 공부 범위·메모의 쪽 번호를 그만큼 민다)
+        const n0 = basePages || (await PDFDocument.load(await readFile(path.join(base, "src", baseName)), { ignoreEncryption: true })).getPageCount();
+        job.shifts = await Promise.all(inserts.map(async (x) => ({ after: Math.min(n0, Math.max(0, x.after)), n: (await PDFDocument.load(x.pdf)).getPageCount() })));
         await writeFile(path.join(base, "정리본.pdf"), await mergeInserts(new Uint8Array(await readFile(path.join(base, "src", baseName))), inserts));
         pdf = true;
       } catch (e) { err = `${(e as Error).message} ${err}`; }

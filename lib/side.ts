@@ -45,6 +45,8 @@ type Side = {
   quote: { subjectId: string; text: string; where: string } | null;
   /** 질문 창 첨부 이미지를 자료 패널의 '이미지 넣기'로 넘긴다 (data URL) */
   pendingInsert: string | null;
+  /** PDF 쪽 위에 놓을 이미지 (자리를 고르는 중일 때만) */
+  placing: string | null;
   show: (panel: Side["panel"]) => void;
   toggleChat: (open?: boolean) => void;
   view: (v: Side["viewer"]) => void;
@@ -80,6 +82,7 @@ export const useSide = create<Side>()(
       pendingAsk: null,
       quote: null,
       pendingInsert: null,
+      placing: null,
       show: (panel) => set({ panel }),
       toggleChat: (open) => set((s) => ({ chatOpen: open ?? !s.chatOpen })),
       view: (v) => set((s) => {

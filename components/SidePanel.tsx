@@ -10,8 +10,8 @@ import { answerQuiz, useSide, type ChatMsg } from "@/lib/side";
 import { chapterStats, mockRanges, rangeText } from "@/lib/review";
 import { fmtClock } from "@/lib/format";
 import { seoulToday } from "@/lib/scheduler";
-import { openMaterial } from "@/lib/files";
-import { insertImagePage } from "@/lib/pdfEdit";
+import { loadBlob, openMaterial } from "@/lib/files";
+import { insertImagePage, placeImageOnPage } from "@/lib/pdfEdit";
 import { canMakeNotes } from "@/lib/notes";
 import { syncFiles } from "@/lib/sync";
 import type { Material } from "@/lib/types";
@@ -159,6 +159,19 @@ function Viewer() {
   const aiName = useAIName((s) => s.name);
   const { viewer, frames } = useSide();
   const { materials, subjects } = useStore();
+  // 이미지를 PDF 쪽 위에 놓기: 끌어서 칸을 고르면(그냥 누르면 그 자리 가운데) 그 쪽에 그려 넣는다
+  const placing = useSide((s) => s.placing);
+  const host = useRef<HTMLDivElement>(null);
+  const drag0 = useRef<{ pg: HTMLElement; x: number; y: number } | null>(null);
+  const [box, setBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const [placeMsg, setPlaceMsg] = useState("");
+  useEffect(() => { if (!placeMsg || placeMsg === t("넣는 중…")) return; const id = setTimeout(() => setPlaceMsg(""), 6000); return () => clearTimeout(id); }, [placeMsg]);
+  useEffect(() => {
+    if (!placing) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { useSide.setState({ placing: null }); setBox(null); drag0.current = null; } };
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [placing]);
   if (!viewer) {
     const files = materials.filter((m) => m.type === "file");
     return (
@@ -201,9 +214,56 @@ function Viewer() {
       <div className="flex flex-wrap items-start gap-x-1">
         <MemoBar material={m} page={viewer.page} />
         {pdfOf(m) && <ImageInsert material={m} page={viewer.page} />}
+        {(pdfOf(m) || (m.noteId && /html/.test(m.mimeType ?? ""))) && <AiEdit material={m} page={viewer.page} />}
       </div>
       {/* PDF는 브라우저 내장 뷰어(샌드박스 불가), 정리본 HTML 등은 스크립트 없이 */}
-      <div className="relative min-h-0 flex-1">
+      <div ref={host} className={`relative min-h-0 flex-1 ${placing ? "select-none [&_*]:!cursor-crosshair" : ""}`}
+        onPointerDownCapture={(e) => {
+          if (!placing || !pdfOf(m) || pdfFail[m.id]) return;
+          const pg = document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest<HTMLElement>("[data-page]")).find(Boolean);
+          if (!pg) return;
+          e.preventDefault(); e.stopPropagation();
+          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          drag0.current = { pg, x: e.clientX, y: e.clientY };
+          setBox({ x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY });
+        }}
+        onPointerMove={(e) => { if (drag0.current) setBox((b) => b && { ...b, x1: e.clientX, y1: e.clientY }); }}
+        onPointerUp={async (e) => {
+          const d = drag0.current;
+          if (!d || !placing) return;
+          drag0.current = null; setBox(null);
+          const r = d.pg.getBoundingClientRect();
+          const clamp = (v: number) => Math.min(1, Math.max(0, v));
+          const moved = Math.abs(e.clientX - d.x) > 12 && Math.abs(e.clientY - d.y) > 12;
+          // 끌지 않고 누르기만 하면: 누른 자리를 가운데로 쪽 너비 절반 크기
+          const fx = moved ? clamp((Math.min(d.x, e.clientX) - r.left) / r.width) : clamp((d.x - r.left) / r.width - 0.25);
+          const fy = moved ? clamp((Math.min(d.y, e.clientY) - r.top) / r.height) : clamp((d.y - r.top) / r.height - 0.15);
+          const rect = moved
+            ? { x: fx, y: fy, w: Math.min(1 - fx, Math.abs(e.clientX - d.x) / r.width), h: Math.min(1 - fy, Math.abs(e.clientY - d.y) / r.height) }
+            : { x: Math.min(fx, 0.5), y: Math.min(fy, 0.7), w: 0.5, h: 0.3 };
+          const pageNo = Number(d.pg.dataset.page);
+          setPlaceMsg(t("넣는 중…"));
+          try {
+            await placeImageOnPage(m, pageNo, rect, await (await fetch(placing)).blob());
+            useSide.setState({ placing: null });
+            setPlaceMsg(t("p.{n}에 넣었어요. 원본은 백업해 뒀어요.", { n: pageNo }));
+            openMaterial(m, pageNo);
+          } catch (err) { setPlaceMsg(t("넣지 못했어요: {err}", { err: err instanceof Error ? err.message : String(err) })); }
+        }}>
+        {placing && (
+          <div className="absolute inset-x-3 top-3 z-30 flex items-center gap-2 rounded-xl bg-neutral-900/90 px-3 py-2 text-[12.5px] text-white shadow-pop">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={placing} alt="" className="h-7 w-7 rounded object-cover" />
+            <span className="min-w-0 flex-1">{pdfOf(m) && !pdfFail[m.id] ? t("이미지를 놓을 자리를 PDF 위에서 끌어서 고르세요. 누르기만 하면 그 자리에 놓아요. (Esc 취소)") : t("이 자료에는 쪽 위에 놓을 수 없어요. 앱이 그리는 PDF에서만 돼요.")}</span>
+            <button className="rounded-md px-2 py-1 font-semibold hover:bg-white/15" onClick={() => useSide.setState({ placing: null })}>{t("취소")}</button>
+          </div>
+        )}
+        {box && host.current && (() => {
+          const hr = host.current.getBoundingClientRect();
+          return <span aria-hidden="true" className="pointer-events-none absolute z-30 rounded-md bg-accent/10 bg-contain bg-center bg-no-repeat shadow-[inset_0_0_0_2px_var(--color-accent)]"
+            style={{ left: Math.min(box.x0, box.x1) - hr.left, top: Math.min(box.y0, box.y1) - hr.top, width: Math.abs(box.x1 - box.x0), height: Math.abs(box.y1 - box.y0), backgroundImage: placing ? `url(${placing})` : undefined }} />;
+        })()}
+        {placeMsg && !placing && <p role="status" onClick={() => setPlaceMsg("")} className="animate-fade absolute inset-x-3 bottom-3 z-30 rounded-lg bg-neutral-900/90 px-3 py-2 text-[12.5px] text-white">{placeMsg}</p>}
         {/* 불러오는 동안: 자리 잡기와 Iterleaf 로딩 */}
         {!loaded[m.id] && (
           <div className="absolute inset-0 z-10 flex flex-col gap-5 rounded-xl bg-paper p-6 shadow-soft">
@@ -446,8 +506,8 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
               <div key={i} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src} alt={t("첨부 {n}", { n: i + 1 })} className="h-14 w-14 rounded-lg object-cover shadow-soft" />
-                <button onClick={() => { useSide.setState({ pendingInsert: src }); if (viewer && pdfOf(viewer.material)) useSide.getState().show("viewer"); else alert(t("먼저 이미지를 넣을 PDF를 자료 패널에 열어 주세요.")); }}
-                  className="absolute inset-x-0 bottom-0 rounded-b-lg bg-neutral-900/70 py-0.5 text-[10.5px] font-semibold text-white" title={t("열린 PDF에 새 쪽으로 넣기")}>{t("자료에 넣기")}</button>
+                <button onClick={() => { if (viewer && pdfOf(viewer.material)) { useSide.setState({ placing: src }); useSide.getState().show("viewer"); } else alert(t("먼저 이미지를 넣을 PDF를 자료 패널에 열어 주세요.")); }}
+                  className="absolute inset-x-0 bottom-0 rounded-b-lg bg-neutral-900/70 py-0.5 text-[10.5px] font-semibold text-white" title={t("열린 PDF의 쪽 위에 놓기")}>{t("자료에 넣기")}</button>
                 <button onClick={() => setImages((v) => v.filter((_, j) => j !== i))} aria-label={t("첨부 {n} 빼기", { n: i + 1 })}
                   className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-neutral-900 text-white"><Icon name="x" className="h-3 w-3" /></button>
               </div>
@@ -750,6 +810,62 @@ function MemoBar({ material, page }: { material: Material; page?: number }) {
 }
 
 /** 캡처·이미지를 PDF의 원하는 쪽 뒤에 새 쪽으로 넣는다 (원본은 백업) */
+/** 자료 창에서 말로 고치기: "이 쪽에 ~ 설명 더해 줘"를 정리본 업데이트로 보낸다. 끝나면 이 자료가 바뀐다 (원본 백업) */
+function AiEdit({ material, page }: { material: Material; page?: number }) {
+  const aiName = useAIName((s) => s.name);
+  const subjects = useStore((s) => s.subjects);
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [state, setState] = useState<"" | "busy" | "sent">("");
+  const [msg, setMsg] = useState("");
+  const html = !!material.noteId && /html/.test(material.mimeType ?? "");
+  const send = async () => {
+    const s = subjects.find((x) => x.id === material.subjectId);
+    if (!text.trim() || !s || state === "busy") return;
+    setState("busy"); setMsg("");
+    try {
+      const fd = new FormData();
+      fd.set("subjectId", s.id); fd.set("shortName", s.shortName); fd.set("subjectName", s.name); fd.set("title", material.title);
+      fd.set("scope", `${text.trim()}${page ? `\n\n(학생이 지금 보고 있는 쪽: p.${page}. '여기', '이 쪽'은 이 쪽을 말해)` : ""}`);
+      fd.set("edit", "1");
+      if (html) fd.set("baseNoteId", material.noteId!);
+      else {
+        const b = await loadBlob(material.id);
+        if (!b) throw new Error(t("이 기기에 자료 파일이 없어요"));
+        fd.set("baseFile", new File([b], material.fileName ?? `${material.title}.pdf`, { type: "application/pdf" }));
+        fd.set("replaces", material.id);
+      }
+      const r = await fetch("/api/notes", { method: "POST", body: fd });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      setState("sent"); setText("");
+      setMsg(html ? t("{ai}가 고치는 중이에요. 몇 분 걸리고, 끝나면 이 정리본이 바뀌어요 (이전 버전은 notes 폴더에 남아요).", { ai: aiName })
+        : t("{ai}가 고치는 중이에요. 몇 분 걸리고, 끝나면 이 PDF가 바뀌어요. 원래 쪽은 그대로 두고 요청한 내용을 그 쪽 뒤에 끼워요 (원본은 백업).", { ai: aiName }));
+    } catch (e) { setState(""); setMsg(t("보내지 못했어요: {err}", { err: e instanceof Error ? e.message : String(e) })); }
+  };
+  return (
+    <div className="mb-2 px-1">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium text-neutral-600 transition-colors hover:bg-neutral-100">
+        <Icon name="sparkles" className="h-3.5 w-3.5" />{t("AI로 고치기")}
+        <Icon name="chevronDown" className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="animate-fade mt-1 w-[min(460px,100%)] space-y-2 rounded-xl bg-surface p-2.5">
+          <textarea autoFocus rows={2} aria-label={t("고칠 내용")} value={text} onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
+            placeholder={page ? t("예: p.{n}에 Dual depth peeling 예시 그림이랑 설명 더해 줘", { n: page }) : t("예: OIT 부분에 예시 더해 줘")}
+            className={`${ui.input} h-auto resize-y py-2 text-[13px]`} />
+          <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 text-[12px] text-neutral-500">{html ? t("정리본 내용을 바로 고쳐요.") : t("PDF 글자는 그대로 두고, 요청한 내용을 해당 쪽 뒤에 새 쪽으로 끼워요.")}</span>
+            <button className={`${ui.primary} h-8`} onClick={send} disabled={!text.trim() || state === "busy"}>{state === "busy" ? t("보내는 중…") : t("고치기")}</button>
+          </div>
+          {msg && <p role="status" className={`text-[12.5px] ${state === "sent" ? "text-[#24603f]" : "text-[#b3452f]"}`}>{msg}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ImageInsert({ material, page }: { material: Material; page?: number }) {
   const pending = useSide((s) => s.pendingInsert);
   const [open, setOpen] = useState(false);
@@ -783,11 +899,15 @@ function ImageInsert({ material, page }: { material: Material; page?: number }) 
             {img ? <img src={img} alt={t("넣을 이미지")} className="max-h-40 rounded" /> : t("캡처를 붙여넣기(⌘V)·끌어다 놓기·눌러서 고르기")}
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => { if (e.target.files) take(e.target.files); e.target.value = ""; }} />
           </label>
+          {/* 기본: 지금 보는 쪽 위에 끌어서 자리를 골라 놓기. 새 쪽으로 끼우기는 따로 */}
+          <button className={`${ui.primary} h-8 w-full`} disabled={!img || state === "busy"} onClick={() => { useSide.setState({ placing: img }); setOpen(false); setMsg(""); }}>
+            <Icon name="image" className="h-3.5 w-3.5" />{t("PDF 쪽 위에 놓기 (자리 고르기)")}
+          </button>
           <div className="flex items-center gap-1.5 text-[13px]">
-            <span className="text-neutral-600">p.</span>
+            <span className="text-neutral-500">{t("또는")} p.</span>
             <input aria-label={t("이 쪽 뒤에 넣기")} inputMode="numeric" value={after} onChange={(e) => setAfter(e.target.value.replace(/\D/g, ""))} className={`${ui.input} h-8 !w-14 shrink-0 text-center tabular-nums`} />
-            <span className="flex-1 text-neutral-600">{t("뒤에 새 쪽으로")}</span>
-            <button className={`${ui.primary} h-8`} onClick={insert} disabled={!img || state === "busy"}>{state === "busy" ? t("넣는 중…") : t("넣기")}</button>
+            <span className="flex-1 text-neutral-500">{t("뒤에 새 쪽으로")}</span>
+            <button className={`${ui.ghost} h-8`} onClick={insert} disabled={!img || state === "busy"}>{state === "busy" ? t("넣는 중…") : t("새 쪽 넣기")}</button>
           </div>
           {msg && <p role="status" className={`text-[12.5px] ${state === "done" ? "text-[#24603f]" : "text-[#b3452f]"}`}>{msg}</p>}
         </div>
