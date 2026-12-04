@@ -15,7 +15,24 @@ export type Data = {
   materials: Material[];
   pins: Pin[];
   savedPlan?: SavedPlan; // 마지막으로 확정한 일정 (새로고침·백업 후에도 같은 일정을 보여 주기 위해)
+  order?: Record<string, string[]>; // 날짜별로 끌어서 정한 공부 순서 (공부 항목 id). 일정 계산에는 쓰지 않는다
 };
+
+/** 그날 정해 둔 순서대로 늘어놓는다 (정한 적 없는 항목은 원래 순서대로 뒤에) */
+export function byDayOrder<T>(items: T[], id: (x: T) => string, ids?: string[]): T[] {
+  if (!ids?.length) return items;
+  const rank = (x: T) => { const k = ids.indexOf(id(x)); return k < 0 ? ids.length : k; };
+  return items.map((x, i) => [x, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([x]) => x);
+}
+
+/** 끌어 놓은 결과: ids에서 drag를 빼서 target 앞(after면 뒤)에 넣는다 */
+export function moveId(ids: string[], drag: string, target: string, after = false): string[] {
+  const rest = ids.filter((x) => x !== drag);
+  const k = rest.indexOf(target);
+  if (k < 0 || drag === target) return ids;
+  rest.splice(after ? k + 1 : k, 0, drag);
+  return rest;
+}
 
 export type Change = { id: number; label: string; quiet?: boolean }; // quiet: 다시 눌러 되돌릴 수 있는 체크라 알림을 띄우지 않는다
 
@@ -49,6 +66,7 @@ type Store = Data & {
   unpin: (taskId: string, date: string) => void;
   movePin: (taskId: string, from: string, to: string, hours: number) => void;
   moveLogs: (taskId: string, from: string, to: string) => void;
+  reorderDay: (date: string, ids: string[]) => void;
   addMaterial: (m: Material) => void;
   removeMaterial: (id: string) => void;
 };
@@ -102,6 +120,7 @@ export function migrateData(d: any): Data {
     materials: d.materials ?? [],
     pins,
     savedPlan,
+    ...(d.order && typeof d.order === "object" && { order: d.order }),
   };
 }
 
@@ -213,6 +232,7 @@ export const useStore = create<Store>()(
           pins: [...get().pins.filter((x) => !(x.taskId === taskId && (x.date === from || x.date === to))), { taskId, date: to, hours }],
         }),
       // 이미 한 공부를 다른 날로: 그날 그 항목의 기록 날짜를 바꾼다
+      reorderDay: (date, ids) => get().commit(tr("순서를 바꿨어요"), { order: { ...get().order, [date]: ids } }, true),
       moveLogs: (taskId, from, to) =>
         get().commit(tr("기록을 다른 날로 옮겼어요"), { logs: get().logs.map((l) => (l.taskId === taskId && l.date === from ? { ...l, date: to } : l)) }),
       addMaterial: (m) => set({ materials: [...get().materials, m] }),
@@ -251,4 +271,5 @@ export const dataOf = (s: Data): Data => ({
   materials: s.materials,
   pins: s.pins,
   savedPlan: s.savedPlan,
+  order: s.order,
 });

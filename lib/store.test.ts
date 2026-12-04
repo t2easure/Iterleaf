@@ -53,3 +53,16 @@ describe("문제풀이 종류 Migration과 기록 보존", () => {
     expect(logs[0]).toMatchObject({ taskId: "rp-1", hoursSpent: 1, taskTitle: "치트시트 작성", subjectName: "RP" });
   });
 });
+
+import { byDayOrder, moveId } from "./store";
+describe("하루 공부 순서", () => {
+  it("정한 순서대로, 정하지 않은 건 원래 순서로 뒤에", () => {
+    expect(byDayOrder(["a", "b", "c", "d"], (x) => x, ["c", "a"])).toEqual(["c", "a", "b", "d"]);
+    expect(byDayOrder(["a", "b"], (x) => x, undefined)).toEqual(["a", "b"]);
+  });
+  it("끌어 놓으면 대상 앞·뒤로", () => {
+    expect(moveId(["a", "b", "c"], "c", "a")).toEqual(["c", "a", "b"]);
+    expect(moveId(["a", "b", "c"], "a", "c", true)).toEqual(["b", "c", "a"]);
+    expect(moveId(["a", "b"], "a", "x")).toEqual(["a", "b"]);
+  });
+});

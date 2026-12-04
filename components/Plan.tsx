@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { addDays, hoursFor, isWeekend, weekday, type Schedule } from "@/lib/scheduler";
-import { uid, useStore } from "@/lib/store";
+import { byDayOrder, moveId, uid, useStore } from "@/lib/store";
 import { fmtDay, fmtH, fmtMD, wdName, fmtShort } from "@/lib/format";
 import type { Task } from "@/lib/types";
 import { Dot, Icon, Segmented, Sheet, StackBar, tint, ui } from "./ui";
@@ -133,7 +133,10 @@ function ListRow({ d, today, vis, onOpen }: { d: DayInfo; today: string; vis: (s
 function Calendar({ dates, info, today, range, vis, onOpen }: {
   dates: string[]; info: Map<string, DayInfo>; today: string; range: "exam" | "month"; vis: (s: string) => boolean; onOpen: (d: string) => void;
 }) {
-  const { subjects, tasks, movePin, moveLogs, addLog } = useStore();
+  const { subjects, tasks, movePin, moveLogs, addLog, order, reorderDay } = useStore();
+  // 같은 날 안에서 블록 위에 놓으면 순서만 바꾼다
+  const [blockAt, setBlockAt] = useState<{ d: string; id: string; after: boolean } | null>(null);
+  const linesOf = (d: string) => byDayOrder(info.get(d)?.lines ?? [], (l) => l.taskId, order?.[d]);
   const sub = (id: string) => subjects.find((s) => s.id === id);
   // 공부 블록을 끌어 다른 날짜에 놓으면 그날로 고정하고 나머지를 다시 짠다 (오늘~시험 전날만)
   const [drag, setDrag] = useState<{ taskId: string; subjectId: string; from: string; hours: number; done?: boolean } | null>(null);
@@ -187,7 +190,7 @@ function Calendar({ dates, info, today, range, vis, onOpen }: {
           if (!d) return <div key={i} className="bg-surface" />;
           const v = info.get(d);
           const exams = subjects.filter((s) => s.examDate === d && vis(s.id));
-          const lines = (v?.lines ?? []).filter((l) => vis(l.subjectId));
+          const lines = linesOf(d).filter((l) => vis(l.subjectId));
           const total = lines.reduce((a, l) => a + l.hours, 0);
           const isToday = d === today;
           const monthStart = d.endsWith("-01");
@@ -209,9 +212,21 @@ function Calendar({ dates, info, today, range, vis, onOpen }: {
                 <span key={(l.done ? "d" : "p") + l.taskId} data-flip={l.done ? undefined : (() => { const n = (seen.get(l.taskId) ?? 0) + 1; seen.set(l.taskId, n); return `${l.taskId}#${n}`; })()} data-flip-group={d}
                   draggable={l.done || !v?.past}
                   onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", l.title); setDrag({ taskId: l.taskId, subjectId: l.subjectId, from: d, hours: l.hours, done: l.done }); }}
-                  onDragEnd={() => { setDrag(null); setOver(null); }}
-                  title={l.done ? t("끌어서 기록 날짜 바꾸기") : !v?.past ? t("끌어서 다른 날로 옮기기") : undefined}
-                  className={`flex min-w-0 items-center gap-1.5 rounded-md py-1 pl-1.5 pr-1.5 text-[13px] font-medium leading-4 ${l.done ? "text-neutral-400" : ""} ${l.done || !v?.past ? "cursor-grab active:cursor-grabbing" : ""} ${drag?.taskId === l.taskId && drag.from === d && !!drag.done === !!l.done ? "opacity-40" : ""}`}
+                  onDragEnd={() => { setDrag(null); setOver(null); setBlockAt(null); }}
+                  onDragOver={(e) => {
+                    if (!drag || drag.from !== d || drag.taskId === l.taskId) return;
+                    e.preventDefault(); e.stopPropagation();
+                    const b = e.currentTarget.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2;
+                    if (blockAt?.d !== d || blockAt.id !== l.taskId || blockAt.after !== after) setBlockAt({ d, id: l.taskId, after });
+                  }}
+                  onDrop={(e) => {
+                    if (!drag || drag.from !== d) return;
+                    e.preventDefault(); e.stopPropagation();
+                    if (blockAt) reorderDay(d, moveId([...new Set(linesOf(d).map((x) => x.taskId))], drag.taskId, blockAt.id, blockAt.after));
+                    setDrag(null); setOver(null); setBlockAt(null);
+                  }}
+                  title={l.done ? t("끌어서 기록 날짜 바꾸기 · 같은 날 안에서는 순서 바꾸기") : !v?.past ? t("끌어서 다른 날로 옮기기 · 같은 날 안에서는 순서 바꾸기") : undefined}
+                  className={`flex min-w-0 items-center gap-1.5 rounded-md py-1 pl-1.5 pr-1.5 text-[13px] font-medium leading-4 ${l.done ? "text-neutral-400" : ""} ${l.done || !v?.past ? "cursor-grab active:cursor-grabbing" : ""} ${drag?.taskId === l.taskId && drag.from === d && !!drag.done === !!l.done ? "opacity-40" : ""} ${blockAt?.d === d && blockAt.id === l.taskId ? (blockAt.after ? "shadow-[0_2px_0_var(--color-accent)]" : "shadow-[0_-2px_0_var(--color-accent)]") : ""}`}
                   style={l.done ? undefined : tint(sub(l.subjectId)?.color ?? "#999", 14)}>
                   <span className="h-3 w-[3px] shrink-0 rounded-full" style={{ background: sub(l.subjectId)?.color }} />
                   <span className={`min-w-0 flex-1 truncate ${l.complete ? "line-through" : ""}`}>{l.done && <Icon name="check" className="mr-0.5 inline h-3 w-3 align-[-2px]" />}<span className="hidden @[84px]:inline">{sub(l.subjectId)?.shortName}</span><span className="hidden @[150px]:inline"> {l.title}</span></span>

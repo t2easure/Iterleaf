@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { StateCard } from "./States";
 import { ExamRetro, PatternHint, TodayReview } from "./Review";
 import { addDays, hoursFor, orderedTasks, type Schedule } from "@/lib/scheduler";
-import { uid, useStore } from "@/lib/store";
+import { byDayOrder, moveId, uid, useStore } from "@/lib/store";
 import { dday, fmtClock, fmtDay, fmtDayLong, fmtH, fmtMD, KIND, wdName, fmtShort } from "@/lib/format";
 import type { Task } from "@/lib/types";
 import { Bar, Check, CountUp, Icon, PlayStop, Ring, tint, ui } from "./ui";
@@ -28,7 +28,10 @@ type Row = { task: Task; planned: number; pinnedHours: number; done: number };
 const compact = fmtShort;
 
 export default function Dashboard({ schedule, today, go }: { schedule: Schedule; today: string; go: (t: Tab, sid?: string) => void }) {
-  const { subjects, tasks, logs, availability, addLog, removeLog, unpin, timer, startTimer, stopTimer } = useStore();
+  const { subjects, tasks, logs, availability, addLog, removeLog, unpin, timer, startTimer, stopTimer, order: dayOrder, reorderDay } = useStore();
+  // 끌어서 오늘 할 일 순서 바꾸기
+  const [dragRow, setDragRow] = useState<string | null>(null);
+  const [dropAt, setDropAt] = useState<{ id: string; after: boolean } | null>(null);
   const [recordFor, setRecordFor] = useState<Task | null>(null);
   const [pinFor, setPinFor] = useState<Task | null>(null);
   const [other, setOther] = useState(false);
@@ -51,9 +54,10 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
 
   const active: Row[] = (day?.slots ?? []).map((s) => ({ task: tasks.find((t) => t.id === s.taskId)!, planned: s.hours, pinnedHours: s.pinnedHours ?? 0, done: doneBy.get(s.taskId) ?? 0 }));
   const finished: Row[] = [...doneBy].filter(([id]) => !day?.slots.some((s) => s.taskId === id)).map(([id, h]) => ({ task: tasks.find((t) => t.id === id)!, planned: 0, pinnedHours: 0, done: h })).filter((r) => r.task);
-  const rows = [...finished, ...active].filter((r) => r.task);
-  const order = [...new Set(rows.map((r) => r.task.subjectId))];
-  rows.sort((a, b) => order.indexOf(a.task.subjectId) - order.indexOf(b.task.subjectId));
+  const base = [...finished, ...active].filter((r) => r.task);
+  const order = [...new Set(base.map((r) => r.task.subjectId))];
+  base.sort((a, b) => order.indexOf(a.task.subjectId) - order.indexOf(b.task.subjectId));
+  const rows = byDayOrder(base, (r) => r.task.id, dayOrder?.[today]); // 끌어서 정한 순서가 있으면 그 순서로
   useFlip(listRef, rows.map((r) => r.task.id + (r.planned === 0 ? "d" : "")).join());
   const allDone = goal > 0 && left === 0;
   // 위에 크게: 재는 중인 공부, 없으면 오늘 남은 첫 공부 (앱을 열면 바로 누를 곳이 보이게)
@@ -153,7 +157,12 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
                 const isRunning = timer?.taskId === r.task.id;
                 const partialPin = r.pinnedHours > 0 && r.pinnedHours < r.planned;
                 return (
-                  <li key={r.task.id} data-flip={r.task.id} style={{ animationDelay: `${i * 45}ms` }} className={`animate-rise group flex items-start gap-1.5 rounded-xl px-1.5 py-2 transition-colors hover:bg-paper ${isRunning ? "bg-accent-soft/60" : ""}`}>
+                  <li key={r.task.id} data-flip={r.task.id} style={{ animationDelay: `${i * 45}ms` }} draggable title={t("끌어서 순서 바꾸기")}
+                    onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", r.task.title); setDragRow(r.task.id); }}
+                    onDragOver={(e) => { if (!dragRow) return; e.preventDefault(); const b = e.currentTarget.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2; if (dropAt?.id !== r.task.id || dropAt.after !== after) setDropAt({ id: r.task.id, after }); }}
+                    onDrop={(e) => { e.preventDefault(); if (dragRow && dropAt) reorderDay(today, moveId(rows.map((x) => x.task.id), dragRow, dropAt.id, dropAt.after)); setDragRow(null); setDropAt(null); }}
+                    onDragEnd={() => { setDragRow(null); setDropAt(null); }}
+                    className={`animate-rise group flex cursor-grab items-start gap-1.5 rounded-xl px-1.5 py-2 transition-colors hover:bg-paper active:cursor-grabbing ${isRunning ? "bg-accent-soft/60" : ""} ${dragRow === r.task.id ? "opacity-40" : ""} ${dropAt?.id === r.task.id && dragRow !== r.task.id ? (dropAt.after ? "shadow-[inset_0_-2px_0_var(--color-accent)]" : "shadow-[inset_0_2px_0_var(--color-accent)]") : ""}`}>
                     <Check checked={isDone} disabled={busy === r.task.id} color={s.color} onClick={() => (isDone ? undo(r) : complete(r))}
                       label={isDone ? t("{title} 완료 취소", { title: r.task.title }) : t("{title} 오늘 분량 완료", { title: r.task.title })} />
                     <div className="min-w-0 flex-1 py-1">
