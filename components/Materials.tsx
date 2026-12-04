@@ -40,7 +40,7 @@ const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 );
 
 export function MaterialBox({ subjectId, tasks }: { subjectId: string; tasks: Task[] }) {
-  const { materials, addMaterial, removeMaterial, set } = useStore();
+  const { materials, addMaterial, removeMaterial, set, subjects } = useStore();
   const mine = materials.filter((m) => m.subjectId === subjectId);
   const [linked, setLinked] = useState<string[]>([]);
   const [pageRef, setPageRef] = useState("");
@@ -90,6 +90,8 @@ export function MaterialBox({ subjectId, tasks }: { subjectId: string; tasks: Ta
   const toggle = (m: Material, tid: string) =>
     set({ materials: materials.map((x) => (x.id !== m.id ? x : { ...x, linkedTaskIds: x.linkedTaskIds.includes(tid) ? x.linkedTaskIds.filter((y) => y !== tid) : [...x.linkedTaskIds, tid] })) });
   const rename = (m: Material, patch: Partial<Material>) => set({ materials: materials.map((x) => (x.id === m.id ? { ...x, ...patch } : x)) });
+  // 잘못 넣은 자료를 다른 과목으로 (이 과목 공부 항목 연결은 풀린다)
+  const moveTo = (m: Material, sid: string) => set({ materials: materials.map((x) => (x.id === m.id ? { ...x, subjectId: sid, linkedTaskIds: [] } : x)) });
 
   return (
     <div className="space-y-4 pb-2 pt-2">
@@ -107,6 +109,13 @@ export function MaterialBox({ subjectId, tasks }: { subjectId: string; tasks: Ta
                 <input className="h-7 w-24 shrink-0 rounded-md bg-transparent px-2 text-[13px] outline-none placeholder:text-neutral-400 hover:bg-white focus:bg-white focus:shadow-soft" placeholder={t("열 쪽 p.12")} aria-label={t("열 쪽")} value={m.pageRef ?? ""}
                   onChange={(e) => rename(m, { pageRef: e.target.value || undefined })} />
                 {m.size != null && <span className="w-12 shrink-0 text-right text-[13px] tabular-nums text-neutral-400">{(m.size / 1e6).toFixed(1)}MB</span>}
+                {subjects.length > 1 && (
+                  <select value="" onChange={(e) => e.target.value && moveTo(m, e.target.value)} aria-label={t("{title} 다른 과목으로 옮기기", { title: m.title })} title={t("다른 과목으로 옮기기")}
+                    className="h-8 w-[76px] shrink-0 cursor-pointer rounded-lg bg-transparent px-1.5 text-[12.5px] text-neutral-500 outline-none hover:bg-white hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-accent">
+                    <option value="">{t("옮기기")}</option>
+                    {subjects.filter((s) => s.id !== subjectId).map((s) => <option key={s.id} value={s.id}>{s.shortName}</option>)}
+                  </select>
+                )}
                 <button className={`${ui.icon} h-8 w-8 hover:text-red-600`} aria-label={t("{title} 삭제", { title: m.title })} onClick={() => { if (!confirm(t("'{title}' 자료를 지울까요?", { title: m.title }))) return; if (m.noteId) hideNote(m.noteId); removeMaterial(m.id); }}>
                   <Icon name="trash" className="h-4 w-4" />
                 </button>

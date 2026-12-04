@@ -119,6 +119,8 @@ const en: Record<string, string> = {
   "전사본 제목": "Transcript title",
   "전사본 내용": "Transcript text",
   "자료함에 저장": "Save to materials",
+  "{title} 다른 과목으로 옮기기": "Move {title} to another subject",
+  "다른 과목으로 옮기기": "Move to another subject",
   "전사본 · {title}": "Transcript · {title}",
   "이 과목 정리본": "Notes for this subject",
   "아직 만든 정리본이 없어요": "No notes yet",
