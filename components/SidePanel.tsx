@@ -278,7 +278,22 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs.length, busy]); // 최신 Chrome은 Promise를 돌려주므로 반환하지 않는다
+  // 새 질문·답이 오면 내가 보낸 마지막 질문이 창 맨 위에 오도록 부드럽게 올린다 (답 끝까지 끌어내리지 않는다).
+  // 답이 짧아 그만큼 올라갈 수 없으면 아래에 빈 자리를 둔다
+  const box = useRef<HTMLDivElement>(null);
+  const [pad, setPad] = useState(0);
+  const [jump, setJump] = useState(0);
+  const lastQ = () => [...(box.current?.querySelectorAll<HTMLElement>("[data-q]") ?? [])].at(-1);
+  useEffect(() => {
+    const el = box.current, q = lastQ();
+    if (!el || !q || !end.current) return void setPad(0);
+    setPad(Math.max(0, el.clientHeight - (end.current.getBoundingClientRect().top - q.getBoundingClientRect().top) - 24));
+    setJump((x) => x + 1);
+  }, [msgs.length, busy, sid]);
+  useEffect(() => {
+    const el = box.current, q = lastQ();
+    if (el && q) el.scrollTo({ top: el.scrollTop + q.getBoundingClientRect().top - el.getBoundingClientRect().top - 8, behavior: jump > 1 ? "smooth" : "auto" });
+  }, [jump]);
 
   const addFiles = async (fs: Iterable<File>) => {
     const add = await Promise.all([...fs].filter((f) => f.type.startsWith("image/")).map(readImage));
@@ -395,7 +410,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
         ))}
         {msgs.length > 0 && <button className={`${ui.ghost} ml-auto h-7 text-[12.5px]`} onClick={() => sid && confirm(t("이 과목 대화를 지울까요?")) && clear(sid)}>{t("대화 지우기")}</button>}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2"
+      <div ref={box} className="min-h-0 flex-1 overflow-y-auto px-4 py-2"
         onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
       <SelectAsk onAsk={(x) => sid && askAbout(sid, x, t("{ai} 답변", { ai: aiName }))}>
         {!msgs.length && (
@@ -407,7 +422,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
         )}
         <div className="space-y-3">
           {msgs.map((m, i) => (
-            <div key={i} className={`animate-rise ${m.role === "user" ? "flex justify-end" : ""}`}>
+            <div key={i} data-q={m.role === "user" ? "" : undefined} className={`animate-rise ${m.role === "user" ? "flex justify-end" : ""}`}>
               <div className={m.quiz ? "w-full" : m.role === "user" ? "max-w-[85%] rounded-2xl rounded-br-md bg-accent-soft px-3.5 py-2 text-[14px] leading-relaxed text-neutral-900" : "text-[14.5px] leading-[1.7] text-neutral-800"}>
                 {m.images ? <p className="mb-1 flex items-center gap-1 text-[12px] text-neutral-500"><Icon name="image" className="h-3.5 w-3.5" />{t("이미지 {n}개", { n: m.images })}</p> : null}
                 {m.role === "user" ? <p className="whitespace-pre-wrap">{m.text}</p> : m.quiz ? <Quiz msg={m} subjectId={sid!} onCite={cite} /> : <>
@@ -420,6 +435,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
           {busy && <Thinking files={files.length} />}
           {err && <p role="alert" className="rounded-lg bg-[#fbebe7] px-3 py-2 text-[13px] text-[#b3452f]">{t("답을 받지 못했어요: {err}", { err })}</p>}
           <div ref={end} />
+          <div aria-hidden="true" style={{ height: pad }} />
         </div>
       </SelectAsk>
       </div>
