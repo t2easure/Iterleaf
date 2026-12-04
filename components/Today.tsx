@@ -357,29 +357,21 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
   );
 }
 
-/** 체크할 때: 오늘 잰 시간이 맞는지 묻고, 아니면(또는 안 쟀으면) 몇 시간 몇 분 했는지 받는다 */
+/** 체크할 때: 몇 시간 몇 분 했는지 받는다. 오늘 잰 시간이 있으면 칸에 미리 넣어 두어 바로 완료를 누를 수 있게 */
 function CheckSheet({ row, timed, onDone, onClose }: { row: Row; timed: number; onDone: (h: number) => void; onClose: () => void }) {
   const has = timed >= 1 / 60;
-  const [edit, setEdit] = useState(!has);
   const [v, setV] = useState<number | null>(has ? timed : null);
   return (
     <Sheet title={t("{title} 오늘 분량 끝", { title: row.task.title })} onClose={onClose}>
-      {!edit ? (
-        <div className="space-y-4">
-          <p className="text-[15px]">{t("오늘 타이머로 잰 시간이")} <b className="tabular-nums">{fmtH(timed)}</b>{t("이에요. 맞나요?")}</p>
-          <div className="flex gap-2">
-            <button className={`${ui.primary} flex-1`} autoFocus onClick={() => onDone(timed)}>{t("맞아요")}</button>
-            <button className={`${ui.secondary} flex-1`} onClick={() => setEdit(true)}>{t("아니요, 직접 적을게요")}</button>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <p className="text-[15px]">{t("오늘 이 공부를 몇 시간 몇 분 했어요?")}</p>
-          <HMInput autoFocus value={v} onChange={setV} label={t("공부한 시간")} />
-          <p className="text-[12.5px] text-neutral-500">{t("목표({h})보다 짧거나 길어도 괜찮아요. 실제 시간으로 남은 일정을 다시 계산해요.", { h: fmtH(row.planned) })}</p>
-          <button className={`${ui.primary} w-full`} disabled={v == null} onClick={() => v != null && onDone(v)}>{t("완료")}</button>
-        </div>
-      )}
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (v != null) onDone(v); }}>
+        <p className="text-[15px]">{t("오늘 이 공부를 몇 시간 몇 분 했어요?")}</p>
+        <HMInput autoFocus value={v} onChange={setV} label={t("공부한 시간")} />
+        <p className="text-[12.5px] text-neutral-500">
+          {has ? t("타이머로 잰 시간을 넣어 뒀어요. 다르면 고쳐 주세요.") + " " : ""}
+          {t("목표({h})보다 짧거나 길어도 괜찮아요. 실제 시간으로 남은 일정을 다시 계산해요.", { h: fmtH(row.planned) })}
+        </p>
+        <button type="submit" className={`${ui.primary} w-full`} disabled={v == null}>{t("완료")}</button>
+      </form>
     </Sheet>
   );
 }
