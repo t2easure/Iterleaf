@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addDays, buildSchedule, movedHours, orderedTasks, pinWarnings, scheduleMetrics, speedFactors, type Schedule, type ScheduleInput } from "./scheduler";
+import { addDays, buildSchedule, extraForRemaining, movedHours, remainingHours, units, orderedTasks, pinWarnings, scheduleMetrics, speedFactors, type Schedule, type ScheduleInput } from "./scheduler";
+import type { Task } from "./types";
 import { seedAvailability, seedPins, seedSubjects, seedTasks } from "./seed";
 
 const today = "2026-12-02";
@@ -255,5 +256,14 @@ describe("약한 곳 복습 추가 (extraReview)", () => {
     expect(dbHours(s1) - dbHours(s0)).toBeCloseTo(1);
     expect(s1.notes.some((n) => n.includes("오답·메모"))).toBe(true);
     invariants(s1, { ...base, extraReview: { db: 1 } });
+  });
+});
+
+describe("extraForRemaining", () => {
+  it("더할 시간을 넣으면 남은 공부가 적은 시간이 된다", () => {
+    const task = { id: "t", subjectId: "s", title: "T", estHours: 3.5, doneFraction: 0.6, order: 0, kind: "study" } as never as Task;
+    const extraHours = extraForRemaining(task, 3, 1.2);
+    expect(units(remainingHours({ ...task, extraHours }, 1.2))).toBe(units(3));
+    expect(remainingHours({ ...task, extraHours, doneFraction: 1 }, 1.2)).toBe(0); // 다 하면 더한 시간도 0
   });
 });

@@ -12,6 +12,7 @@ export type Task = {
   subjectId: string;
   title: string;
   estHours: number;
+  extraHours?: number; // 직접 늘린 시간 (예상과 달리 더 하고 싶을 때). 진도만큼 줄어들고, 속도 보정에는 쓰지 않는다
   amount?: number; // 페이지 수
   order: number;
   kind: "study" | "practice" | "review"; // 개념 공부 · 문제풀이 · 복습

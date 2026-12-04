@@ -31,3 +31,13 @@ export const pct = (x: number) => `${Math.round(x * 100)}%`;
 export const KIND = { study: t("공부"), practice: t("문제풀이"), review: t("복습") };
 /** 간단한 문자열 해시 (같은 Claude 답변 판별용) */
 export const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h >>> 0); };
+
+/** 직접 적은 공부 시간을 시간 단위로: "1.5", "1시간 30분", "90분", "1:30", "1h 30m". 못 읽으면 null */
+export function parseHours(s: string): number | null {
+  const x = s.trim().toLowerCase();
+  const hm = /^(\d+):(\d{1,2})$/.exec(x);
+  if (hm) return +hm[1] + +hm[2] / 60;
+  const h = /(\d+(?:\.\d+)?)\s*(?:시간|h)/.exec(x), m = /(\d+)\s*(?:분|m)/.exec(x);
+  if (h || m) return (h ? +h[1] : 0) + (m ? +m[1] / 60 : 0);
+  return /^\d+(?:\.\d+)?$/.test(x) ? +x : null;
+}

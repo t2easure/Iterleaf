@@ -2,9 +2,9 @@
 import { useRef, useState } from "react";
 import { StateCard } from "./States";
 import { ExamRetro, PatternHint, TodayReview } from "./Review";
-import { addDays, hoursFor, orderedTasks, type Schedule } from "@/lib/scheduler";
+import { addDays, extraForRemaining, hoursFor, orderedTasks, type Schedule } from "@/lib/scheduler";
 import { byDayOrder, moveId, uid, useStore } from "@/lib/store";
-import { dday, fmtClock, fmtDay, fmtDayLong, fmtH, fmtMD, KIND, wdName, fmtShort } from "@/lib/format";
+import { parseHours, dday, fmtClock, fmtDay, fmtDayLong, fmtH, fmtMD, KIND, wdName, fmtShort } from "@/lib/format";
 import type { Task } from "@/lib/types";
 import { Bar, Check, CountUp, Icon, PlayStop, Ring, tint, ui } from "./ui";
 import { MaterialLinks } from "./Materials";
@@ -28,7 +28,8 @@ type Row = { task: Task; planned: number; pinnedHours: number; done: number };
 const compact = fmtShort;
 
 export default function Dashboard({ schedule, today, go }: { schedule: Schedule; today: string; go: (t: Tab, sid?: string) => void }) {
-  const { subjects, tasks, logs, availability, addLog, removeLog, unpin, timer, startTimer, stopTimer, order: dayOrder, reorderDay } = useStore();
+  const { subjects, tasks, logs, availability, addLog, removeLog, unpin, timer, startTimer, stopTimer, order: dayOrder, reorderDay, pins, commit } = useStore();
+  const [editH, setEditH] = useState<{ id: string; v: string } | null>(null); // 시간을 눌러 바로 고치기
   // 끌어서 오늘 할 일 순서 바꾸기
   const [dragRow, setDragRow] = useState<string | null>(null);
   const [dropAt, setDropAt] = useState<{ id: string; after: boolean } | null>(null);
@@ -75,9 +76,30 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
     if (busy) return;
     setBusy(r.task.id);
     const f = schedule.factors[r.task.subjectId] ?? 1;
-    const delta = Math.min(1 - r.task.doneFraction, r.planned / Math.max(0.01, r.task.estHours * f));
+    const delta = Math.min(1 - r.task.doneFraction, r.planned / Math.max(0.01, r.task.estHours * f + (r.task.extraHours ?? 0)));
     addLog({ id: uid(), date: today, taskId: r.task.id, hoursSpent: r.planned, fractionDelta: delta }, t("{title} 완료", { title: r.task.title }), true);
     setTimeout(() => setBusy(null), 300);
+  }
+  /** 오늘 이 공부 시간을 직접 적은 값으로: 오늘에 그 시간만큼 고정하고, 오늘 공부 가능 시간이 모자라면 늘린다.
+   *  남은 공부보다 많이 적으면 그 공부의 예상 시간을 늘려서 적은 시간이 그대로 들어가게 한다 (되돌리기 한 번에 함께 돌아감) */
+  function setTodayHours(r: Row, raw: string) {
+    setEditH(null);
+    const h0 = parseHours(raw);
+    if (h0 == null) return;
+    const left = Math.max(0.5, Math.ceil((schedule.remaining[r.task.id] ?? r.task.estHours) * 2 - 0.1) / 2);
+    const h = Math.max(0.5, Math.round(h0 * 2) / 2); // 일정은 30분 단위
+    if (h === r.planned) return;
+    const extra = h > left ? extraForRemaining(r.task, h, schedule.factors[r.task.subjectId] ?? 1) : undefined;
+    const grow = extra !== undefined;
+    const next = [...pins.filter((p) => !(p.taskId === r.task.id && p.date === today)), { taskId: r.task.id, date: today, hours: h }];
+    // 늘린 만큼 오늘 전체 계획도 늘린다 (다른 공부를 밀어내지 않게)
+    const need = Math.max(studied + next.filter((p) => p.date === today).reduce((a, p) => a + p.hours, 0), goal + h - r.planned);
+    const o = availability.overrides;
+    commit(grow ? t("{title} 오늘 {h}으로 바꾸고, 남은 공부도 늘렸어요", { title: r.task.title, h: fmtH(h) }) : t("{title} 오늘 {h}으로 바꿨어요", { title: r.task.title, h: fmtH(h) }), {
+      pins: next,
+      ...(grow && { tasks: tasks.map((x) => (x.id === r.task.id ? { ...x, extraHours: extra } : x)) }),
+      ...(need > hoursFor(availability, today) && { availability: { ...availability, overrides: { ...o, [today]: { hours: Math.ceil(need * 2) / 2, note: o[today]?.note ?? "" } } } }),
+    });
   }
   function undo(r: Row) {
     const last = todayLogs.filter((l) => l.taskId === r.task.id).at(-1);
@@ -157,7 +179,7 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
                 const isRunning = timer?.taskId === r.task.id;
                 const partialPin = r.pinnedHours > 0 && r.pinnedHours < r.planned;
                 return (
-                  <li key={r.task.id} data-flip={r.task.id} style={{ animationDelay: `${i * 45}ms` }} draggable title={t("끌어서 순서 바꾸기")}
+                  <li key={r.task.id} data-flip={r.task.id} style={{ animationDelay: `${i * 45}ms` }} draggable={editH?.id !== r.task.id} title={t("끌어서 순서 바꾸기")}
                     onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", r.task.title); setDragRow(r.task.id); }}
                     onDragOver={(e) => { if (!dragRow) return; e.preventDefault(); const b = e.currentTarget.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2; if (dropAt?.id !== r.task.id || dropAt.after !== after) setDropAt({ id: r.task.id, after }); }}
                     onDrop={(e) => { e.preventDefault(); if (dragRow && dropAt) reorderDay(today, moveId(rows.map((x) => x.task.id), dragRow, dropAt.id, dropAt.after)); setDragRow(null); setDropAt(null); }}
@@ -200,9 +222,20 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
                     <button className={`${ui.icon} self-center opacity-0 group-hover:opacity-100 focus:opacity-100`} onClick={() => setRecordFor(r.task)} aria-label={t("{title} 공부 기록하기", { title: r.task.title })} title={t("공부 기록하기")}>
                       <Icon name="pencil" className="h-4 w-4" />
                     </button>
-                    <span className={`w-[84px] self-center text-right text-[14px] font-semibold tabular-nums ${isDone ? "text-neutral-400" : "text-neutral-700"}`}>
-                      {isDone ? fmtH(r.done) : fmtH(r.planned)}
-                    </span>
+                    {isDone ? (
+                      <span className="w-[84px] self-center text-right text-[14px] font-semibold tabular-nums text-neutral-400">{fmtH(r.done)}</span>
+                    ) : editH?.id === r.task.id ? (
+                      <input autoFocus aria-label={t("{title} 오늘 공부 시간", { title: r.task.title })} value={editH.v} placeholder={t("예: 1.5, 90분")}
+                        onChange={(e) => setEditH({ id: r.task.id, v: e.target.value })} onFocus={(e) => e.target.select()}
+                        onBlur={() => setTodayHours(r, editH.v)}
+                        onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur(); if (e.key === "Escape") setEditH(null); }}
+                        className={`${ui.input} h-8 w-[84px] self-center px-2 text-right text-[14px] font-semibold tabular-nums`} />
+                    ) : (
+                      <button onClick={() => setEditH({ id: r.task.id, v: String(r.planned) })} title={t("눌러서 오늘 공부 시간 바꾸기")}
+                        className="w-[84px] self-center rounded-lg py-1 text-right text-[14px] font-semibold tabular-nums text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-accent">
+                        {fmtH(r.planned)}
+                      </button>
+                    )}
                   </li>
                 );
               })}

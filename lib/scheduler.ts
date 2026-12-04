@@ -95,7 +95,13 @@ export function speedFactors(subjects: Subject[], tasks: Task[], logs: ProgressL
   return out;
 }
 
-export const remainingHours = (t: Task, factor: number) => t.estHours * Math.max(0, 1 - t.doneFraction) * factor;
+export const remainingHours = (t: Task, factor: number) => (t.estHours * factor + (t.extraHours ?? 0)) * Math.max(0, 1 - t.doneFraction);
+
+/** 남은 공부가 hours가 되려면 더할 시간(extraHours). 속도 보정은 그대로 둔다 */
+export function extraForRemaining(t: Task, hours: number, factor: number): number {
+  const left = Math.max(0, 1 - t.doneFraction);
+  return left ? Math.max(0, Math.round((hours / left - t.estHours * factor) * 1000) / 1000) : t.extraHours ?? 0;
+}
 // 시간은 30분 정수 단위로만 계산한다. 속도 보정으로 생기는 몇 분 차이(1.0014시간 등)는 무시한다.
 export const units = (h: number) => Math.max(0, Math.ceil(h * 2 - 0.1));
 
