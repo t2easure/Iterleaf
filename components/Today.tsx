@@ -77,7 +77,8 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
     setBusy(r.task.id);
     const f = schedule.factors[r.task.subjectId] ?? 1;
     const delta = Math.min(1 - r.task.doneFraction, r.planned / Math.max(0.01, r.task.estHours * f + (r.task.extraHours ?? 0)));
-    addLog({ id: uid(), date: today, taskId: r.task.id, hoursSpent: r.planned, fractionDelta: delta }, t("{title} 완료", { title: r.task.title }), true);
+    // 오늘 이미 잰 시간이 있으면 그 시간이 실제 공부 시간이다: 체크는 진도만 올리고 시간은 더하지 않는다 (일찍 끝낸 날 계획 시간이 붙지 않게)
+    addLog({ id: uid(), date: today, taskId: r.task.id, hoursSpent: r.done > 0 ? 0 : r.planned, fractionDelta: delta }, t("{title} 완료", { title: r.task.title }), true);
     setTimeout(() => setBusy(null), 300);
   }
   /** 오늘 이 공부 시간을 직접 적은 값으로: 오늘에 그 시간만큼 고정하고, 오늘 공부 가능 시간이 모자라면 늘린다.
