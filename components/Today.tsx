@@ -6,7 +6,7 @@ import { addDays, extraForRemaining, hoursFor, orderedTasks, type Schedule } fro
 import { byDayOrder, moveId, uid, useStore } from "@/lib/store";
 import { parseHours, dday, fmtClock, fmtDay, fmtDayLong, fmtH, fmtMD, KIND, wdName, fmtShort } from "@/lib/format";
 import type { Task } from "@/lib/types";
-import { Bar, Check, CountUp, Icon, PlayStop, Ring, tint, ui } from "./ui";
+import { Bar, Check, CountUp, HMInput, Icon, PlayStop, Ring, Sheet, tint, ui } from "./ui";
 import { MaterialLinks } from "./Materials";
 import { PinSheet, RecordSheet, TaskPicker, TodayPicker } from "./sheets";
 import { DaySheet } from "./Plan";
@@ -30,6 +30,7 @@ const compact = fmtShort;
 export default function Dashboard({ schedule, today, go }: { schedule: Schedule; today: string; go: (t: Tab, sid?: string) => void }) {
   const { subjects, tasks, logs, availability, addLog, removeLog, unpin, timer, startTimer, stopTimer, order: dayOrder, reorderDay, pins, commit } = useStore();
   const [editH, setEditH] = useState<{ id: string; v: string } | null>(null); // 시간을 눌러 바로 고치기
+  const [checking, setChecking] = useState<Row | null>(null); // 체크할 때 실제 공부 시간 묻기
   // 끌어서 오늘 할 일 순서 바꾸기
   const [dragRow, setDragRow] = useState<string | null>(null);
   const [dropAt, setDropAt] = useState<{ id: string; after: boolean } | null>(null);
@@ -72,13 +73,33 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
   const nextDays = next ? Math.round((Date.parse(next.examDate) - Date.parse(today)) / 864e5) : 99;
   const subjSec = (sid: string) => todayLogs.filter((l) => tasks.find((t) => t.id === l.taskId)?.subjectId === sid).reduce((a, l) => a + l.hoursSpent * 3600, 0) + (timer?.subjectId === sid ? running : 0);
 
-  function complete(r: Row) {
+  /**
+   * 오늘 분량 끝: 진도는 오늘 계획 분량만큼 올리고, 공부 시간은 실제로 한 시간(actual)만 남긴다.
+   * 계획(목표) 시간은 공부 시간으로 넣지 않는다. 계획보다 빠르거나 느리면 속도 보정이 남은 일정을 다시 계산한다.
+   */
+  function complete(r: Row, actual: number) {
     if (busy) return;
     setBusy(r.task.id);
+    if (timer?.taskId === r.task.id) { stopTimer(today); useStore.getState().set({ pendingRecord: null }); } // 재던 중이면 멈추고 그 시간까지 포함
+    const st = useStore.getState();
+    const mine = st.logs.filter((l) => l.date === today && l.taskId === r.task.id);
+    const spent = mine.reduce((a, l) => a + l.hoursSpent, 0);
+    // 실제 시간이 이미 적힌 시간보다 짧으면, 시간만 적힌 기록(타이머)을 뒤에서부터 줄인다
+    if (actual < spent - 1 / 120) {
+      let cut = spent - actual;
+      const logs = [...st.logs];
+      for (const l of [...mine].reverse()) {
+        if (cut <= 0 || l.fractionDelta !== 0) continue;
+        const k = logs.findIndex((x) => x.id === l.id), take = Math.min(cut, l.hoursSpent);
+        logs[k] = { ...l, hoursSpent: l.hoursSpent - take };
+        cut -= take;
+      }
+      st.commit(t("공부 시간을 고쳤어요"), { logs }, true);
+    }
     const f = schedule.factors[r.task.subjectId] ?? 1;
     const delta = Math.min(1 - r.task.doneFraction, r.planned / Math.max(0.01, r.task.estHours * f + (r.task.extraHours ?? 0)));
-    // 오늘 이미 잰 시간이 있으면 그 시간이 실제 공부 시간이다: 체크는 진도만 올리고 시간은 더하지 않는다 (일찍 끝낸 날 계획 시간이 붙지 않게)
-    addLog({ id: uid(), date: today, taskId: r.task.id, hoursSpent: r.done > 0 ? 0 : r.planned, fractionDelta: delta }, t("{title} 완료", { title: r.task.title }), true);
+    addLog({ id: uid(), date: today, taskId: r.task.id, hoursSpent: Math.max(0, actual - spent), fractionDelta: delta }, t("{title} 완료", { title: r.task.title }), true);
+    setChecking(null);
     setTimeout(() => setBusy(null), 300);
   }
   /** 오늘 이 공부 시간을 직접 적은 값으로: 오늘에 그 시간만큼 고정하고, 오늘 공부 가능 시간이 모자라면 늘린다.
@@ -103,8 +124,10 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
     });
   }
   function undo(r: Row) {
-    const last = todayLogs.filter((l) => l.taskId === r.task.id).at(-1);
-    if (last && confirm(t("'{title}' 오늘 기록 {h}을 취소할까요?", { title: r.task.title, h: fmtH(last.hoursSpent) }))) removeLog(last.id, true);
+    // 체크를 풀면 체크로 생긴 기록(진도를 올린 기록)을 지운다. 타이머로 잰 시간은 남긴다
+    const mine = todayLogs.filter((l) => l.taskId === r.task.id);
+    const last = mine.filter((l) => l.fractionDelta > 0).at(-1) ?? mine.at(-1);
+    if (last && confirm(last.hoursSpent ? t("'{title}' 오늘 기록 {h}을 취소할까요?", { title: r.task.title, h: fmtH(last.hoursSpent) }) : t("'{title}' 체크를 풀까요? 잰 시간은 그대로 남아요.", { title: r.task.title }))) removeLog(last.id, true);
   }
 
   const heading = resting ? t("오늘은 쉬는 날이에요") : allDone ? t("오늘 공부를 모두 끝냈어요") : left > 0 ? t("오늘은 {h} 공부해요", { h: fmtH(goal) }) : t("오늘은 할 공부가 없어요");
@@ -186,7 +209,7 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
                     onDrop={(e) => { e.preventDefault(); if (dragRow && dropAt) reorderDay(today, moveId(rows.map((x) => x.task.id), dragRow, dropAt.id, dropAt.after)); setDragRow(null); setDropAt(null); }}
                     onDragEnd={() => { setDragRow(null); setDropAt(null); }}
                     className={`animate-rise group flex cursor-grab items-start gap-1.5 rounded-xl px-1.5 py-2 transition-colors hover:bg-paper active:cursor-grabbing ${isRunning ? "bg-accent-soft/60" : ""} ${dragRow === r.task.id ? "opacity-40" : ""} ${dropAt?.id === r.task.id && dragRow !== r.task.id ? (dropAt.after ? "shadow-[inset_0_-2px_0_var(--color-accent)]" : "shadow-[inset_0_2px_0_var(--color-accent)]") : ""}`}>
-                    <Check checked={isDone} disabled={busy === r.task.id} color={s.color} onClick={() => (isDone ? undo(r) : complete(r))}
+                    <Check checked={isDone} disabled={busy === r.task.id} color={s.color} onClick={() => (isDone ? undo(r) : setChecking(r))}
                       label={isDone ? t("{title} 완료 취소", { title: r.task.title }) : t("{title} 오늘 분량 완료", { title: r.task.title })} />
                     <div className="min-w-0 flex-1 py-1">
                       <p className={`text-[15.5px] font-semibold leading-snug tracking-[-0.015em] ${isDone ? (r.task.doneFraction >= 1 ? "text-neutral-400" : "text-neutral-500") : ""}`}><span className={`strike ${isDone && r.task.doneFraction >= 1 ? "strike-on" : ""}`}>{r.task.title}</span></p>
@@ -322,11 +345,42 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
       </div>
       {/* 오늘 이미 잰 기록이 있으면 새로 만들지 않고 그 기록을 고친다 (타이머를 늦게 껐을 때) */}
       {recordFor && <RecordSheet task={recordFor} log={todayLogs.filter((l) => l.taskId === recordFor.id).at(-1)} factor={schedule.factors[recordFor.subjectId] ?? 1} today={today} onClose={() => setRecordFor(null)} />}
+      {checking && (
+        <CheckSheet row={checking} timed={checking.done + (timer?.taskId === checking.task.id ? running / 3600 : 0)}
+          onDone={(h) => complete(checking, h)} onClose={() => setChecking(null)} />
+      )}
       {pinFor && <PinSheet task={pinFor} date={today} today={today} schedule={schedule} onClose={() => setPinFor(null)} />}
       {other && <TaskPicker title={t("공부 기록하기")} today={today} onPick={(t) => { setOther(false); setRecordFor(t); }} onClose={() => setOther(false)} />}
       {picking && <TodayPicker today={today} schedule={schedule} onClose={() => setPicking(false)} onAddTasks={() => { setPicking(false); go("subjects"); }} />}
       {dayOpen && <DaySheet date={dayOpen} today={today} schedule={schedule} past={dayOpen < today} onClose={() => setDayOpen(null)} />}
     </div>
+  );
+}
+
+/** 체크할 때: 오늘 잰 시간이 맞는지 묻고, 아니면(또는 안 쟀으면) 몇 시간 몇 분 했는지 받는다 */
+function CheckSheet({ row, timed, onDone, onClose }: { row: Row; timed: number; onDone: (h: number) => void; onClose: () => void }) {
+  const has = timed >= 1 / 60;
+  const [edit, setEdit] = useState(!has);
+  const [v, setV] = useState<number | null>(has ? timed : null);
+  return (
+    <Sheet title={t("{title} 오늘 분량 끝", { title: row.task.title })} onClose={onClose}>
+      {!edit ? (
+        <div className="space-y-4">
+          <p className="text-[15px]">{t("오늘 타이머로 잰 시간이")} <b className="tabular-nums">{fmtH(timed)}</b>{t("이에요. 맞나요?")}</p>
+          <div className="flex gap-2">
+            <button className={`${ui.primary} flex-1`} autoFocus onClick={() => onDone(timed)}>{t("맞아요")}</button>
+            <button className={`${ui.secondary} flex-1`} onClick={() => setEdit(true)}>{t("아니요, 직접 적을게요")}</button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <p className="text-[15px]">{t("오늘 이 공부를 몇 시간 몇 분 했어요?")}</p>
+          <HMInput autoFocus value={v} onChange={setV} label={t("공부한 시간")} />
+          <p className="text-[12.5px] text-neutral-500">{t("목표({h})보다 짧거나 길어도 괜찮아요. 실제 시간으로 남은 일정을 다시 계산해요.", { h: fmtH(row.planned) })}</p>
+          <button className={`${ui.primary} w-full`} disabled={v == null} onClick={() => v != null && onDone(v)}>{t("완료")}</button>
+        </div>
+      )}
+    </Sheet>
   );
 }
 

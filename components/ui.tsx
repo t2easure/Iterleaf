@@ -205,6 +205,29 @@ export function Sheet({ title, onClose, children, wide }: { title: string; onClo
 }
 
 /** 0.5시간 단위 선택 칩 */
+/** 시간을 "□시간 □분"으로 받는다 (소수점 없이). value가 바뀌어도 사용자가 고치기 전까지는 받은 값을 그대로 둔다 */
+export function HMInput({ value, onChange, label, autoFocus }: { value: number | null; onChange: (h: number | null) => void; label: string; autoFocus?: boolean }) {
+  const split = (v: number | null) => {
+    if (v == null) return { h: "", m: "" };
+    const total = Math.round(v * 60);
+    return { h: String(Math.floor(total / 60)), m: String(total % 60) };
+  };
+  const [hm, setHm] = useState(() => split(value));
+  const set = (next: { h: string; m: string }) => {
+    setHm(next);
+    onChange(next.h === "" && next.m === "" ? null : (+next.h || 0) + (+next.m || 0) / 60);
+  };
+  const box = "h-9 w-16 rounded-lg bg-paper px-2 text-right text-[15px] font-semibold tabular-nums shadow-[inset_0_0_0_1px_var(--color-neutral-300)] outline-none focus:shadow-[inset_0_0_0_2px_var(--color-accent)]";
+  return (
+    <div className="flex items-center gap-1.5 text-[14px] text-neutral-600" role="group" aria-label={label}>
+      <input autoFocus={autoFocus} inputMode="numeric" aria-label={t("{label} 시간", { label })} className={box} value={hm.h} placeholder="0" onChange={(e) => set({ ...hm, h: e.target.value.replace(/\D/g, "").slice(0, 2) })} onFocus={(e) => e.target.select()} />
+      {t("시간")}
+      <input inputMode="numeric" aria-label={t("{label} 분", { label })} className={box} value={hm.m} placeholder="0" onChange={(e) => set({ ...hm, m: e.target.value.replace(/\D/g, "").slice(0, 3) })} onFocus={(e) => e.target.select()} />
+      {t("분")}
+    </div>
+  );
+}
+
 export function HourChips({ value, onChange, options }: { value: number; onChange: (h: number) => void; options: number[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">

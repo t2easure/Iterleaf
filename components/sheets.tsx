@@ -5,7 +5,7 @@ import { addDays, pinWarnings, type Schedule } from "@/lib/scheduler";
 import { uid, useStore } from "@/lib/store";
 import { fmtClock, fmtDay, fmtH } from "@/lib/format";
 import type { ProgressLog, Task } from "@/lib/types";
-import { Dot, HourChips, Icon, Sheet, ui } from "./ui";
+import { Dot, HMInput, HourChips, Icon, Sheet, ui } from "./ui";
 import { t, isEn } from "@/lib/i18n";
 import { parseProgress } from "@/lib/progressText";
 import { canMakeNotes } from "@/lib/notes";
@@ -25,8 +25,10 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
   // 시간은 고르기 전까지 0 (진행률만 적고 저장해도 재지 않은 시간이 들어가지 않게)
   const [hours, setHours] = useState(initialHours ?? log?.hoursSpent ?? 0);
   // 직접 입력은 분 단위. 타이머로 잰 시간은 여기 미리 넣어 두고 틀렸으면 고친다
-  const startMin = initialHours ? String(Math.round(initialHours * 60)) : log && !HOURS.includes(log.hoursSpent) ? String(Math.round(log.hoursSpent * 60)) : "";
-  const [custom, setCustom] = useState(startMin);
+  // 직접 입력(시간·분). 타이머로 잰 시간은 여기 미리 넣어 두고 틀렸으면 고친다. 고치기 전까지는 초 단위 값을 그대로 쓴다
+  const startCustom = initialHours ? initialHours : log && !HOURS.includes(log.hoursSpent) ? log.hoursSpent : null;
+  const [custom, setCustom] = useState<number | null>(startCustom);
+  const [hmKey, setHmKey] = useState(0); // 칩을 누르면 직접 입력 칸을 비운다
   const [touched, setTouched] = useState(!!log && !initialHours);
   const [progress, setProgress] = useState(Math.round((log && !initialHours ? task.doneFraction : base) * 100));
   const [pages, setPages] = useState(log?.pagesDone != null ? String(log.pagesDone) : "");
@@ -59,7 +61,7 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
   }
   const [saving, setSaving] = useState(false);
   // 잰 시간을 그대로 두면 초 단위 값을 쓴다
-  const h = custom === startMin && initialHours ? initialHours : custom ? Math.max(0, +custom) / 60 : hours;
+  const h = custom != null ? Math.max(0, custom) : hours;
   const fromPages = task.amount && pages ? Math.min(100, Math.round((base + +pages / task.amount) * 100)) : null;
   // 진행률은 사람이 적은 것만 쓴다 (시간으로 짐작해 진도를 올리지 않는다)
   const value = fromReached ?? fromPages ?? (touched ? progress : Math.round(base * 100));
@@ -100,9 +102,9 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
         </div>
         <div>
           <span className={ui.label}>{t("공부한 시간")}</span>
-          <HourChips value={custom ? -1 : hours} onChange={(x) => { setHours(hours === x ? 0 : x); setCustom(""); }} options={HOURS} />
+          <HourChips value={custom != null ? -1 : hours} onChange={(x) => { setHours(hours === x ? 0 : x); setCustom(null); setHmKey((k) => k + 1); }} options={HOURS} />
           {!h && <p className="mt-1.5 text-[12px] text-neutral-500">{t("시간을 고르지 않으면 진행률만 저장해요.")}</p>}
-          <input className={`${ui.input} mt-2`} inputMode="decimal" placeholder={t("직접 입력 (분, 예: 80)")} aria-label={t("공부한 시간 직접 입력")} value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, ""))} />
+          <div className="mt-2"><HMInput key={hmKey} value={custom} onChange={setCustom} label={t("공부한 시간 직접 입력")} /></div>
         </div>
         <div>
           <div className="mb-1.5 flex items-baseline justify-between">
