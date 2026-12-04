@@ -1,6 +1,6 @@
 "use client";
 import katex from "katex";
-import { mathParts, texBlock, texParts, unflattenTables } from "@/lib/mdfix";
+import { mathParts, scheduleTable, texBlock, texParts, unflattenTables } from "@/lib/mdfix";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PdfView } from "./PdfView";
 import { BrandLoader, Skeleton } from "./States";
@@ -555,7 +555,7 @@ export function Md({ text, onCite }: { text: string; onCite?: (page: number, lin
       : <span key={ci}>{c.split(/(\*\*[^*]+\*\*)/g).map((p, i): ReactNode =>
           p.length > 4 && p.startsWith("**") && p.endsWith("**") ? <strong key={i} className="font-semibold text-neutral-900">{rich(p.slice(2, -2), line, `b${ci}-${i}`)}</strong> : rich(p, line, `t${ci}-${i}`))}</span>);
   const out: ReactNode[] = [];
-  const lines = unflattenTables(text).split("\n"); // 한 줄로 이어 쓴 표도 표로
+  const lines = unflattenTables(scheduleTable(text)).split("\n"); // 한 줄로 이어 쓴 표, 글로 쓴 실행 순서(T1 … → T2 …)도 표로
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     // 코드 블록(```): 그림·코드는 줄바꿈과 공백을 그대로 고정폭으로

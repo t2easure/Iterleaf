@@ -41,3 +41,21 @@ describe("texParts / texBlock", () => {
     expect(texBlock(["$$", "a"], 0)).toBeNull();
   });
 });
+
+import { scheduleTable } from "./mdfix";
+describe("scheduleTable", () => {
+  const q = "A=100, B=50이다. 실행 순서는 다음과 같다: T1 read(A), A:=A−50 → T2 read(A), temp:=A×0.1, write(A) → T1 write(A), read(B) → T2 B:=B+temp, write(B). 최종 A+B는?";
+  it("글로 쓴 실행 순서를 트랜잭션별 열로", () => {
+    expect(scheduleTable(q)).toBe([
+      "A=100, B=50이다. 실행 순서는 다음과 같다:",
+      "| # | T1 | T2 |", "| --- | --- | --- |",
+      "| 1 | read(A), A:=A−50 |  |", "| 2 |  | read(A), temp:=A×0.1, write(A) |",
+      "| 3 | write(A), read(B) |  |", "| 4 |  | B:=B+temp, write(B) |",
+      "최종 A+B는?",
+    ].join("\n"));
+  });
+  it("해당하지 않으면 그대로", () => {
+    expect(scheduleTable("a → b → c")).toBe("a → b → c");
+    expect(scheduleTable("표가 이미 있음\n| a |")).toBe("표가 이미 있음\n| a |");
+  });
+});

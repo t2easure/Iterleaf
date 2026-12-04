@@ -69,3 +69,26 @@ export function texBlock(lines: string[], i: number): { tex: string; end: number
   }
   return null; // 닫히지 않으면 글로 둔다
 }
+
+/**
+ * 글로만 쓴 트랜잭션 실행 순서("… 다음과 같다: T1 read(A), A:=A−50 → T2 read(A) … → T2 write(B). 최종 A+B는?")를
+ * 트랜잭션마다 열을 나눈 표로 바꾼다. 앞뒤 문장은 그대로 둔다. 해당하지 않으면 원문 그대로.
+ */
+export function scheduleTable(text: string): string {
+  if ((text.match(/→/g) ?? []).length < 2 || /\n\s*\|/.test(text)) return text;
+  const segs = text.split(/\s*→\s*/);
+  const k = segs[0].search(/\bT\d+\s/);
+  if (k < 0) return text;
+  const prose = segs[0].slice(0, k).trim();
+  segs[0] = segs[0].slice(k);
+  if (!segs.every((s) => /^T\d+\s/.test(s))) return text;
+  // 마지막 동작 뒤의 질문 문장: ")." 다음에 오는 글
+  let tail = "";
+  const last = /^([\s\S]*\))\.\s+(\S[\s\S]*)$/.exec(segs.at(-1)!);
+  if (last) { segs[segs.length - 1] = last[1]; tail = last[2].trim(); }
+  const steps = segs.map((s) => ({ t: s.match(/^T\d+/)![0], op: s.replace(/^T\d+\s+/, "").replace(/\.$/, "").trim() }));
+  const cols = [...new Set(steps.map((x) => x.t))].sort();
+  const row = (cells: string[]) => `| ${cells.join(" | ")} |`;
+  const table = [row(["#", ...cols]), row(["---", ...cols.map(() => "---")]), ...steps.map((x, i) => row([String(i + 1), ...cols.map((c) => (c === x.t ? x.op : ""))]))];
+  return [prose, ...table, tail].filter(Boolean).join("\n");
+}
