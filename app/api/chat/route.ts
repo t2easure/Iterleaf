@@ -16,6 +16,7 @@ type Body = {
   count?: number;
   memos?: { name: string; page: number; text: string }[];
   wrong?: { q: string; why: string; page?: number }[];
+  others?: { id: string; name: string }[]; // 다른 과목: 질문이 그쪽 것이면 옮기게
 };
 const FILES = path.join(process.cwd(), "data", "files");
 const safeName = (s: string) => s.replace(/[/\\\0]/g, "_").replace(/^\.+/, "").slice(0, 120) || "자료";
@@ -75,6 +76,9 @@ export async function POST(req: Request) {
       names.length
         ? `현재 폴더에 이 과목 자료가 있어: ${names.join(", ")}. PDF마다 글자만 뽑아 둔 '파일명.txt'(쪽마다 '=== p.N ===' 표시)가 있어. 빠르게 답하도록 먼저 Grep으로 질문과 관련된 낱말을 .txt에서 찾고, 그 근처 쪽만 Read로 읽어. 그림·도표·수식 모양을 꼭 봐야 할 때만 PDF를 Read로 열어 (pages 인자 없이, 이 Mac에는 poppler가 없다). 앞 대화에서 이미 근거를 찾았으면 자료를 다시 읽지 말고 바로 답해. 근거로 쓴 자료 이름과 쪽을 (자료명 p.N) 식으로 밝혀 (PDF 이름 기준, .txt 이름 말고). 자료에 없는 내용은 '자료에는 없지만' 이라고 구분해.`
         : "이 과목에는 올린 자료가 없어. 일반 지식으로 답하되 그 점을 한 줄로 밝혀.",
+      (mode === "chat" || mode === "quiz") && b.others?.length
+        ? `학생의 다른 과목: ${b.others.map((o) => `${o.name}(id: ${o.id})`).join(", ")}. 학생의 새 질문(첨부 이미지 포함)이나 퀴즈 범위가 지금 과목 '${b.subject}'이 아니라 이 중 한 과목의 내용이 분명하면, 자료를 찾거나 답하지 말고 다른 말 없이 "@과목:<id>" 한 줄만 출력해. 애매하면 지금 과목으로 답해.`
+        : "",
       b.viewing ? `학생은 지금 '${b.viewing.name}'${b.viewing.page ? ` ${b.viewing.page}쪽` : ""}을 보고 있어. '이거', '여기'는 이 자료를 가리킬 가능성이 높아.` : "",
       imgs.length ? `학생이 캡처 이미지를 첨부했어: ${imgs.join(", ")}. 먼저 Read로 이미지를 보고 답해.` : "",
       "너는 파일을 고칠 수 없지만, 이 앱에는 자료 패널의 '이미지 넣기'(PDF의 원하는 쪽 뒤에 이미지를 새 쪽으로 넣기, 원본 백업)와 질문 창 첨부 이미지의 '자료에 넣기' 버튼이 있어. 학생이 PDF에 그림·캡처를 넣거나 고치고 싶어하면 '못 한다'로 끝내지 말고 이 버튼으로 몇 쪽 뒤에 넣으면 되는지 알려줘.",
@@ -85,6 +89,9 @@ export async function POST(req: Request) {
     ].filter(Boolean).join("\n");
 
     const { code, out, err } = await runAI({ prompt, cwd: dir, tools: "read", timeoutMs: 8 * 60_000 });
+    // 다른 과목 질문이면 그 과목 대화로 옮겨 다시 묻게 한다
+    const move = /^\s*@과목:\s*([\w-]+)/.exec(out)?.[1];
+    if (code === 0 && move && b.others?.some((o) => o.id === move)) return Response.json({ moveTo: move });
     if (code === 0 && out.trim() && (mode === "quiz" || mode === "mock")) {
       try {
         const j = JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1));

@@ -301,11 +301,13 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
     if (!pending || pending.subjectId !== sid || busy) return;
     useSide.setState({ pendingAsk: null });
     if (pending.mode === "mock" && !pending.text) return openMock(true); // 모의고사는 범위부터 묻는다 (시험 전날 카드에서 오면 전체 범위를 골라 둠)
-    ask(pending.mode, { text: pending.text, count: pending.count });
+    // 다른 과목 창에서 옮겨 온 질문이면 어디서 왔는지 한 줄 남기고 다시 묻는다
+    if (pending.moved) push(pending.subjectId, { role: "assistant", text: t("'{from}' 창에서 물어본 내용이 이 과목 것이라 여기로 옮겨 왔어요.", { from: pending.moved }), at: new Date().toISOString() });
+    ask(pending.mode, { text: pending.text, count: pending.count, images: pending.images, moved: pending.moved });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending, sid, busy]);
   /** chat: 질문 / quiz: 입력 칸 글을 범위로 퀴즈 5문제 / weak: 약점 노트 */
-  const ask = async (mode: "chat" | "quiz" | "weak" | "mock" | "sheet", override?: { text: string; count?: number; label?: string }) => {
+  const ask = async (mode: "chat" | "quiz" | "weak" | "mock" | "sheet", override?: { text: string; count?: number; label?: string; images?: string[]; moved?: string }) => {
     // 인용이 붙어 있으면: 「인용」 + 어디서 + 내 질문 (질문이 없으면 쉽게 설명해 달라고)
     const useQuote = mode === "chat" && !override && quote;
     const q = override ? override.text : useQuote
@@ -314,11 +316,11 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
     if (!subject || busy || (mode === "chat" && !q)) return;
     if (useQuote) useSide.setState({ quote: null });
     const label = override?.label ?? (mode === "quiz" ? t("퀴즈 {n}문제", { n: override?.count ?? 5 }) + (q ? `: ${q}` : "") : mode === "mock" ? t("모의고사 {n}문제", { n: override?.count ?? 15 }) : mode === "sheet" ? t("시험 전 한 장 요약 만들어 줘") : mode === "weak" ? t("약점 노트 만들어 줘") : q);
-    const mine: ChatMsg = { role: "user", text: label, images: mode === "chat" ? images.length || undefined : undefined, at: new Date().toISOString() };
+    const imgs = mode === "chat" ? override?.images ?? images : []; if (mode === "chat" && !override?.images) setImages([]);
+    const mine: ChatMsg = { role: "user", text: label, images: imgs.length || undefined, at: new Date().toISOString() };
     push(subject.id, mine);
     if (!override) setText("");
     setErr(""); setBusy(true);
-    const imgs = mode === "chat" ? images : []; if (mode === "chat") setImages([]);
     const st = useSide.getState();
     try {
       await syncFiles(); // 이 Mac 폴더에 아직 없는 자료를 먼저 올린다
@@ -335,10 +337,16 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
           viewing: viewer && viewer.material.subjectId === subject.id ? { name: fileNameOf(viewer.material), page: viewer.page } : undefined,
           memos: st.memos.filter((m) => m.subjectId === subject.id).map((m) => ({ name: fileNameOf(materials.find((x) => x.id === m.materialId) ?? ({ title: "자료" } as Material)), page: m.page, text: m.text })),
           wrong: st.wrong.filter((w) => w.subjectId === subject.id).map(({ q, why, page }) => ({ q, why, page })),
+          others: override?.moved ? undefined : subjects.filter((s) => s.id !== subject.id).map((s) => ({ id: s.id, name: s.name })), // 한 번 옮긴 질문은 다시 옮기지 않는다
         }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || t("실패"));
+      if (j.moveTo && subjects.some((s) => s.id === j.moveTo)) {
+        // 다른 과목 질문: 이 창에서 빼고 그 과목 창으로 넘어가 그 과목 자료로 다시 묻는다
+        useSide.setState((s) => ({ chats: { ...s.chats, [subject.id]: (s.chats[subject.id] ?? []).filter((m) => m !== mine) }, chatSubject: j.moveTo, pendingAsk: { subjectId: j.moveTo, mode, text: q, count: override?.count, images: imgs, moved: subject.shortName } }));
+        return;
+      }
       const at = new Date().toISOString();
       push(subject.id, j.quiz
         ? { role: "assistant", text: mode === "mock" ? t("모의고사 {n}문제", { n: j.quiz.length }) : t("퀴즈 {n}문제", { n: j.quiz.length }), quiz: j.quiz, at, ...(mode === "mock" && { mock: { startedAt: Date.now() } }) }

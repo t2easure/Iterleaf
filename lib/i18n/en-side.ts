@@ -112,6 +112,7 @@ const en: Record<string, string> = {
   "{n}개 · 오늘 다시 볼 차례 {d}개": "{n} total · {d} due today",
   "아직 틀린 문제가 없어요": "No wrong answers yet",
   "틀린 문제·약점 노트·한 장 요약": "Wrong answers, weak-spot notes, one-page summary",
+  "'{from}' 창에서 물어본 내용이 이 과목 것이라 여기로 옮겨 왔어요.": "You asked this in the '{from}' window, but it belongs to this subject, so it was moved here.",
   "인용 빼기": "Remove quote",
   "{ai} 답변": "{ai}'s answer",
   "이 부분이 무슨 뜻인지 설명해 줘.": "Explain what this part means.",
