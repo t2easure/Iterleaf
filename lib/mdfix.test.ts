@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { unflattenTables } from "./mdfix";
+import { literalBreaks, unflattenTables } from "./mdfix";
+
+describe("literalBreaks", () => {
+  it("수식 밖의 \\n만 줄바꿈으로, 수식 안의 \\neq·\\nabla는 그대로", () => {
+    expect(literalBreaks("가\\n나")).toBe("가\n나");
+    expect(literalBreaks("$R(\\tau\\neq0)=-1$이면\\n다음")).toBe("$R(\\tau\\neq0)=-1$이면\n다음");
+    expect(literalBreaks("$$\\nabla f$$")).toBe("$$\\nabla f$$");
+    expect(literalBreaks("\\(a\\ne b\\)")).toBe("\\(a\\ne b\\)");
+  });
+  it("JSON에서 줄바꿈으로 풀린 \\neq를 되살린다", () => {
+    expect(literalBreaks("$R(\\tau\neq0)=-1$")).toBe("$R(\\tau\\neq0)=-1$");
+  });
+});
 
 describe("unflattenTables", () => {
   it("한 줄로 이어 쓴 표를 행으로 나눈다", () => {

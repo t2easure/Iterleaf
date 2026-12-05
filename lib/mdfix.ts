@@ -1,9 +1,28 @@
+// 수식 구간: $$..$$, \[..\], \(..\), $..$ (한 줄 안)
+const MATH_SPAN = /\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$[^$\n]+\$/g;
+// JSON에서 \n 으로 풀려 버리는 LaTeX 명령의 나머지 글자 (\neq, \nabla, \nu, \not, \neg, \ne, \ni …)
+const N_CMD = /^(?:eq|abla|u\b|ot|eg|e\b|i\b|leq|geq|mid|parallel|subseteq|supseteq|exists|less|gtr|vdash|ewline)/;
+
+/**
+ * 글자 그대로의 "\n"을 줄바꿈으로. 수식 안의 \neq, \nabla 같은 LaTeX 명령은 건드리지 않는다.
+ * JSON에서 \neq 가 진짜 줄바꿈 + "eq"로 풀려 버린 것도 한 줄짜리 $..$ 안이면 되살린다.
+ */
+export function literalBreaks(text: string): string {
+  const fixed = text.replace(/\$([^$\n]*)\n([^$\n]*)\$/g, (m, a: string, b: string) => (N_CMD.test(b) ? `$${a}\\n${b}$` : m));
+  let out = "", at = 0;
+  for (const m of fixed.matchAll(MATH_SPAN)) {
+    out += fixed.slice(at, m.index).replace(/\\n/g, "\n") + m[0];
+    at = m.index! + m[0].length;
+  }
+  return out + fixed.slice(at).replace(/\\n/g, "\n");
+}
+
 /**
  * AI가 표를 줄바꿈 없이 한 줄로 이어 쓴 경우("문제 | 시간 | T1 | |---|---| | 1 | lock-X(A) |")
  * 행을 다시 나눈다. 행 사이에는 "| |"가 끼어 있어 셀 n개 + 빈 칸 1개씩 끊으면 된다.
  */
 export function unflattenTables(text: string): string {
-  return text.replace(/\\n/g, "\n").split("\n").map((line) => {
+  return literalBreaks(text).split("\n").map((line) => {
     if (!/\|\s*:?-{2,}:?\s*\|/.test(line) || /^\s*\|.*\|\s*$/.test(line) && !/\|\s+\|\s*:?-{2,}/.test(line)) return line;
     const at = line.indexOf("|");
     const prose = line.slice(0, at).trim();
