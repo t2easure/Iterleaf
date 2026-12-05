@@ -267,3 +267,28 @@ describe("extraForRemaining", () => {
     expect(remainingHours({ ...task, extraHours, doneFraction: 1 }, 1.2)).toBe(0); // 다 하면 더한 시간도 0
   });
 });
+
+import { frozenPins } from "./scheduler";
+describe("frozenPins: 직접 옮길 때 다른 블록은 그대로", () => {
+  it("일정을 그대로 고정하면 같은 일정이 나온다", () => {
+    const s = buildSchedule(base);
+    const again = buildSchedule({ ...base, pins: frozenPins(s, [], today) });
+    const sig = (x: Schedule) => x.days.map((d) => d.date + ":" + d.slots.map((y) => `${y.taskId}=${y.hours}`).sort().join(",")).join("|");
+    expect(sig(again)).toBe(sig(s));
+  });
+  it("한 블록만 옮기면 나머지 날은 바뀌지 않는다", () => {
+    const s = buildSchedule(base);
+    const from = s.days.find((d) => d.date > today && d.slots.length)!;
+    const slot = from.slots[0];
+    const to = s.days.find((d) => d.date > from.date && d.date < exam(slot.subjectId) && !d.slots.some((x) => x.taskId === slot.taskId))!;
+    const pins = [...frozenPins(s, [], today).filter((p) => !(p.taskId === slot.taskId && p.date === from.date)), { taskId: slot.taskId, date: to.date, hours: slot.hours }];
+    const after = buildSchedule({ ...base, pins });
+    for (const d of s.days) {
+      if (d.date === from.date || d.date === to.date) continue;
+      const a = after.days.find((x) => x.date === d.date)!;
+      expect(a.slots.map((y) => `${y.taskId}=${y.hours}`).sort(), d.date).toEqual(d.slots.map((y) => `${y.taskId}=${y.hours}`).sort());
+    }
+    expect(after.days.find((x) => x.date === to.date)!.slots.find((y) => y.taskId === slot.taskId)?.hours).toBe(slot.hours);
+    expect(after.days.find((x) => x.date === from.date)!.slots.some((y) => y.taskId === slot.taskId)).toBe(false);
+  });
+});

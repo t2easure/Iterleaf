@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { addDays, hoursFor, isWeekend, weekday, type Schedule } from "@/lib/scheduler";
+import { addDays, frozenPins, hoursFor, isWeekend, weekday, type Schedule } from "@/lib/scheduler";
 import { byDayOrder, moveId, uid, useStore } from "@/lib/store";
 import { fmtDay, fmtH, fmtMD, wdName, fmtShort } from "@/lib/format";
 import type { Task } from "@/lib/types";
@@ -54,7 +54,7 @@ export default function Plan({ schedule, today }: { schedule: Schedule; today: s
       </header>
 
       <div key={view + range} className="animate-fade">
-      {view === "calendar" && <Calendar dates={dates} info={info} today={today} range={range} vis={vis} onOpen={setOpenDate} />}
+      {view === "calendar" && <Calendar dates={dates} info={info} schedule={schedule} today={today} range={range} vis={vis} onOpen={setOpenDate} />}
       {view === "timeline" && <Timeline dates={dates.filter((d) => d >= today)} info={info} today={today} vis={vis} onOpen={setOpenDate} />}
       {view === "list" && (
         <div className="space-y-3">
@@ -130,10 +130,10 @@ function ListRow({ d, today, vis, onOpen }: { d: DayInfo; today: string; vis: (s
   );
 }
 
-function Calendar({ dates, info, today, range, vis, onOpen }: {
-  dates: string[]; info: Map<string, DayInfo>; today: string; range: "exam" | "month"; vis: (s: string) => boolean; onOpen: (d: string) => void;
+function Calendar({ dates, info, schedule, today, range, vis, onOpen }: {
+  dates: string[]; info: Map<string, DayInfo>; schedule: Schedule; today: string; range: "exam" | "month"; vis: (s: string) => boolean; onOpen: (d: string) => void;
 }) {
-  const { subjects, tasks, movePin, moveLogs, addLog, order, reorderDay } = useStore();
+  const { subjects, tasks, logs, movePin, moveLogs, addLog, order, reorderDay } = useStore();
   // 같은 날 안에서 블록 위에 놓으면 순서만 바꾼다
   const [blockAt, setBlockAt] = useState<{ d: string; id: string; after: boolean } | null>(null);
   const linesOf = (d: string) => byDayOrder(info.get(d)?.lines ?? [], (l) => l.taskId, order?.[d]);
@@ -150,7 +150,9 @@ function Calendar({ dates, info, today, range, vis, onOpen }: {
     // 그날 같은 항목 계획이 이미 있으면 합친다 (덮어쓰면 남은 시간이 원래 날로 돌아간다)
     const lines = info.get(d)?.lines ?? [];
     const have = lines.filter((l) => !l.done && l.taskId === drag.taskId).reduce((a, l) => a + l.hours, 0);
-    if (d >= today) return movePin(drag.taskId, drag.from, d, drag.hours + have, lines.filter((l) => l.done || l.taskId !== drag.taskId).reduce((a, l) => a + l.hours, 0));
+    // 지금 일정을 그대로 고정한 뒤 이 블록만 옮긴다 (다른 블록은 움직이지 않는다). 오늘로 옮기면 오늘 한 시간은 고정에서 빠지므로 더해 둔다
+    const doneToday = d === today ? logs.filter((l) => l.date === today && l.taskId === drag.taskId).reduce((a, l) => a + l.hoursSpent, 0) : 0;
+    if (d >= today) return movePin(drag.taskId, drag.from, d, drag.hours + have + doneToday, lines.filter((l) => l.done || l.taskId !== drag.taskId).reduce((a, l) => a + l.hours, 0), frozenPins(schedule, logs, today));
     const task = tasks.find((x) => x.id === drag.taskId);
     if (task) addLog({ id: uid(), date: d, taskId: task.id, hoursSpent: drag.hours, fractionDelta: Math.min(1 - task.doneFraction, drag.hours / Math.max(0.01, task.estHours)) }, t("{title} 한 공부로 기록했어요", { title: task.title }));
   };

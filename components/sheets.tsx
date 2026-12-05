@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { StateCard } from "./States";
-import { addDays, pinWarnings, type Schedule } from "@/lib/scheduler";
+import { addDays, frozenPins, pinWarnings, type Schedule } from "@/lib/scheduler";
 import { uid, useStore } from "@/lib/store";
 import { fmtClock, fmtDay, fmtH } from "@/lib/format";
 import type { ProgressLog, Task } from "@/lib/types";
@@ -201,7 +201,7 @@ export function MoveSheet({ task, from, hours, today, schedule, onClose }: { tas
   for (let d = today; d < sub.examDate; d = addDays(d, 1)) if (d !== from) dates.push(d);
   const [to, setTo] = useState(dates[0] ?? "");
   // 옮길 날에 같은 항목 계획이 이미 있으면 합친다
-  const total = hours + (schedule?.days.find((d) => d.date === to)?.slots.find((s) => s.taskId === task.id)?.hours ?? pins.find((p) => p.taskId === task.id && p.date === to)?.hours ?? 0);
+  const total = (to === today ? logs.filter((l) => l.date === today && l.taskId === task.id).reduce((a, l) => a + l.hoursSpent, 0) : 0) + hours + (schedule?.days.find((d) => d.date === to)?.slots.find((s) => s.taskId === task.id)?.hours ?? pins.find((p) => p.taskId === task.id && p.date === to)?.hours ?? 0);
   const warnings = useMemo(
     () => (to ? pinWarnings({ subjects, tasks, availability, logs, pins: pins.filter((p) => !(p.taskId === task.id && p.date === from)), today }, { taskId: task.id, date: to, hours: total }) : []),
     [to, subjects, tasks, availability, logs, pins, today, task.id, from, total],
@@ -219,7 +219,7 @@ export function MoveSheet({ task, from, hours, today, schedule, onClose }: { tas
         </ul>
       )}
       <p className="mt-3 text-sm text-neutral-600">{t("옮긴 날짜에 고정되고, 나머지 일정은 다시 짜요.")}</p>
-      <button className={`${ui.primary} mt-6 w-full`} disabled={!to} onClick={() => { movePin(task.id, from, to, total); onClose(); }}>{t("옮기기")}</button>
+      <button className={`${ui.primary} mt-6 w-full`} disabled={!to} onClick={() => { movePin(task.id, from, to, total, undefined, schedule && frozenPins(schedule, logs, today)); onClose(); }}>{t("옮기기")}</button>
     </Sheet>
   );
 }

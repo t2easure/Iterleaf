@@ -641,3 +641,12 @@ export function movedHours(a: Schedule, b: Schedule, from?: string) {
     for (const d of s.days) if (!from || d.date >= from) for (const x of d.slots) m.set(d.date + x.taskId, (m.get(d.date + x.taskId) ?? 0) + sign * x.hours);
   return [...m.values()].reduce((acc, v) => acc + Math.abs(v), 0) / 2;
 }
+
+/**
+ * 지금 보이는 일정(오늘~)을 그대로 고정으로 바꾼다. 사용자가 블록을 직접 옮길 때 다른 블록이 다시 짜이며 움직이지 않게.
+ * 오늘 고정은 오늘 이미 한 시간을 빼고 넣으므로(스케줄러 규칙) 한 시간을 더해 둔다.
+ */
+export function frozenPins(s: Schedule, logs: ProgressLog[], today: string): Pin[] {
+  const doneToday = (id: string) => logs.filter((l) => l.date === today && l.taskId === id).reduce((a, l) => a + l.hoursSpent, 0);
+  return s.days.filter((d) => d.date >= today).flatMap((d) => d.slots.filter((x) => x.hours > 0).map((x) => ({ taskId: x.taskId, date: d.date, hours: x.hours + (d.date === today ? doneToday(x.taskId) : 0) })));
+}
