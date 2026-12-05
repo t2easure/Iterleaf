@@ -17,6 +17,28 @@ export function literalBreaks(text: string): string {
   return out + fixed.slice(at).replace(/\\n/g, "\n");
 }
 
+// 표 칸 안 인라인 수식의 시작 위치에서 수식 끝까지 (텍스트 렌더링과 같은 규칙: "$5 | $10" 같은 돈 표기는 수식이 아님)
+const CELL_TEX = /^(?:\$\$[\s\S]*?\$\$|\$[^$\s](?:[^$]*?[^$\s])?\$(?!\d)|\$[^$\s]\$(?!\d)|\\\([\s\S]*?\\\))/;
+
+/** 표 한 줄을 칸으로 나눈다. 수식($…$, \(…\)) 안의 |(절댓값 |τ| 등)와 \| 는 칸 구분이 아니다 */
+export function splitCells(line: string, raw = false): string[] {
+  const s = line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+  const out: string[] = [];
+  let cur = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === "$" || (c === "\\" && s[i + 1] === "(")) {
+      const m = CELL_TEX.exec(s.slice(i));
+      if (m) { cur += m[0]; i += m[0].length - 1; continue; }
+    }
+    if (c === "\\" && s[i + 1] === "|") { cur += raw ? "\\|" : "|"; i++; continue; } // 마크다운의 \| 는 글자 | (raw: 다시 표로 쓸 때는 그대로 둔다)
+    if (c === "|") { out.push(cur.trim()); cur = ""; continue; }
+    cur += c;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
 /**
  * AI가 표를 줄바꿈 없이 한 줄로 이어 쓴 경우("문제 | 시간 | T1 | |---|---| | 1 | lock-X(A) |")
  * 행을 다시 나눈다. 행 사이에는 "| |"가 끼어 있어 셀 n개 + 빈 칸 1개씩 끊으면 된다.
@@ -26,7 +48,7 @@ export function unflattenTables(text: string): string {
     if (!/\|\s*:?-{2,}:?\s*\|/.test(line) || /^\s*\|.*\|\s*$/.test(line) && !/\|\s+\|\s*:?-{2,}/.test(line)) return line;
     const at = line.indexOf("|");
     const prose = line.slice(0, at).trim();
-    const tokens = line.slice(at).trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => x.trim());
+    const tokens = splitCells(line.slice(at), true);
     const dash = (x: string) => /^:?-{2,}:?$/.test(x);
     const n = tokens.findIndex(dash) - 1; // 머리 셀 수 (머리 n개, 빈 칸 1개, 그다음 구분선)
     if (n < 1 || tokens[n] !== "" || !tokens.slice(n + 1, 2 * n + 1).every(dash) || (tokens.length + 1) % (n + 1)) return line;

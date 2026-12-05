@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { literalBreaks, unflattenTables } from "./mdfix";
+import { literalBreaks, splitCells, unflattenTables } from "./mdfix";
+
+describe("splitCells", () => {
+  it("수식 안의 |는 칸 구분이 아니다", () => {
+    expect(splitCells("| 공분산 | $\\sigma^2e^{-\\beta|\\tau|}$ | $\\sigma^2a^{|k|}$ |")).toEqual(["공분산", "$\\sigma^2e^{-\\beta|\\tau|}$", "$\\sigma^2a^{|k|}$"]);
+    expect(splitCells("| a | \\(|x|\\) |")).toEqual(["a", "\\(|x|\\)"]);
+  });
+  it("\\|는 글자, 돈 표기는 그대로 나눈다", () => {
+    expect(splitCells("| a \\| b | c |")).toEqual(["a | b", "c"]);
+    expect(splitCells("| $5 | $10 |")).toEqual(["$5", "$10"]);
+    expect(splitCells("| 시간 | T1 | | 1 |", true)).toEqual(["시간", "T1", "", "1"]);
+  });
+});
 
 describe("literalBreaks", () => {
   it("수식 밖의 \\n만 줄바꿈으로, 수식 안의 \\neq·\\nabla는 그대로", () => {

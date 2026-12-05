@@ -1,6 +1,6 @@
 "use client";
 import katex from "katex";
-import { mathParts, scheduleTable, texBlock, texParts, unflattenTables } from "@/lib/mdfix";
+import { mathParts, scheduleTable, splitCells, texBlock, texParts, unflattenTables } from "@/lib/mdfix";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PdfView } from "./PdfView";
 import { BrandLoader, Skeleton } from "./States";
@@ -615,7 +615,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
 
 const isRow = (l: string) => /^\s*\|.*\|\s*$/.test(l);
 const isSep = (l: string) => /^\s*\|?(\s*:?-{2,}:?\s*\|)+\s*:?-*:?\s*\|?\s*$/.test(l);
-const cells = (l: string) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+const cells = (l: string) => splitCells(l);
 
 /** 답변용 아주 작은 마크다운: 목록(-, 1.)과 **굵게**, `코드`, 누를 수 있는 쪽수(p.N) */
 export function Md({ text, onCite }: { text: string; onCite?: (page: number, line: string) => void }) {
