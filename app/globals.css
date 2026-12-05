@@ -138,6 +138,7 @@ input[type="range"] {
 .night :is(.text-\[\#24603f\], .text-\[\#2f6b4c\]) { color: #93d3b1; }
 .night :is(.bg-\[\#f4f2fe\], .bg-\[\#f3f1fe\], .bg-\[\#e5e2fb\], .\!bg-\[\#f3f1fe\]) { background-color: rgba(155, 146, 255, 0.1) !important; }
 .night .bg-\[\#fafafb\] { background-color: #1c1c1b; }
+.night .hover\:bg-\[\#f4f2fe\]:hover { background-color: rgba(155, 146, 255, 0.1); }
 .night [class*="linear-gradient(135deg,#f1effd"] { background: rgba(155, 146, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(155, 146, 255, 0.14); }
 /* 바뀔 때만 1초 동안 부드럽게 */
 .theme-fade, .theme-fade * { transition: background-color 0.9s ease, color 0.9s ease, box-shadow 0.9s ease !important; }

@@ -194,15 +194,17 @@ export function PinSheet({ task, date, today, schedule, onClose }: { task: Task;
 }
 
 /** 배정된 공부를 다른 날로 옮긴다 (옮긴 날에 고정). */
-export function MoveSheet({ task, from, hours, today, onClose }: { task: Task; from: string; hours: number; today: string; onClose: () => void }) {
+export function MoveSheet({ task, from, hours, today, schedule, onClose }: { task: Task; from: string; hours: number; today: string; schedule?: Schedule; onClose: () => void }) {
   const { subjects, tasks, availability, logs, pins, movePin } = useStore();
   const sub = subjects.find((s) => s.id === task.subjectId)!;
   const dates: string[] = [];
   for (let d = today; d < sub.examDate; d = addDays(d, 1)) if (d !== from) dates.push(d);
   const [to, setTo] = useState(dates[0] ?? "");
+  // 옮길 날에 같은 항목 계획이 이미 있으면 합친다
+  const total = hours + (schedule?.days.find((d) => d.date === to)?.slots.find((s) => s.taskId === task.id)?.hours ?? pins.find((p) => p.taskId === task.id && p.date === to)?.hours ?? 0);
   const warnings = useMemo(
-    () => (to ? pinWarnings({ subjects, tasks, availability, logs, pins: pins.filter((p) => !(p.taskId === task.id && p.date === from)), today }, { taskId: task.id, date: to, hours }) : []),
-    [to, subjects, tasks, availability, logs, pins, today, task.id, from, hours],
+    () => (to ? pinWarnings({ subjects, tasks, availability, logs, pins: pins.filter((p) => !(p.taskId === task.id && p.date === from)), today }, { taskId: task.id, date: to, hours: total }) : []),
+    [to, subjects, tasks, availability, logs, pins, today, task.id, from, total],
   );
   return (
     <Sheet title={t("다른 날로 옮기기")} onClose={onClose}>
@@ -217,7 +219,7 @@ export function MoveSheet({ task, from, hours, today, onClose }: { task: Task; f
         </ul>
       )}
       <p className="mt-3 text-sm text-neutral-600">{t("옮긴 날짜에 고정되고, 나머지 일정은 다시 짜요.")}</p>
-      <button className={`${ui.primary} mt-6 w-full`} disabled={!to} onClick={() => { movePin(task.id, from, to, hours); onClose(); }}>{t("옮기기")}</button>
+      <button className={`${ui.primary} mt-6 w-full`} disabled={!to} onClick={() => { movePin(task.id, from, to, total); onClose(); }}>{t("옮기기")}</button>
     </Sheet>
   );
 }

@@ -147,7 +147,10 @@ function Calendar({ dates, info, today, range, vis, onOpen }: {
     if (!drag || !canDrop(d)) return;
     if (drag.done) return moveLogs(drag.taskId, drag.from, d);
     // 옮길 날에 이미 있는 공부 시간(같은 항목의 계획은 빼고, 오늘이면 한 공부 포함)
-    if (d >= today) return movePin(drag.taskId, drag.from, d, drag.hours, (info.get(d)?.lines ?? []).filter((l) => l.done || l.taskId !== drag.taskId).reduce((a, l) => a + l.hours, 0));
+    // 그날 같은 항목 계획이 이미 있으면 합친다 (덮어쓰면 남은 시간이 원래 날로 돌아간다)
+    const lines = info.get(d)?.lines ?? [];
+    const have = lines.filter((l) => !l.done && l.taskId === drag.taskId).reduce((a, l) => a + l.hours, 0);
+    if (d >= today) return movePin(drag.taskId, drag.from, d, drag.hours + have, lines.filter((l) => l.done || l.taskId !== drag.taskId).reduce((a, l) => a + l.hours, 0));
     const task = tasks.find((x) => x.id === drag.taskId);
     if (task) addLog({ id: uid(), date: d, taskId: task.id, hoursSpent: drag.hours, fractionDelta: Math.min(1 - task.doneFraction, drag.hours / Math.max(0.01, task.estHours)) }, t("{title} 한 공부로 기록했어요", { title: task.title }));
   };
@@ -323,7 +326,7 @@ export function DaySheet({ date, today, schedule, past, onClose }: { date: strin
   const dirty = +h !== hoursFor(availability, date) || note !== (availability.overrides[date]?.note ?? "");
 
   if (pinFor) return <PinSheet task={pinFor} date={date} today={today} schedule={schedule} onClose={() => setPinFor(null)} />;
-  if (moveFor) return <MoveSheet task={moveFor.task} from={date} hours={moveFor.hours} today={today} onClose={() => setMoveFor(null)} />;
+  if (moveFor) return <MoveSheet task={moveFor.task} from={date} hours={moveFor.hours} today={today} schedule={schedule} onClose={() => setMoveFor(null)} />;
   if (picking) return <TaskPicker title={t("{day}에 공부 추가", { day: fmtDay(date) })} today={today} onPick={(t) => { setPicking(false); setPinFor(t); }} onClose={() => setPicking(false)} />;
 
   const doneLines = info.lines.filter((l) => l.done);
