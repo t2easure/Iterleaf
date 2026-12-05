@@ -721,7 +721,7 @@ function Quiz({ msg, subjectId, onCite }: { msg: ChatMsg; subjectId: string; onC
                 return (
                   <button key={ci} disabled={answered} onClick={() => answerQuiz(subjectId, msg.at, i, ci)}
                     className={`flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left text-[13.5px] transition-[background,box-shadow,opacity] duration-200 ${tone} ${answered && (isAns || isPick) ? "animate-pop" : ""}`}>
-                    <span className="mt-px w-4 shrink-0 font-semibold tabular-nums opacity-60">{ci + 1}</span><span className="flex-1">{c}</span>
+                    <span className="mt-px w-4 shrink-0 font-semibold tabular-nums opacity-60">{ci + 1}</span><span className="min-w-0 flex-1"><Md text={c} /></span>
                     {answered && isAns && <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0" />}
                     {answered && isPick && !isAns && <Icon name="x" className="mt-0.5 h-4 w-4 shrink-0" />}
                   </button>
