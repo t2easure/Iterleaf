@@ -5,6 +5,7 @@ export type Subject = {
   examDate: string;
   color: string;
   sample?: boolean; // 처음 열었을 때 넣어 둔 예시 과목
+  mainMaterialId?: string; // 주로 공부하는 자료 ('어디까지 했어요?'와 '이어서 공부하기'의 기준)
 };
 
 export type Task = {

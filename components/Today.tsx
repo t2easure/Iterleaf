@@ -62,11 +62,11 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
   const rows = byDayOrder(base, (r) => r.task.id, dayOrder?.[today]); // 끌어서 정한 순서가 있으면 그 순서로
   useFlip(listRef, rows.map((r) => r.task.id + (r.planned === 0 ? "d" : "")).join());
   const allDone = goal > 0 && left === 0;
-  // 위에 크게: 재는 중인 공부, 없으면 오늘 남은 첫 공부 (앱을 열면 바로 누를 곳이 보이게)
-  const upNext = rows.find((r) => timer?.taskId === r.task.id) ?? (timer ? undefined : rows.find((r) => r.planned > r.done));
 
   const sorted = [...subjects].sort((a, b) => a.examDate.localeCompare(b.examDate));
   const next = sorted.find((s) => s.examDate >= today);
+  // 위에 크게: 시험이 남은 과목마다 ▶ (추천 없이 고른 과목을 바로 잰다. 항목은 멈춘 뒤 고른다)
+  const open = sorted.filter((s) => s.examDate > today);
   // 오늘 0시간이어도 이미 공부했으면 쉬는 날이 아니라 계획을 다 한 날이다
   const resting = availability.overrides[today]?.hours === 0 && !todayLogs.length && !timer;
   const week = [...Array(7)].map((_, i) => dayInfo(addDays(today, i), today, schedule, logs, tasks, subjects, availability));
@@ -147,25 +147,28 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
             )}
           </p>
           <h1 className="text-[34px] font-bold leading-tight tracking-[-0.035em]">{heading}</h1>
-          {upNext && !resting && (() => {
-            const s = sub(upNext.task.subjectId);
-            const on = timer?.taskId === upNext.task.id;
-            return (
-              <button onClick={() => (on ? stopTimer(today) : startTimer(upNext.task.id, s.id, today))}
-                className="animate-rise group mt-4 flex max-w-full items-center gap-3 rounded-2xl py-2 pl-2 pr-4 text-left transition-[background,box-shadow] hover:shadow-soft"
-                style={{ background: `color-mix(in srgb, ${s.color} ${on ? 16 : 9}%, var(--color-paper))` }}>
-                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-[0_2px_6px_rgba(20,20,40,.15)] transition-transform group-hover:scale-105" style={{ background: s.color }}>
-                  {on && <span className="animate-breathe absolute inset-0 rounded-xl" style={{ background: s.color }} />}
-                  <PlayStop on={on} className="relative h-4 w-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[12px] font-medium" style={{ color: `color-mix(in srgb, ${s.color} 70%, var(--ink))` }}>{on ? t("공부 중") : t("지금 할 공부")} · {s.shortName}</span>
-                  <span className="block truncate text-[15.5px] font-semibold tracking-[-0.01em]">{upNext.task.title}</span>
-                </span>
-                <span className="ml-2 shrink-0 text-[13px] tabular-nums text-neutral-500">{on ? fmtClock(running) : fmtH(Math.max(0.5, upNext.planned - upNext.done))}</span>
-              </button>
-            );
-          })()}
+          {!resting && open.length > 0 && (
+            <div className="animate-rise mt-4 flex flex-wrap gap-2">
+              {open.map((s) => {
+                const on = timer?.subjectId === s.id;
+                const tid = on ? timer!.taskId : taskFor(s, schedule);
+                const sec = subjSec(s.id);
+                return (
+                  <button key={s.id} onClick={() => (on ? stopTimer(today) : tid && startTimer(tid, s.id, today, true))} disabled={!tid}
+                    aria-label={on ? t("{name} 타이머 멈추기", { name: s.shortName }) : t("{name} 타이머 시작", { name: s.shortName })}
+                    className="group flex items-center gap-2.5 rounded-2xl py-1.5 pl-1.5 pr-3.5 text-left transition-[background,box-shadow] hover:shadow-soft disabled:opacity-40"
+                    style={{ background: `color-mix(in srgb, ${s.color} ${on ? 16 : 9}%, var(--color-paper))` }}>
+                    <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-xl text-white shadow-[0_2px_6px_rgba(20,20,40,.15)] transition-transform group-hover:scale-105" style={{ background: s.color }}>
+                      {on && <span className="animate-breathe absolute inset-0 rounded-xl" style={{ background: s.color }} />}
+                      <PlayStop on={on} className="relative h-3.5 w-3.5" />
+                    </span>
+                    <span className="text-[14.5px] font-semibold tracking-[-0.01em]">{s.shortName}</span>
+                    {(on || sec > 0) && <span className="text-[12.5px] tabular-nums text-neutral-500">{fmtClock(sec)}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {!resting && <Continue today={today} rows={rows} />}
           </header>
 
@@ -331,16 +334,17 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
         <div className="mini-bar text-[13px]">
           <span className={`font-semibold tabular-nums ${timer ? "text-accent" : ""}`}>{fmtClock(studied * 3600 + running)}</span>
           {goal > 0 && <span className="text-neutral-500">/ {fmtH(goal)}</span>}
-          {upNext && !resting && (() => {
-            const s = sub(upNext.task.subjectId), on = timer?.taskId === upNext.task.id;
+          {!resting && open.map((s) => {
+            const on = timer?.subjectId === s.id, tid = on ? timer!.taskId : taskFor(s, schedule);
             return (
-              <button onClick={() => (on ? stopTimer(today) : startTimer(upNext.task.id, s.id, today))} aria-label={on ? t("{title} 멈추기", { title: upNext.task.title }) : t("{title} 시작", { title: upNext.task.title })}
-                className="flex h-8 max-w-[260px] items-center gap-2 rounded-full py-1 pl-1 pr-3 text-left font-semibold transition-transform hover:scale-[1.03] active:scale-95" style={{ background: `color-mix(in srgb, ${s.color} 16%, var(--color-paper))` }}>
+              <button key={s.id} onClick={() => (on ? stopTimer(today) : tid && startTimer(tid, s.id, today, true))} disabled={!tid}
+                aria-label={on ? t("{name} 타이머 멈추기", { name: s.shortName }) : t("{name} 타이머 시작", { name: s.shortName })}
+                className="flex h-8 shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 font-semibold transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-40" style={{ background: `color-mix(in srgb, ${s.color} 16%, var(--color-paper))` }}>
                 <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-white" style={{ background: s.color }}><PlayStop on={on} className="h-3 w-3" /></span>
-                <span className="truncate">{upNext.task.title}</span>
+                {s.shortName}
               </button>
             );
-          })()}
+          })}
         </div>
       </div>
       {/* 오늘 이미 잰 기록이 있으면 새로 만들지 않고 그 기록을 고친다 (타이머를 늦게 껐을 때) */}
@@ -376,30 +380,44 @@ function CheckSheet({ row, timed, onDone, onClose }: { row: Row; timed: number; 
   );
 }
 
-/** 이어서 공부하기: 마지막에 본 자료를 그 쪽에서 다시 열고, 오늘 그 과목 공부가 있으면 타이머도 켠다 */
+/** 이어서 공부하기: 마지막에 공부한 과목의 주 자료(없으면 마지막에 본 자료)를 그 자료에서 마지막에 본 쪽으로 다시 열고,
+ *  오늘 그 과목 공부가 있으면 타이머도 켠다. 옆 칸에서 주 자료를 바꾼다 */
 function Continue({ today, rows }: { today: string; rows: Row[] }) {
   const last = useSide((s) => s.last);
-  const { materials, subjects, timer, startTimer } = useStore();
-  const m = last && materials.find((x) => x.id === last.materialId);
-  const s = m && subjects.find((x) => x.id === m.subjectId);
-  if (!last || !m || !s || s.examDate < today) return null;
+  const pages = useSide((s) => s.pages);
+  const { materials, subjects, timer, startTimer, commit } = useStore();
+  const lastM = last && materials.find((x) => x.id === last.materialId);
+  const s = lastM && subjects.find((x) => x.id === lastM.subjectId);
+  if (!last || !lastM || !s || s.examDate < today) return null;
+  const mine = materials.filter((x) => x.subjectId === s.id);
+  const m = mine.find((x) => x.id === s.mainMaterialId) ?? lastM;
+  const page = pages?.[m.id] ?? (m.id === last.materialId ? last.page : undefined);
   const task = timer ? undefined : rows.find((r) => r.task.subjectId === s.id && r.planned > r.done)?.task;
   const go = () => {
-    void openMaterial(m, last.page);
+    void openMaterial(m, page);
     useSide.setState({ chatSubject: s.id });
     if (task) startTimer(task.id, s.id, today);
   };
+  const setMain = (id: string) => commit(t("{name} 주 자료를 바꿨어요", { name: s.shortName }), { subjects: subjects.map((x) => (x.id === s.id ? { ...x, mainMaterialId: id } : x)) }, true);
   return (
-    <button onClick={go} className="animate-rise group mt-3 flex max-w-full items-center gap-3 rounded-2xl py-2 pl-2 pr-4 text-left transition-[background,box-shadow] hover:shadow-soft"
-      style={{ background: `color-mix(in srgb, ${s.color} 9%, var(--color-paper))` }}>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-[0_2px_6px_rgba(20,20,40,.15)] transition-transform group-hover:scale-105" style={{ background: s.color }}>
-        <Icon name="book" className="h-4 w-4" />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-[12px] font-medium" style={{ color: `color-mix(in srgb, ${s.color} 70%, var(--ink))` }}>{t("이어서 공부하기")} · {s.shortName}</span>
-        <span className="block truncate text-[15.5px] font-semibold tracking-[-0.01em]">{m.title}{last.page ? ` · p.${last.page}` : ""}</span>
-      </span>
-      <span className="ml-2 shrink-0 text-[12.5px] text-neutral-500">{task ? t("열고 타이머 켜기") : t("이어서 보기")}</span>
-    </button>
+    <div className="mt-3 flex max-w-full flex-wrap items-center gap-2">
+      <button onClick={go} className="animate-rise group flex min-w-0 max-w-full items-center gap-3 rounded-2xl py-2 pl-2 pr-4 text-left transition-[background,box-shadow] hover:shadow-soft"
+        style={{ background: `color-mix(in srgb, ${s.color} 9%, var(--color-paper))` }}>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-[0_2px_6px_rgba(20,20,40,.15)] transition-transform group-hover:scale-105" style={{ background: s.color }}>
+          <Icon name="book" className="h-4 w-4" />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[12px] font-medium" style={{ color: `color-mix(in srgb, ${s.color} 70%, var(--ink))` }}>{t("이어서 공부하기")} · {s.shortName}</span>
+          <span className="block truncate text-[15.5px] font-semibold tracking-[-0.01em]">{m.title}{page ? ` · p.${page}` : ""}</span>
+        </span>
+        <span className="ml-2 shrink-0 text-[12.5px] text-neutral-500">{task ? t("열고 타이머 켜기") : t("이어서 보기")}</span>
+      </button>
+      {mine.length > 1 && (
+        <select value={m.id} onChange={(e) => setMain(e.target.value)} aria-label={t("주 자료 바꾸기")}
+          className="max-w-[200px] truncate rounded-lg bg-transparent px-1.5 py-1 text-[12.5px] text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800">
+          {mine.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+        </select>
+      )}
+    </div>
   );
 }

@@ -19,7 +19,7 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
   initialHours?: number; // 타이머로 잰 시간
   onDismiss?: () => void; // 저장하지 않고 닫을 때 (없으면 onClose)
 }) {
-  const { addLog, updateLog, removeLog, subjects } = useStore();
+  const { addLog, updateLog, removeLog, subjects, materials, commit } = useStore();
   const base = log ? task.doneFraction - log.fractionDelta : task.doneFraction; // 이 기록 전 진행률
   // 타이머로 잰 시간은 초 단위 그대로 둔다 (직접 바꿀 때만 입력값 사용)
   // 시간은 고르기 전까지 0 (진행률만 적고 저장해도 재지 않은 시간이 들어가지 않게)
@@ -32,8 +32,16 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
   const [touched, setTouched] = useState(!!log && !initialHours);
   const [progress, setProgress] = useState(Math.round((log && !initialHours ? task.doneFraction : base) * 100));
   const [pages, setPages] = useState(log?.pagesDone != null ? String(log.pagesDone) : "");
-  // 자료 쪽 범위가 있으면 "어디까지 봤는지"로 진행률을 계산한다
-  const rng = task.pages;
+  // 어떤 자료로 공부했는지: 과목의 주 자료 > 이 항목에 정한 자료. 바꾸면 그 자료가 과목의 주 자료가 된다
+  const sub = subjects.find((s) => s.id === task.subjectId);
+  const mats = materials.filter((m) => m.subjectId === task.subjectId);
+  const [matId, setMatId] = useState(mats.find((m) => m.id === sub?.mainMaterialId)?.id ?? task.pages?.materialId ?? "");
+  const pickMat = (id: string) => {
+    setMatId(id); setAiPct(null); setAiMsg("");
+    if (sub && id) commit(t("{name} 주 자료를 바꿨어요", { name: sub.shortName }), { subjects: subjects.map((x) => (x.id === sub.id ? { ...x, mainMaterialId: id } : x)) }, true);
+  };
+  // 이 항목에 정한 자료로 공부했으면 그 쪽 범위로 진행률을 계산한다
+  const rng = task.pages && task.pages.materialId === matId ? task.pages : undefined;
   // 어디까지 했는지 말로: "p.24까지", "절반쯤", "다 했어"는 앱이 바로, "5.2절까지"는 AI가 자료를 보고 계산
   const [said, setSaid] = useState(log?.pageReached != null ? `p.${log.pageReached}` : "");
   const [aiPct, setAiPct] = useState<number | null>(null);
@@ -41,14 +49,14 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
   const [aiMsg, setAiMsg] = useState("");
   const parsed = parseProgress(said, { base, rng, amount: task.amount });
   const fromReached = aiPct ?? parsed?.pct ?? null;
-  const mat = useStore((s) => (rng ? s.materials.find((m) => m.id === rng.materialId) : undefined));
+  const mat = mats.find((m) => m.id === matId);
   const matTitle = mat?.title;
   async function askAI() {
     if (asking) return;
     setAsking(true); setAiMsg("");
     try {
       const short = sub?.shortName ?? "";
-      const where = rng ? t("자료 '{m}' p.{a}–{b}", { m: matTitle ?? "", a: rng.start, b: rng.end }) : "";
+      const where = rng ? t("자료 '{m}' p.{a}–{b}", { m: matTitle ?? "", a: rng.start, b: rng.end }) : mat ? t("자료 '{m}'", { m: mat.title }) : "";
       const prompt = [`공부 항목: '${task.title}' ${where}`, `내가 "${said.trim()}"까지 했다고 했어.`, "자료를 보고 이 항목 전체 중 어디까지 했는지 계산해서 JSON 한 줄로만 답해: {\"percent\": 0~100 정수, \"page\": 그 위치의 쪽 번호 또는 null}"].join("\n");
       const materials = mat?.type === "file" ? [{ id: mat.id, name: `${short}__${mat.fileName || `${mat.title}.pdf`}` }] : [];
       const r = await fetch("/api/claude", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt, materials }) });
@@ -65,7 +73,6 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
   const fromPages = task.amount && pages ? Math.min(100, Math.round((base + +pages / task.amount) * 100)) : null;
   // 진행률은 사람이 적은 것만 쓴다 (시간으로 짐작해 진도를 올리지 않는다)
   const value = fromReached ?? fromPages ?? (touched ? progress : Math.round(base * 100));
-  const sub = subjects.find((s) => s.id === task.subjectId);
 
   function save() {
     if (saving) return;
@@ -88,6 +95,15 @@ export function RecordSheet({ task, factor, today, log, onClose, initialHours, o
         </div>
       ) : <p className="mb-5 text-base"><span className="text-neutral-600">{sub?.shortName} ·</span> {task.title}</p>}
       <div className="space-y-5">
+        {mats.length > 0 && (
+          <div>
+            <label className={ui.label} htmlFor="mat">{t("공부한 자료")}</label>
+            <select id="mat" className={ui.input} value={matId} onChange={(e) => pickMat(e.target.value)}>
+              {!matId && <option value="">{t("고르지 않음")}</option>}
+              {mats.map((m) => <option key={m.id} value={m.id}>{m.title}{m.id === sub?.mainMaterialId ? ` · ${t("주 자료")}` : ""}</option>)}
+            </select>
+          </div>
+        )}
         <div>
           <label className={ui.label} htmlFor="said">{t("어디까지 했어요?")}{rng && <span className="font-normal text-neutral-500"> ({matTitle ?? t("자료")} p.{rng.start}–{rng.end})</span>}</label>
           <input id="said" autoFocus className={ui.input} value={said} onChange={(e) => { setSaid(e.target.value); setAiPct(null); setAiMsg(""); setTouched(false); }}

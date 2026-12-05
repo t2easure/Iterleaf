@@ -280,7 +280,7 @@ function Viewer() {
               <PdfView url={f.base} page={on ? viewer.page : undefined} title={f.material.title}
                 onLoad={() => setLoaded((x) => ({ ...x, [f.material.id]: true }))}
                 onFail={() => setPdfFail((x) => ({ ...x, [f.material.id]: true }))}
-                onPage={(p) => on && useSide.setState({ last: { materialId: f.material.id, page: p, at: new Date().toISOString() } })}
+                onPage={(p) => on && useSide.setState((s) => ({ last: { materialId: f.material.id, page: p, at: new Date().toISOString() }, pages: { ...s.pages, [f.material.id]: p } }))}
                 onSelect={(v) => { setSel(v && { text: v.text, x: v.x, y: v.y }); setSelPage(v?.page); }} />
             </div>
           );
