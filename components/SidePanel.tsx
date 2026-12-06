@@ -460,8 +460,10 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
     setMock({ kind: last.kind, sel, whole: last.whole, extra: "", count: last.count, off, kept: true });
   };
   useEffect(() => { setMock(null); setReview(false); }, [sid]); // 과목을 바꾸면 범위도 다시 고른다
+  // 시작할 수 있는지: 문제 수가 있고, 범위(또는 직접 쓴 범위)와 자료가 하나라도 골라져 있을 때
+  const canStart = !!mock && !busy && mock.count > 0 && (mock.whole || mock.sel.length > 0 || !!mock.extra.trim()) && !(files.length > 0 && mock.off.length >= files.length);
   const startMock = () => {
-    if (!mock) return;
+    if (!mock || !canStart) return;
     const rows = ranges.filter((r) => mock.sel.includes(r.id));
     const extra = mock.extra.trim();
     const q = mock.whole ? extra : [...rows.map(rangeText), extra].filter(Boolean).join("; ");
@@ -606,13 +608,20 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
             )}
             <input aria-label={t("범위 직접 쓰기")} value={mock.extra} onChange={(e) => setMock({ ...mock, extra: e.target.value })} placeholder={t("더 적을 범위·주제 (예: p.9~30, 2PL 위주)")} className={`${ui.input} mt-2 h-8 text-[13px]`}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) startMock(); }} />
-            <div className="mt-2 flex items-center gap-2">
-              <Segmented label={t("문제 수")} value={String(mock.count)} onChange={(v) => setMock({ ...mock, count: +v })} options={[5, 10, 15, 20].map((n) => ({ value: String(n), label: t("{n}문제", { n }) }))} />
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Segmented label={t("문제 수")} value={String(mock.count)} onChange={(v) => setMock({ ...mock, count: +v })} options={[5, 10, 15, 20].map((n) => ({ value: String(n), label: String(n) }))} />
+              {/* 원하는 문제 수를 직접 적는다 (1~50) */}
+              <label className="flex items-center gap-1 text-[12.5px] text-neutral-600">
+                <input aria-label={t("문제 수 직접 입력")} inputMode="numeric" value={mock.count ? String(mock.count) : ""} placeholder="1–50"
+                  onChange={(e) => setMock({ ...mock, count: Math.min(MAX_QUIZ, parseInt(e.target.value.replace(/\D/g, "")) || 0) })}
+                  onKeyDown={(e) => { if (e.key === "Enter") startMock(); }}
+                  className={`${ui.input} h-7 w-14 px-1.5 text-center text-[13px] tabular-nums`} />{t("문제")}
+              </label>
               {/* 시간을 재면 모의고사: 실제 시험처럼 난이도를 섞고, 끝나면 걸린 시간과 결과를 보여 준다 */}
               <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px] text-neutral-600" title={t("실제 시험처럼 난이도를 섞고, 끝나면 걸린 시간과 결과를 보여 줘요")}>
                 <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--color-accent)]" checked={mock.kind === "mock"} onChange={(e) => setMock({ ...mock, kind: e.target.checked ? "mock" : "quiz" })} />{t("시간 재기")}
               </label>
-              <button className={`${ui.primary} ml-auto`} disabled={busy || (!mock.whole && !mock.sel.length && !mock.extra.trim()) || (files.length > 0 && mock.off.length >= files.length)} onClick={startMock}>{t("시작")}</button>
+              <button className={`${ui.primary} ml-auto`} disabled={!canStart} onClick={startMock}>{t("시작")}</button>
             </div>
           </div>
         )}
@@ -765,6 +774,8 @@ function Thinking({ files }: { files: number }) {
 
 // 이보다 많은 문제는 대화 안에 펼치지 않고 큰 창으로 연다
 const BIG_QUIZ = 10;
+// 한 번에 낼 수 있는 가장 많은 문제 수 (서버 app/api/chat/route.ts의 상한과 같게)
+const MAX_QUIZ = 50;
 
 /** 문제가 많은 퀴즈: 대화에는 작은 카드만, 누르면 큰 창에서 푼다 */
 function QuizCard({ msg, onOpen }: { msg: ChatMsg; onOpen: () => void }) {

@@ -55,6 +55,8 @@ const en: Record<string, string> = {
   "자료 전체에서 내요": "Questions come from all materials",
   "공부한 곳까지 골라 뒀어요": "Pre-selected up to where you've studied",
   "지난번에 고른 그대로예요": "Same as your last quiz",
+  "문제 수 직접 입력": "Custom number of questions",
+  "문제": "questions",
   "문제 낼 자료": "Materials to use",
   "{n}개 중 {k}개": "{k} of {n}",
   "자료를 하나 이상 골라 주세요": "Pick at least one material",
