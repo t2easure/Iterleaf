@@ -79,7 +79,8 @@ export function mathParts(s: string): MathPart[] {
 
 export type TexPart = string | { tex: string };
 // 인라인 수식: $...$ (여는 $ 뒤·닫는 $ 앞이 공백이 아니고, 닫는 $ 뒤가 숫자가 아닐 때만. "$5와 $10" 같은 돈 표기는 그대로), \( ... \)
-const TEX = /\$([^$\s](?:[^$]*?[^$\s])?)\$(?!\d)|\\\((.+?)\\\)/g;
+// 줄 안의 $$..$$, 그리고 "$|\Sigma| = $"처럼 끝에 공백이 있어도 LaTeX 명령(\Sigma 등)이 들어 있으면 수식으로 본다
+const TEX = /\$\$(.+?)\$\$|\$([^$\s](?:[^$]*?[^$\s])?)\$(?!\d)|\\\((.+?)\\\)|\$([^$]*?\\[A-Za-z][^$]*?)\$/g;
 
 /** 한 줄 안의 인라인 수식을 나눈다 */
 export function texParts(s: string): TexPart[] {
@@ -87,7 +88,7 @@ export function texParts(s: string): TexPart[] {
   let at = 0;
   for (const m of s.matchAll(TEX)) {
     if (m.index! > at) out.push(s.slice(at, m.index));
-    out.push({ tex: m[1] ?? m[2] });
+    out.push({ tex: (m[1] ?? m[2] ?? m[3] ?? m[4]).trim() });
     at = m.index! + m[0].length;
   }
   if (at < s.length) out.push(s.slice(at));

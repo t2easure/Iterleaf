@@ -59,6 +59,11 @@ describe("texParts / texBlock", () => {
     expect(texParts("확산은 $\\max(n\\cdot l, 0)$ 이고 \\(r=2n\\) 이다")).toEqual(["확산은 ", { tex: "\\max(n\\cdot l, 0)" }, " 이고 ", { tex: "r=2n" }, " 이다"]);
     expect(texParts("가격은 $5와 $10")).toEqual(["가격은 $5와 $10"]);
   });
+  it("끝에 공백 있는 수식, 줄 안의 $$..$$", () => {
+    expect(texParts("$|\\Sigma| = $ (ㄱ), 따라서 $|\\Sigma|^{1/2} = $ (ㄴ)")).toEqual([{ tex: "|\\Sigma| =" }, " (ㄱ), 따라서 ", { tex: "|\\Sigma|^{1/2} =" }, " (ㄴ)"]);
+    expect(texParts("$\\Sigma^{-1} = $ (ㄷ)")).toEqual([{ tex: "\\Sigma^{-1} =" }, " (ㄷ)"]);
+    expect(texParts("$$\\frac{1}{2} x$$")).toEqual([{ tex: "\\frac{1}{2} x" }]);
+  });
   it("블록 수식: 한 줄과 여러 줄", () => {
     expect(texBlock(["$$ x^2 $$"], 0)).toEqual({ tex: "x^2", end: 0 });
     expect(texBlock(["\\[", "a+b", "\\]", "다음"], 0)).toEqual({ tex: "a+b", end: 2 });
