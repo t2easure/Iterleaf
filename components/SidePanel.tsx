@@ -2,6 +2,7 @@
 import katex from "katex";
 import { mathParts, scheduleTable, splitCells, texBlock, texParts, unflattenTables } from "@/lib/mdfix";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { PdfView } from "./PdfView";
 import { BrandLoader, Skeleton } from "./States";
 import { useAIName } from "@/lib/aiClient";
@@ -15,7 +16,7 @@ import { deletePages, insertImagePage, parsePageDelete, placeImageOnPage, restor
 import { canMakeNotes, importNote, listNoteJobs } from "@/lib/notes";
 import { syncFiles } from "@/lib/sync";
 import type { Material } from "@/lib/types";
-import { Dot, Icon, Segmented, ui } from "./ui";
+import { Dot, Icon, Segmented, Sheet, ui } from "./ui";
 import { t, isEn } from "@/lib/i18n";
 
 const EXT: Record<string, string> = { "application/pdf": ".pdf", "text/html": ".html", "text/plain": ".txt", "text/markdown": ".md" };
@@ -336,6 +337,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
   useEffect(() => { if (quote) input.current?.focus(); }, [quote]);
   const [images, setImages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [quizOpen, setQuizOpen] = useState<string | null>(null); // 큰 창으로 연 퀴즈 (메시지 at)
   const [err, setErr] = useState("");
   const end = useRef<HTMLDivElement>(null);
   // 새 질문·답이 오면 내가 보낸 마지막 질문이 창 맨 위에 오도록 부드럽게 올린다 (답 끝까지 끌어내리지 않는다).
@@ -491,7 +493,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
               </button>
               <div className={m.quiz ? "w-full" : m.role === "user" ? "max-w-[85%] rounded-2xl rounded-br-md bg-accent-soft px-3.5 py-2 text-[14px] leading-relaxed text-neutral-900" : "text-[14.5px] leading-[1.7] text-neutral-800"}>
                 {m.images ? <p className="mb-1 flex items-center gap-1 text-[12px] text-neutral-500"><Icon name="image" className="h-3.5 w-3.5" />{t("이미지 {n}개", { n: m.images })}</p> : null}
-                {m.role === "user" ? <p className="whitespace-pre-wrap">{m.text}</p> : m.quiz ? <Quiz msg={m} subjectId={sid!} onCite={cite} /> : <>
+                {m.role === "user" ? <p className="whitespace-pre-wrap">{m.text}</p> : m.quiz ? (m.quiz.length > BIG_QUIZ ? <QuizCard msg={m} onOpen={() => setQuizOpen(m.at)} /> : <Quiz msg={m} subjectId={sid!} onCite={cite} />) : <>
                   <Md text={m.text} onCite={cite} />
                   {m.sheet && <button className={`${ui.secondary} mt-2`} onClick={() => printSheet(subject?.name ?? "", m.text)}><Icon name="download" className="h-4 w-4" />{t("인쇄·PDF로 저장")}</button>}
                 </>}
@@ -499,6 +501,14 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
             </div>
           ))}
           {busy && <Thinking files={files.length} />}
+          {(() => {
+            const qm = quizOpen ? msgs.find((x) => x.at === quizOpen && x.quiz) : undefined;
+            return qm && sid ? createPortal(
+              <Sheet wide title={t("퀴즈 풀기")} onClose={() => setQuizOpen(null)}>
+                {/* 근거 쪽을 누르면 창을 닫고 자료를 연다 (푼 답은 남아 있어 다시 열면 이어서) */}
+                <Quiz msg={qm} subjectId={sid} onCite={(p, l) => { setQuizOpen(null); cite(p, l); }} />
+              </Sheet>, document.body) : null;
+          })()}
           {err && <p role="alert" className="rounded-lg bg-[#fbebe7] px-3 py-2 text-[13px] text-[#b3452f]">{t("답을 받지 못했어요: {err}", { err })}</p>}
           <div ref={end} />
           <div aria-hidden="true" style={{ height: pad }} />
@@ -695,6 +705,28 @@ function Thinking({ files }: { files: number }) {
       </span>
       <span role="status">{files ? t("자료 {n}개에서 찾아 읽는 중", { n: files }) : t("생각하는 중")} · <span className="tabular-nums">{t("{n}초", { n: sec })}</span></span>
     </div>
+  );
+}
+
+// 이보다 많은 문제는 대화 안에 펼치지 않고 큰 창으로 연다
+const BIG_QUIZ = 10;
+
+/** 문제가 많은 퀴즈: 대화에는 작은 카드만, 누르면 큰 창에서 푼다 */
+function QuizCard({ msg, onOpen }: { msg: ChatMsg; onOpen: () => void }) {
+  const qs = msg.quiz!;
+  const done = qs.filter((q) => q.picked !== undefined).length;
+  const right = qs.filter((q) => q.picked !== undefined && q.picked === q.answer).length;
+  return (
+    <button onClick={onOpen} className="group flex w-full items-center gap-3 rounded-2xl bg-surface p-3.5 text-left transition-shadow hover:shadow-soft">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Icon name="check" className="h-5 w-5" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-semibold">{msg.text}</span>
+        <span className="block text-[12.5px] tabular-nums text-neutral-500">
+          {done === 0 ? t("{n}문제 · 큰 창에서 풀어요", { n: qs.length }) : t("{done}/{total} 풀었어요 · {right}개 맞음", { done, total: qs.length, right })}
+        </span>
+      </span>
+      <span className="shrink-0 text-[13px] font-semibold text-accent group-hover:underline">{done === 0 ? t("풀기") : done < qs.length ? t("이어 풀기") : t("결과 보기")}</span>
+    </button>
   );
 }
 
