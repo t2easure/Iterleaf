@@ -390,7 +390,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending, sid, busy]);
   /** chat: 질문 / quiz: 입력 칸 글을 범위로 퀴즈 5문제 / weak: 약점 노트 */
-  const ask = async (mode: "chat" | "quiz" | "weak" | "mock" | "sheet", override?: { text: string; count?: number; label?: string; images?: string[]; moved?: string }) => {
+  const ask = async (mode: "chat" | "quiz" | "weak" | "mock" | "sheet", override?: { text: string; count?: number; label?: string; images?: string[]; moved?: string; mats?: string[] }) => {
     // 인용이 붙어 있으면: 「인용」 + 어디서 + 내 질문 (질문이 없으면 쉽게 설명해 달라고)
     const useQuote = mode === "chat" && !override && quote;
     const q = override ? override.text : useQuote
@@ -414,7 +414,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
           subject: subject.name,
           mode,
           count: override?.count ?? (mode === "mock" ? 15 : undefined),
-          materials: files.map((m) => ({ id: m.id, name: fileNameOf(m) })),
+          materials: (override?.mats ? files.filter((m) => override.mats!.includes(m.id)) : files).map((m) => ({ id: m.id, name: fileNameOf(m) })), // 퀴즈는 고른 자료만
           messages: mode === "quiz" || mode === "mock" || mode === "sheet" ? [{ role: "user", text: q }] : [...msgs, ...(mode === "chat" ? [mine] : [])].filter((m) => !m.quiz).map(({ role, text }) => ({ role, text })),
           images: imgs,
           viewing: viewer && viewer.material.subjectId === subject.id ? { name: fileNameOf(viewer.material), page: viewer.page } : undefined,
@@ -446,9 +446,19 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
   // 모의고사 범위: 공부한 곳까지 미리 고르고, 진행 중인 항목은 본 쪽까지만
   // 퀴즈(kind: quiz)도 같은 범위 고르기를 쓴다
   const [review, setReview] = useState(false); // 복습 묶음 (틀린 문제·약점 노트·한 장 요약)
-  const [mock, setMock] = useState<null | { kind: "mock" | "quiz"; sel: string[]; whole: boolean; extra: string; count: number }>(null);
+  // off: 문제를 내지 않을 자료 / kept: 지난번에 고른 그대로 열었는지
+  const [mock, setMock] = useState<null | { kind: "mock" | "quiz"; sel: string[]; whole: boolean; extra: string; count: number; off: string[]; kept: boolean }>(null);
   const ranges = sid ? mockRanges(tasks, logs, materials, sid) : [];
-  const openMock = (whole = false, kind: "mock" | "quiz" = "mock") => setMock({ kind, sel: ranges.filter((r) => r.studied).map((r) => r.id), whole, extra: "", count: kind === "quiz" ? 5 : 15 });
+  const openMock = (whole = false, kind: "mock" | "quiz" = "mock") => {
+    const studied = ranges.filter((r) => r.studied).map((r) => r.id);
+    // 직전 퀴즈에서 고른 범위·자료·문제 수를 그대로 다시 골라 둔다 (그사이 없어진 항목은 뺀다)
+    const last = sid ? useSide.getState().quizPick[sid] : undefined;
+    const off = (last?.off ?? []).filter((id) => files.some((f) => f.id === id));
+    const sel = (last?.sel ?? []).filter((id) => ranges.some((r) => r.id === id));
+    // 시험 전날 카드에서 오면(whole) 전체 범위 모의고사로 연다. 자료 선택만 지난번 그대로
+    if (!last || whole || (!last.whole && !sel.length)) return setMock({ kind, sel: studied, whole, extra: "", count: kind === "quiz" ? 5 : 15, off, kept: false });
+    setMock({ kind: last.kind, sel, whole: last.whole, extra: "", count: last.count, off, kept: true });
+  };
   useEffect(() => { setMock(null); setReview(false); }, [sid]); // 과목을 바꾸면 범위도 다시 고른다
   const startMock = () => {
     if (!mock) return;
@@ -456,8 +466,11 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
     const extra = mock.extra.trim();
     const q = mock.whole ? extra : [...rows.map(rangeText), extra].filter(Boolean).join("; ");
     const short = mock.whole ? t("전체 범위") : rows.length ? rows.slice(0, 2).map((r) => r.title).join(", ") + (rows.length > 2 ? t(" 외 {n}개", { n: rows.length - 2 }) : "") : extra;
+    const use = files.filter((f) => !mock.off.includes(f.id));
+    const from = mock.off.length ? ` · ${use.length === 1 ? use[0].title : t("자료 {n}개", { n: use.length })}` : ""; // 자료를 골라 냈으면 어디서 냈는지도 남긴다
+    if (sid) useSide.setState((st) => ({ quizPick: { ...st.quizPick, [sid]: { sel: mock.sel, whole: mock.whole, off: mock.off, count: mock.count, kind: mock.kind } } }));
     setMock(null);
-    ask(mock.kind, { text: q, count: mock.count, label: `${t(mock.kind === "quiz" ? "퀴즈 {n}문제" : "모의고사 {n}문제", { n: mock.count })} · ${short}` });
+    ask(mock.kind, { text: q, count: mock.count, label: `${t(mock.kind === "quiz" ? "퀴즈 {n}문제" : "모의고사 {n}문제", { n: mock.count })} · ${short}${from}`, mats: mock.off.length ? use.map((f) => f.id) : undefined });
   };
   const wrongAll = useSide((s) => s.wrong); // 선택자 안에서 filter하면 매번 새 배열이라 무한 렌더
   const wrongHere = wrongAll.filter((w) => w.subjectId === sid);
@@ -541,19 +554,19 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
           <div className="animate-rise mb-2.5 rounded-2xl bg-surface p-3" role="group" aria-label={t("퀴즈 범위")}>
             <div className="mb-2 flex items-center gap-2">
               <p className="text-[13.5px] font-semibold">{t("퀴즈 범위")}</p>
-              <span className="min-w-0 truncate text-[12px] text-neutral-500">{mock.whole ? t("자료 전체에서 내요") : ranges.some((r) => r.studied) ? t("공부한 곳까지 골라 뒀어요") : t("아직 공부 기록이 없어요. 범위를 골라 주세요")}</span>
+              <span className="min-w-0 truncate text-[12px] text-neutral-500">{mock.whole ? t("자료 전체에서 내요") : mock.kept ? t("지난번에 고른 그대로예요") : ranges.some((r) => r.studied) ? t("공부한 곳까지 골라 뒀어요") : t("아직 공부 기록이 없어요. 범위를 골라 주세요")}</span>
               <button className={`${ui.icon} ml-auto h-7 w-7`} onClick={() => setMock(null)} aria-label={t("범위 선택 닫기")}><Icon name="x" className="h-3.5 w-3.5" /></button>
             </div>
             <div className="mb-1.5 flex gap-1.5">
               {([["공부한 곳까지", false], ["전체 범위", true]] as const).map(([label, whole]) => (
-                <button key={label} aria-pressed={mock.whole === whole} onClick={() => setMock({ ...mock, whole, sel: ranges.filter((r) => r.studied).map((r) => r.id) })}
+                <button key={label} aria-pressed={mock.whole === whole} onClick={() => setMock({ ...mock, whole, kept: false, sel: ranges.filter((r) => r.studied).map((r) => r.id) })}
                   className={`h-7 rounded-full px-2.5 text-[12.5px] font-medium transition-colors ${mock.whole === whole ? "bg-accent text-white" : "bg-paper text-neutral-600 shadow-soft hover:text-neutral-900"}`}>{t(label)}</button>
               ))}
             </div>
             <ul className="max-h-36 space-y-0.5 overflow-y-auto">
               {ranges.map((r) => {
                 const on = mock.whole || mock.sel.includes(r.id);
-                const toggle = () => { const base = mock.whole ? ranges.map((x) => x.id) : mock.sel; setMock({ ...mock, whole: false, sel: base.includes(r.id) ? base.filter((x) => x !== r.id) : [...base, r.id] }); };
+                const toggle = () => { const base = mock.whole ? ranges.map((x) => x.id) : mock.sel; setMock({ ...mock, whole: false, kept: false, sel: base.includes(r.id) ? base.filter((x) => x !== r.id) : [...base, r.id] }); };
                 return (
                   <li key={r.id}>
                     <button role="checkbox" aria-checked={on} onClick={toggle} className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-[13px] transition-colors hover:bg-paper">
@@ -569,6 +582,28 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
               })}
               {!ranges.length && <li className="px-1.5 py-1 text-[12.5px] text-neutral-500">{t("이 과목에는 공부 항목이 없어요. 아래에 범위를 직접 적어 주세요.")}</li>}
             </ul>
+            {/* 어느 자료에서 낼지: 체크를 빼면 그 자료는 읽지 않는다 */}
+            {files.length > 0 && (
+              <div className="mt-2 border-t border-neutral-200 pt-2" role="group" aria-label={t("문제 낼 자료")}>
+                <p className="mb-0.5 flex items-baseline gap-2 px-1.5 text-[12.5px] font-semibold text-neutral-600">{t("문제 낼 자료")}
+                  <span className="font-normal tabular-nums text-neutral-500">{mock.off.length >= files.length ? t("자료를 하나 이상 골라 주세요") : t("{n}개 중 {k}개", { n: files.length, k: files.length - mock.off.length })}</span>
+                </p>
+                <ul className="max-h-28 space-y-0.5 overflow-y-auto">
+                  {files.map((f) => {
+                    const on = !mock.off.includes(f.id);
+                    return (
+                      <li key={f.id}>
+                        <button role="checkbox" aria-checked={on} onClick={() => setMock({ ...mock, kept: false, off: on ? [...mock.off, f.id] : mock.off.filter((x) => x !== f.id) })} className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-[13px] transition-colors hover:bg-paper">
+                          <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-[5px] transition-colors ${on ? "bg-accent text-white" : "shadow-[inset_0_0_0_1.5px_var(--color-neutral-300)]"}`}>{on && <Icon name="check" className="h-3 w-3" />}</span>
+                          <span className={`min-w-0 flex-1 truncate ${on ? "font-medium" : "text-neutral-600"}`}>{f.title}</span>
+                          {subject?.mainMaterialId === f.id && <span className="shrink-0 text-[12px] text-neutral-500">{t("주 자료")}</span>}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
             <input aria-label={t("범위 직접 쓰기")} value={mock.extra} onChange={(e) => setMock({ ...mock, extra: e.target.value })} placeholder={t("더 적을 범위·주제 (예: p.9~30, 2PL 위주)")} className={`${ui.input} mt-2 h-8 text-[13px]`}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) startMock(); }} />
             <div className="mt-2 flex items-center gap-2">
@@ -577,7 +612,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
               <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px] text-neutral-600" title={t("실제 시험처럼 난이도를 섞고, 끝나면 걸린 시간과 결과를 보여 줘요")}>
                 <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--color-accent)]" checked={mock.kind === "mock"} onChange={(e) => setMock({ ...mock, kind: e.target.checked ? "mock" : "quiz" })} />{t("시간 재기")}
               </label>
-              <button className={`${ui.primary} ml-auto`} disabled={busy || (!mock.whole && !mock.sel.length && !mock.extra.trim())} onClick={startMock}>{t("시작")}</button>
+              <button className={`${ui.primary} ml-auto`} disabled={busy || (!mock.whole && !mock.sel.length && !mock.extra.trim()) || (files.length > 0 && mock.off.length >= files.length)} onClick={startMock}>{t("시작")}</button>
             </div>
           </div>
         )}

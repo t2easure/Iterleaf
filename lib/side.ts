@@ -33,6 +33,8 @@ type Side = {
   retros: Retro[];
   /** 오늘 푼 복습·퀴즈 수 (세 겹 링) */
   daily: { date: string; reviews: number; quiz: number };
+  /** 과목마다 직전 퀴즈에서 고른 것: 범위(sel)·전체 범위·뺀 자료(off)·문제 수·시간 재기. 다음에 그대로 다시 골라 둔다 */
+  quizPick: Record<string, { sel: string[]; whole: boolean; off: string[]; count: number; kind: "mock" | "quiz" }>;
   theme: "auto" | "light" | "night";
   planChat: PlanMsg[];
   planBusy: number | null; // 답을 기다리는 중이면 보낸 시각 (창을 닫아도 요청은 계속된다)
@@ -76,6 +78,7 @@ export const useSide = create<Side>()(
       wrong: [],
       retros: [],
       daily: { date: "", reviews: 0, quiz: 0 },
+      quizPick: {},
       theme: "auto",
       planChat: [],
       planBusy: null,
@@ -112,7 +115,7 @@ export const useSide = create<Side>()(
         return { chats: { ...s.chats, [id]: [...list.slice(0, index), ...list.slice(end)] } };
       }),
     }),
-    { name: "study-planner-chat", partialize: (s) => ({ last: s.last, pages: s.pages, chats: s.chats, chatSubject: s.chatSubject, chatBox: s.chatBox, sideW: s.sideW, memos: s.memos, wrong: s.wrong, retros: s.retros, daily: s.daily, theme: s.theme, planChat: s.planChat }) },
+    { name: "study-planner-chat", partialize: (s) => ({ last: s.last, pages: s.pages, chats: s.chats, chatSubject: s.chatSubject, chatBox: s.chatBox, sideW: s.sideW, memos: s.memos, wrong: s.wrong, retros: s.retros, daily: s.daily, quizPick: s.quizPick, theme: s.theme, planChat: s.planChat }) },
   ),
 );
 
