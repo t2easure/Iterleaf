@@ -70,6 +70,9 @@ input[type="range"] {
   100% { transform: scale(1); }
 }
 .animate-pop { animation: pop var(--dur-s) var(--ease-out); }
+/* 퀴즈 선택지: 눌린 자리에서 살짝 되돌아옴 (넓은 줄을 크게 튀기면 끊겨 보인다) */
+@keyframes pick { from { transform: scale(0.985); } to { transform: none; } }
+.animate-pick { animation: pick var(--dur-m) var(--ease-out); }
 @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .animate-slide { animation: slide-in var(--dur-s) var(--ease-out); }
 @keyframes fade-up { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -97,7 +100,7 @@ input[type="range"] {
 /* 완료 불꽃: 여섯 방향으로 퍼지며 사라짐 */
 @keyframes spark { from { transform: rotate(var(--a)) translateY(-6px) scale(1); opacity: 1; } to { transform: rotate(var(--a)) translateY(-17px) scale(.2); opacity: 0; } }
 .animate-spark { animation: spark var(--dur-l) var(--ease-out) forwards; }
-@media (prefers-reduced-motion: reduce) { .animate-pop, .animate-slide, .animate-fade, .animate-burst, .animate-breathe, .animate-dot, .animate-rise, .animate-grow, .animate-draw, .animate-spark { animation: none; } .animate-spark { display: none; } .morph { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .animate-pop, .animate-pick, .animate-slide, .animate-fade, .animate-burst, .animate-breathe, .animate-dot, .animate-rise, .animate-grow, .animate-draw, .animate-spark { animation: none; } .animate-spark { display: none; } .morph { transition: none; } }
 
 /* ---------- 과목색과 섞는 글자 기준색 (밤 모드에서 밝게) ---------- */
 :root { --ink: #202027; --today-cell: #f3f1fe; --float: #ffffff; }

@@ -125,7 +125,6 @@ const bump = (d: Side["daily"], k: "reviews" | "quiz") => {
   return { ...base, [k]: base[k] + 1 };
 };
 export function answerQuiz(subjectId: string, msgAt: string, qi: number, picked: number) {
-  useSide.setState((s) => ({ daily: bump(s.daily, "quiz") }));
   useSide.setState((s) => {
     const list = (s.chats[subjectId] ?? []).map((m) => {
       if (m.at !== msgAt || !m.quiz) return m;
@@ -137,10 +136,11 @@ export function answerQuiz(subjectId: string, msgAt: string, qi: number, picked:
     const q = list.find((m) => m.at === msgAt)?.quiz?.[qi];
     let wrong = s.wrong;
     if (q) {
-      wrong = wrong.filter((w) => !(w.subjectId === subjectId && w.q === q.q));
+      // 바뀐 게 없으면 같은 배열을 그대로 둔다 (오답 노트를 보는 화면이 괜히 다시 그려지지 않게)
+      if (wrong.some((w) => w.subjectId === subjectId && w.q === q.q)) wrong = wrong.filter((w) => !(w.subjectId === subjectId && w.q === q.q));
       if (picked !== q.answer) wrong = [...wrong, { ...q, picked, id: `${Date.now()}-${qi}`, subjectId, at: new Date().toISOString(), box: 0, due: addDays(seoulToday(), 1) }];
     }
-    return { chats: { ...s.chats, [subjectId]: list }, wrong };
+    return { daily: bump(s.daily, "quiz"), chats: { ...s.chats, [subjectId]: list }, wrong };
   });
 }
 

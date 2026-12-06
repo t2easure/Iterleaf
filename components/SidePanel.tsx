@@ -1,13 +1,14 @@
 "use client";
 import katex from "katex";
 import { mathParts, scheduleTable, splitCells, texBlock, texParts, unflattenTables } from "@/lib/mdfix";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { createPortal } from "react-dom";
 import { PdfView } from "./PdfView";
 import { BrandLoader, Skeleton } from "./States";
 import { useAIName } from "@/lib/aiClient";
 import { useStore } from "@/lib/store";
-import { answerQuiz, useSide, type ChatMsg } from "@/lib/side";
+import { answerQuiz, useSide, type ChatMsg, type QuizQ } from "@/lib/side";
 import { chapterStats, mockRanges, rangeText } from "@/lib/review";
 import { fmtClock } from "@/lib/format";
 import { seoulToday } from "@/lib/scheduler";
@@ -26,7 +27,7 @@ const fileNameOf = (m: Material) => m.fileName || m.title + (EXT[m.mimeType ?? "
 
 /** 오른쪽 패널: 자료 보기 (Claude 채팅처럼 본문 옆에 나란히) */
 export default function SidePanel() {
-  const { panel, show, sideW, frames } = useSide();
+  const { panel, show, sideW, frames } = useSide(useShallow((s) => ({ panel: s.panel, show: s.show, sideW: s.sideW, frames: s.frames })));
   if (!panel && !Object.keys(frames).length) return null;
   // 왼쪽 가장자리를 끌어 폭을 바꾼다 (본문은 최소 360px 남김)
   const resize = (e: React.PointerEvent) => {
@@ -66,7 +67,7 @@ export default function SidePanel() {
 const MIN_W = 340, MIN_H = 380;
 /** 질문 창: 화면 위에 떠 있는 카드. 머리를 잡고 끌어 옮기고, 오른쪽 아래 모서리로 크기를 바꾼다. */
 export function ChatWindow({ defaultSubject }: { defaultSubject?: string | null }) {
-  const { chatOpen, chatBox, toggleChat } = useSide();
+  const { chatOpen, chatBox, toggleChat } = useSide(useShallow((s) => ({ chatOpen: s.chatOpen, chatBox: s.chatBox, toggleChat: s.toggleChat })));
   const [box, setBox] = useState(chatBox);
   useEffect(() => { setBox(chatBox); }, [chatBox]);
   const fit = (b: { x: number; y: number; w: number; h: number }) => {
@@ -158,7 +159,7 @@ function Viewer() {
   const [pdfFail, setPdfFail] = useState<Record<string, boolean>>({}); // 앱이 못 그린 PDF는 브라우저 기본 뷰어로
   const [selPage, setSelPage] = useState<number | undefined>(undefined);
   const aiName = useAIName((s) => s.name);
-  const { viewer, frames } = useSide();
+  const { viewer, frames } = useSide(useShallow((s) => ({ viewer: s.viewer, frames: s.frames })));
   const { materials, subjects } = useStore();
   // 이미지를 PDF 쪽 위에 놓기: 끌어서 칸을 고르면(그냥 누르면 그 자리 가운데) 그 쪽에 그려 넣는다
   const placing = useSide((s) => s.placing);
@@ -326,7 +327,7 @@ const readImage = (f: File) => new Promise<string>((ok, no) => { const r = new F
 function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
   const aiName = useAIName((s) => s.name);
   const { subjects, materials, tasks, logs } = useStore();
-  const { chats, chatSubject, pickSubject, push, clear, viewer } = useSide();
+  const { chats, chatSubject, pickSubject, push, clear, viewer } = useSide(useShallow((s) => ({ chats: s.chats, chatSubject: s.chatSubject, pickSubject: s.pickSubject, push: s.push, clear: s.clear, viewer: s.viewer })));
   const sid = chatSubject && subjects.some((s) => s.id === chatSubject) ? chatSubject : defaultSubject ?? viewer?.material.subjectId ?? subjects[0]?.id;
   const subject = subjects.find((s) => s.id === sid);
   const msgs = (sid && chats[sid]) || [];
@@ -364,12 +365,17 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
   const files = materials.filter((m) => m.subjectId === sid && m.type === "file");
   // 답변 속 "p.23"을 누르면: 같은 줄에 이름이 나온 자료 → 보고 있는 자료 → 과목 첫 자료 순으로 그 쪽을 연다
   const norm = (x: string) => x.toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[\s_\-()]/g, "");
-  const cite = (page: number, line: string) => {
+  const citeNow = (page: number, line: string) => {
     const l = norm(line);
     const m = files.find((f) => l.includes(norm(f.fileName || f.title)) || l.includes(norm(f.title)))
       ?? (viewer?.material.subjectId === sid ? viewer.material : files[0]);
     if (m) openMaterial(m, page);
   };
+  // 늘 같은 함수로 넘겨야 답변·퀴즈가 다시 그려지지 않는다 (안에서는 최신 것을 부른다)
+  const citeRef = useRef(citeNow);
+  useEffect(() => { citeRef.current = citeNow; });
+  const cite = useCallback((page: number, line: string) => citeRef.current(page, line), []);
+  const citeFromQuiz = useCallback((page: number, line: string) => { setQuizOpen(null); citeRef.current(page, line); }, []);
 
   const send = () => ask("chat");
   // 다른 화면이 맡긴 요청: 그 과목 창이 열리면 바로 보낸다
@@ -425,6 +431,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
         return;
       }
       const at = new Date().toISOString();
+      if (j.quiz && override?.count && j.quiz.length > override.count) j.quiz = j.quiz.slice(0, override.count); // 고른 문제 수보다 많이 오면 자른다
       push(subject.id, j.quiz
         ? { role: "assistant", text: mode === "mock" ? t("모의고사 {n}문제", { n: j.quiz.length }) : t("퀴즈 {n}문제", { n: j.quiz.length }), quiz: j.quiz, at, ...(mode === "mock" && { mock: { startedAt: Date.now() } }) }
         : { role: "assistant", text: j.text, at, ...(mode === "sheet" && { sheet: true }) });
@@ -506,7 +513,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
             return qm && sid ? createPortal(
               <Sheet wide title={t("퀴즈 풀기")} onClose={() => setQuizOpen(null)}>
                 {/* 근거 쪽을 누르면 창을 닫고 자료를 연다 (푼 답은 남아 있어 다시 열면 이어서) */}
-                <Quiz msg={qm} subjectId={sid} onCite={(p, l) => { setQuizOpen(null); cite(p, l); }} />
+                <Quiz msg={qm} subjectId={sid} onCite={citeFromQuiz} />
               </Sheet>, document.body) : null;
           })()}
           {err && <p role="alert" className="rounded-lg bg-[#fbebe7] px-3 py-2 text-[13px] text-[#b3452f]">{t("답을 받지 못했어요: {err}", { err })}</p>}
@@ -634,7 +641,20 @@ const isSep = (l: string) => /^\s*\|?(\s*:?-{2,}:?\s*\|)+\s*:?-*:?\s*\|?\s*$/.te
 const cells = (l: string) => splitCells(l);
 
 /** 답변용 아주 작은 마크다운: 목록(-, 1.)과 **굵게**, `코드`, 누를 수 있는 쪽수(p.N) */
-export function Md({ text, onCite }: { text: string; onCite?: (page: number, line: string) => void }) {
+// KaTeX는 느리다: 같은 수식은 한 번만 그려 두고 다시 쓴다
+const texCache = new Map<string, string>();
+function texHtml(src: string, display: boolean): string {
+  const k = (display ? "D" : "I") + src;
+  let html = texCache.get(k);
+  if (html === undefined) {
+    html = katex.renderToString(src, { throwOnError: false, displayMode: display });
+    if (texCache.size > 3000) texCache.clear();
+    texCache.set(k, html);
+  }
+  return html;
+}
+
+export const Md = memo(function Md({ text, onCite }: { text: string; onCite?: (page: number, line: string) => void }) {
   // 수식의 s_a, x^2 를 아래·위첨자로
   const math = (s: string, k: string) => mathParts(s).map((x, i): ReactNode =>
     typeof x === "string" ? x : "sub" in x ? <sub key={k + "m" + i} className="text-[0.75em]">{x.sub}</sub> : <sup key={k + "m" + i} className="text-[0.75em]">{x.sup}</sup>);
@@ -646,7 +666,7 @@ export function Md({ text, onCite }: { text: string; onCite?: (page: number, lin
   // LaTeX 수식은 KaTeX로 (틀린 수식은 빨간 글자로 보여 주고 멈추지 않는다)
   const tex = (src: string, k: string, display = false) => (
     <span key={k} className={display ? "block overflow-x-auto overflow-y-hidden py-1" : undefined}
-      dangerouslySetInnerHTML={{ __html: katex.renderToString(src, { throwOnError: false, displayMode: display }) }} />
+      dangerouslySetInnerHTML={{ __html: texHtml(src, display) }} />
   );
   const rich = (s: string, line: string, k: string) => texParts(s).map((x, i): ReactNode => (typeof x === "string" ? <span key={k + i}>{pages(x, line, `${k}${i}`)}</span> : tex(x.tex, `${k}x${i}`)));
   // 순서: `코드` → **굵게** → $수식$ → 쪽수·첨자
@@ -692,7 +712,7 @@ export function Md({ text, onCite }: { text: string; onCite?: (page: number, lin
     else out.push(<p key={i}>{inline(l, l)}</p>);
   }
   return <div className="space-y-1.5">{out}</div>;
-}
+});
 
 /** 답을 기다리는 동안: 움직이는 점 세 개와 실제 경과 시간 */
 function Thinking({ files }: { files: number }) {
@@ -717,18 +737,52 @@ function QuizCard({ msg, onOpen }: { msg: ChatMsg; onOpen: () => void }) {
   const done = qs.filter((q) => q.picked !== undefined).length;
   const right = qs.filter((q) => q.picked !== undefined && q.picked === q.answer).length;
   return (
-    <button onClick={onOpen} className="group flex w-full items-center gap-3 rounded-2xl bg-surface p-3.5 text-left transition-shadow hover:shadow-soft">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Icon name="check" className="h-5 w-5" /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-semibold">{msg.text}</span>
-        <span className="block text-[12.5px] tabular-nums text-neutral-500">
-          {done === 0 ? t("{n}문제 · 큰 창에서 풀어요", { n: qs.length }) : t("{done}/{total} 풀었어요 · {right}개 맞음", { done, total: qs.length, right })}
+    <button onClick={onOpen} className="group w-full rounded-2xl bg-accent-soft p-4 text-left shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_30%,transparent)] transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--color-accent)]">
+      <span className="flex items-center gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-white"><Icon name="check" className="h-5 w-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-bold">{msg.text}</span>
+          <span className="block text-[12.5px] tabular-nums text-neutral-600">
+            {done === 0 ? t("{n}문제 · 큰 창에서 풀어요", { n: qs.length }) : t("{done}/{total} 풀었어요 · {right}개 맞음", { done, total: qs.length, right })}
+          </span>
         </span>
+        <span className="shrink-0 rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-semibold text-white transition-transform group-hover:scale-[1.04]">{done === 0 ? t("풀기") : done < qs.length ? t("이어 풀기") : t("결과 보기")}</span>
       </span>
-      <span className="shrink-0 text-[13px] font-semibold text-accent group-hover:underline">{done === 0 ? t("풀기") : done < qs.length ? t("이어 풀기") : t("결과 보기")}</span>
+      {done > 0 && <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-accent)_18%,transparent)]"><span className="block h-full rounded-full bg-accent" style={{ width: `${(done / qs.length) * 100}%` }} /></span>}
     </button>
   );
 }
+
+/** 퀴즈 한 문제. 답한 문제만 다시 그려지게 따로 뗐다 */
+const QuizItem = memo(function QuizItem({ q, i, subjectId, at, onCite }: { q: QuizQ; i: number; subjectId: string; at: string; onCite: (page: number, line: string) => void }) {
+  const answered = q.picked !== undefined;
+  return (
+    <div style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }} className="animate-rise rounded-2xl bg-surface p-3.5">
+      {/* 문제에 표·그림(코드 블록)이 있으면 그대로 그린다 */}
+      <div className="mb-2 flex gap-1.5 text-[14px] font-semibold leading-snug [&_pre]:font-normal [&_table]:font-normal"><span className="shrink-0 text-accent">Q{i + 1}.</span><div className="min-w-0 flex-1"><Md text={q.q} /></div></div>
+      <div className="space-y-1.5">
+        {q.choices.map((c, ci) => {
+          const isAns = ci === q.answer, isPick = ci === q.picked;
+          const tone = !answered ? "bg-paper hover:shadow-[inset_0_0_0_1.5px_#6253dc]" : isAns ? "bg-[#e6f2ea] text-[#24603f] shadow-[inset_0_0_0_1.5px_#8cc3a3]" : isPick ? "bg-[#fbebe7] text-[#a8402c] shadow-[inset_0_0_0_1.5px_#eab0a2]" : "bg-paper opacity-60";
+          return (
+            <button key={ci} disabled={answered} onClick={() => answerQuiz(subjectId, at, i, ci)}
+              className={`flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left text-[13.5px] transition-[background-color,box-shadow,opacity] duration-200 ${tone} ${answered && (isAns || isPick) ? "animate-pick" : ""}`}>
+              <span className="mt-px w-4 shrink-0 font-semibold tabular-nums opacity-60">{ci + 1}</span><span className="min-w-0 flex-1"><Md text={c} /></span>
+              {answered && isAns && <Icon name="check" className="animate-pop mt-0.5 h-4 w-4 shrink-0" />}
+              {answered && isPick && !isAns && <Icon name="x" className="animate-pop mt-0.5 h-4 w-4 shrink-0" />}
+            </button>
+          );
+        })}
+      </div>
+      {answered && (
+        <div className="animate-fade mt-2.5 text-[13px] leading-relaxed text-neutral-600">
+          <Md text={q.why} />
+          {q.page ? <> <button onClick={() => onCite(q.page!, q.source ?? "")} className="rounded-md bg-accent-soft px-1 py-px text-[12.5px] font-semibold tabular-nums text-accent-strong transition-colors hover:bg-accent hover:text-white">p.{q.page}</button></> : null}
+        </div>
+      )}
+    </div>
+  );
+});
 
 /** 퀴즈 카드: 고르면 바로 채점, 해설과 근거 쪽수 */
 function Quiz({ msg, subjectId, onCite }: { msg: ChatMsg; subjectId: string; onCite: (page: number, line: string) => void }) {
@@ -746,35 +800,7 @@ function Quiz({ msg, subjectId, onCite }: { msg: ChatMsg; subjectId: string; onC
         {msg.text}
         {done.length > 0 && <span key={right} className="animate-pop rounded-full bg-accent-soft px-2 py-0.5 tabular-nums text-accent-strong">{t("{right} / {total} 맞음", { right, total: qs.length })}</span>}
       </p>
-      {qs.map((q, i) => {
-        const answered = q.picked !== undefined;
-        return (
-          <div key={i} style={{ animationDelay: `${i * 50}ms` }} className="animate-rise rounded-2xl bg-surface p-3.5">
-            {/* 문제에 표·그림(코드 블록)이 있으면 그대로 그린다 */}
-            <div className="mb-2 flex gap-1.5 text-[14px] font-semibold leading-snug [&_pre]:font-normal [&_table]:font-normal"><span className="shrink-0 text-accent">Q{i + 1}.</span><div className="min-w-0 flex-1"><Md text={q.q} /></div></div>
-            <div className="space-y-1.5">
-              {q.choices.map((c, ci) => {
-                const isAns = ci === q.answer, isPick = ci === q.picked;
-                const tone = !answered ? "bg-paper hover:shadow-[inset_0_0_0_1.5px_#6253dc]" : isAns ? "bg-[#e6f2ea] text-[#24603f] shadow-[inset_0_0_0_1.5px_#8cc3a3]" : isPick ? "bg-[#fbebe7] text-[#a8402c] shadow-[inset_0_0_0_1.5px_#eab0a2]" : "bg-paper opacity-60";
-                return (
-                  <button key={ci} disabled={answered} onClick={() => answerQuiz(subjectId, msg.at, i, ci)}
-                    className={`flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left text-[13.5px] transition-[background,box-shadow,opacity] duration-200 ${tone} ${answered && (isAns || isPick) ? "animate-pop" : ""}`}>
-                    <span className="mt-px w-4 shrink-0 font-semibold tabular-nums opacity-60">{ci + 1}</span><span className="min-w-0 flex-1"><Md text={c} /></span>
-                    {answered && isAns && <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0" />}
-                    {answered && isPick && !isAns && <Icon name="x" className="mt-0.5 h-4 w-4 shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-            {answered && (
-              <div className="animate-fade mt-2.5 text-[13px] leading-relaxed text-neutral-600">
-                <Md text={q.why} />
-                {q.page ? <> <button onClick={() => onCite(q.page!, q.source ?? "")} className="rounded-md bg-accent-soft px-1 py-px text-[12.5px] font-semibold tabular-nums text-accent-strong transition-colors hover:bg-accent hover:text-white">p.{q.page}</button></> : null}
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {qs.map((q, i) => <QuizItem key={i} q={q} i={i} subjectId={subjectId} at={msg.at} onCite={onCite} />)}
       {ended && (
         <div className="animate-rise rounded-2xl bg-[linear-gradient(135deg,#f1effd,#fbf6ee)] p-4">
           <p className="text-[13px] font-semibold text-neutral-500">{t("모의고사 결과")}</p>

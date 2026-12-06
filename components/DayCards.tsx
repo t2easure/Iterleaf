@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState } from "react";
 import { addDays } from "@/lib/scheduler";
 import { useStore } from "@/lib/store";
@@ -57,7 +58,7 @@ export function Briefing({ today, goal, firstTitles }: { today: string; goal: nu
 
 /** 시험 전날·당일: 틀린 문제와 메모한 쪽을 모아 최종 정리 */
 export function ExamEve({ subjects, today }: { subjects: Subject[]; today: string }) {
-  const { wrong, memos } = useSide();
+  const { wrong, memos } = useSide(useShallow((s) => ({ wrong: s.wrong, memos: s.memos })));
   const materials = useStore((s) => s.materials);
   const soon = subjects.filter((s) => s.examDate === today || s.examDate === addDays(today, 1));
   if (!soon.length) return null;

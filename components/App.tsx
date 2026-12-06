@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "./Logo";
 import { Updater } from "./Updater";
@@ -45,7 +46,8 @@ export default function App() {
   const [subjectSel, setSubjectSel] = useState<string | null>(null);
   const [today, setToday] = useState(seoulToday);
   const { subjects, tasks, availability, logs, pins, lastChange, undo, history, savedPlan, savePlan, pendingRecord, set, retaskLog } = useStore();
-  const side = useSide();
+  // 필요한 값만 구독: 퀴즈 답처럼 상관없는 변화에 앱 전체가 다시 그려지지 않게
+  const side = useSide(useShallow((s) => ({ wrong: s.wrong, memos: s.memos, panel: s.panel, sideW: s.sideW, planOpen: s.planOpen, planBusy: s.planBusy, planUnread: s.planUnread, chatOpen: s.chatOpen, show: s.show, toggleChat: s.toggleChat })));
   const aiName = useAIName((s) => s.name);
   useEffect(() => { if (canMakeNotes()) loadAIName(); }, []);
   const upcoming = [...subjects].filter((s) => s.examDate >= today).sort((a, b) => a.examDate.localeCompare(b.examDate));

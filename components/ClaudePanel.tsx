@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAIName } from "@/lib/aiClient";
 import { applyChanges, applyPlanChanges, applySubjectChanges, changeRisk, describeChange, parseChanges, progressLogs, scheduleDiff, splitReply } from "@/lib/llm";
@@ -32,7 +33,7 @@ async function copyText(text: string) {
 export default function ClaudePanel({ schedule, today }: { schedule: Schedule; today: string }) {
   const aiName = useAIName((s) => s.name);
   const { subjects, tasks, availability, logs, pins, memo, set, commit, appliedAnswers } = useStore();
-  const { planChat, planBusy } = useSide();
+  const { planChat, planBusy } = useSide(useShallow((s) => ({ planChat: s.planChat, planBusy: s.planBusy })));
   const local = canAskLocal();
   const [paste, setPaste] = useState<string | null>(null); // 복사·붙여넣기로 쓸 때 Claude 답을 넣는 칸 (null이면 닫힘)
   const [note, setNote] = useState("");
