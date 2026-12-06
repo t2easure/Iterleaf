@@ -65,6 +65,7 @@ export default function SidePanel() {
 }
 
 const MIN_W = 340, MIN_H = 380;
+type Box = { x: number; y: number; w: number; h: number };
 /** 질문 창: 화면 위에 떠 있는 카드. 머리를 잡고 끌어 옮기고, 오른쪽 아래 모서리로 크기를 바꾼다. */
 export function ChatWindow({ defaultSubject }: { defaultSubject?: string | null }) {
   const { chatOpen, chatBox, toggleChat } = useSide(useShallow((s) => ({ chatOpen: s.chatOpen, chatBox: s.chatBox, toggleChat: s.toggleChat })));
@@ -116,7 +117,7 @@ export function ChatWindow({ defaultSubject }: { defaultSubject?: string | null 
         <p className="text-[14px] font-semibold">{t("질문하기")}</p>
         <button className={`${ui.icon} ml-auto h-7 w-7`} onClick={() => toggleChat(false)} aria-label={t("질문 창 닫기")}><Icon name="x" className="h-4 w-4" /></button>
       </div>
-      <Chat defaultSubject={defaultSubject} />
+      <Chat defaultSubject={defaultSubject} box={cur} />
       <div onPointerDown={drag("size")} aria-hidden="true" title={t("끌어서 크기 바꾸기")}
         className="absolute bottom-1 right-1 h-4 w-4 cursor-nwse-resize bg-[linear-gradient(135deg,transparent_55%,#c9c3b8_55%,#c9c3b8_62%,transparent_62%,transparent_75%,#c9c3b8_75%,#c9c3b8_82%,transparent_82%)]" />
     </section>
@@ -324,7 +325,7 @@ function Viewer() {
 
 const readImage = (f: File) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = no; r.readAsDataURL(f); });
 
-function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
+function Chat({ defaultSubject, box: winBox }: { defaultSubject?: string | null; box?: Box }) {
   const aiName = useAIName((s) => s.name);
   const { subjects, materials, tasks, logs } = useStore();
   const { chats, chatSubject, pickSubject, push, clear, viewer } = useSide(useShallow((s) => ({ chats: s.chats, chatSubject: s.chatSubject, pickSubject: s.pickSubject, push: s.push, clear: s.clear, viewer: s.viewer })));
@@ -376,6 +377,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
   useEffect(() => { citeRef.current = citeNow; });
   const cite = useCallback((page: number, line: string) => citeRef.current(page, line), []);
   const citeFromQuiz = useCallback((page: number, line: string) => { setQuizOpen(null); citeRef.current(page, line); }, []);
+  const closeQuiz = useCallback(() => setQuizOpen(null), []);
 
   const send = () => ask("chat");
   // 다른 화면이 맡긴 요청: 그 과목 창이 열리면 바로 보낸다
@@ -515,7 +517,7 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
               </button>
               <div className={m.quiz ? "w-full" : m.role === "user" ? "max-w-[85%] rounded-2xl rounded-br-md bg-accent-soft px-3.5 py-2 text-[14px] leading-relaxed text-neutral-900" : "text-[14.5px] leading-[1.7] text-neutral-800"}>
                 {m.images ? <p className="mb-1 flex items-center gap-1 text-[12px] text-neutral-500"><Icon name="image" className="h-3.5 w-3.5" />{t("이미지 {n}개", { n: m.images })}</p> : null}
-                {m.role === "user" ? <p className="whitespace-pre-wrap">{m.text}</p> : m.quiz ? (m.quiz.length > BIG_QUIZ ? <QuizCard msg={m} onOpen={() => setQuizOpen(m.at)} /> : <Quiz msg={m} subjectId={sid!} onCite={cite} />) : <>
+                {m.role === "user" ? <p className="whitespace-pre-wrap">{m.text}</p> : m.quiz ? (m.quiz.length > BIG_QUIZ ? <QuizCard msg={m} onOpen={() => setQuizOpen((cur) => (cur === m.at ? null : m.at))} /> : <Quiz msg={m} subjectId={sid!} onCite={cite} />) : <>
                   <Md text={m.text} onCite={cite} />
                   {m.sheet && <button className={`${ui.secondary} mt-2`} onClick={() => printSheet(subject?.name ?? "", m.text)}><Icon name="download" className="h-4 w-4" />{t("인쇄·PDF로 저장")}</button>}
                 </>}
@@ -526,10 +528,12 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
           {(() => {
             const qm = quizOpen ? msgs.find((x) => x.at === quizOpen && x.quiz) : undefined;
             return qm && sid ? createPortal(
-              <Sheet wide title={t("퀴즈 풀기")} onClose={() => setQuizOpen(null)}>
-                {/* 근거 쪽을 누르면 창을 닫고 자료를 연다 (푼 답은 남아 있어 다시 열면 이어서) */}
-                <Quiz msg={qm} subjectId={sid} onCite={citeFromQuiz} />
-              </Sheet>, document.body) : null;
+              <QuizDock box={winBox} title={t("퀴즈 풀기")} onClose={closeQuiz}>
+                {/* 문제 글을 드래그하면 질문 창에 인용으로 붙여 물어볼 수 있다. 근거 쪽을 누르면 창을 닫고 자료를 연다 (푼 답은 남아 있어 다시 열면 이어서) */}
+                <SelectAsk onAsk={(x) => askAbout(sid, x, t("퀴즈 문제"))}>
+                  <Quiz msg={qm} subjectId={sid} onCite={citeFromQuiz} />
+                </SelectAsk>
+              </QuizDock>, document.body) : null;
           })()}
           {err && <p role="alert" className="rounded-lg bg-[#fbebe7] px-3 py-2 text-[13px] text-[#b3452f]">{t("답을 받지 못했어요: {err}", { err })}</p>}
           <div ref={end} />
@@ -776,6 +780,46 @@ function Thinking({ files }: { files: number }) {
 const BIG_QUIZ = 10;
 // 한 번에 낼 수 있는 가장 많은 문제 수 (서버 app/api/chat/route.ts의 상한과 같게)
 const MAX_QUIZ = 50;
+
+/**
+ * 큰 퀴즈 창: 질문 창 바로 옆에 붙어서 뜬다. 화면을 가리지 않아 풀다가 질문 창에 바로 물어볼 수 있다.
+ * 질문 창을 옮기거나 크기를 바꾸면 따라온다. 옆에 자리가 없으면(좁은 화면) 가운데 창으로 연다.
+ */
+function QuizDock({ box, title, onClose, children }: { box?: Box; title: string; onClose: () => void; children: ReactNode }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const on = () => tick((n) => n + 1);
+    addEventListener("resize", on);
+    return () => removeEventListener("resize", on);
+  }, []);
+  const GAP = 8, MIN = 380;
+  const right = box ? innerWidth - (box.x + box.w) - GAP - 8 : 0, left = box ? box.x - GAP - 8 : 0;
+  const docked = !!box && Math.max(left, right) >= MIN;
+  useEffect(() => {
+    if (!docked) return; // 가운데 창(Sheet)은 스스로 Esc를 받는다
+    // 질문을 쓰는 중의 Esc(한글 조합 취소 등)로는 닫지 않는다
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape" && !(e.target as HTMLElement | null)?.closest?.("input, textarea")) onClose(); };
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, [docked, onClose]);
+  if (!box || !docked) return <Sheet wide title={title} onClose={onClose}>{children}</Sheet>;
+  const onRight = right >= left;
+  const w = Math.min(880, onRight ? right : left);
+  const h = Math.min(innerHeight - 16, Math.max(box.h, 860));
+  const y = Math.min(Math.max(box.y + box.h - h, 8), innerHeight - h - 8); // 질문 창과 아래를 맞춘다
+  const x = onRight ? box.x + box.w + GAP : box.x - GAP - w;
+  return (
+    <section role="dialog" aria-label={title} style={{ left: x, top: y, width: w, height: h, backgroundColor: "var(--float, var(--color-paper))" }}
+      className="chat-float animate-fade fixed z-[45] flex flex-col overflow-hidden rounded-2xl shadow-[0_18px_50px_-8px_rgba(20,20,40,.28),0_0_0_1px_rgba(20,20,40,.08)]">
+      <div className="flex items-center gap-2 px-5 pb-2 pt-3">
+        <Icon name="check" className="h-4 w-4 text-accent" />
+        <h2 className="text-[14px] font-semibold">{title}</h2>
+        <button className={`${ui.icon} ml-auto h-7 w-7`} onClick={onClose} aria-label={t("닫기")}><Icon name="x" className="h-4 w-4" /></button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div>
+    </section>
+  );
+}
 
 /** 문제가 많은 퀴즈: 대화에는 작은 카드만, 누르면 큰 창에서 푼다 */
 function QuizCard({ msg, onOpen }: { msg: ChatMsg; onOpen: () => void }) {
