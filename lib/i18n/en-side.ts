@@ -29,6 +29,8 @@ const en: Record<string, string> = {
   "질문하기는 이 Mac에서 연 앱(http://127.0.0.1:3000)에서만 쓸 수 있어요.": "Ask only works in the app opened on this Mac (http://127.0.0.1:3000).",
   "이 과목 대화를 지울까요?": "Clear the chat for this subject?",
   "대화 지우기": "Clear chat",
+  "이 질문과 답 지우기": "Delete this question and answer",
+  "이 답 지우기": "Delete this answer",
   "{name}에 대해 물어보세요": "Ask about {name}",
   "올린 자료 {n}개를 {ai}가 직접 찾아 읽고, 근거가 된 쪽(자료명 p.N)까지 밝혀 답해요.": "{ai} reads your {n} uploaded materials and cites the pages it used (name p.N).",
   "자료함에 강의자료를 올리면 {ai}가 그 자료를 읽고 근거 쪽까지 밝혀 답해요. 지금은 일반 지식으로 답해요.": "Upload lecture materials and {ai} will read them and cite the pages. For now it answers from general knowledge.",

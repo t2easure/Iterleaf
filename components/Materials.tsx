@@ -96,17 +96,18 @@ export function MaterialBox({ subjectId, tasks }: { subjectId: string; tasks: Ta
   return (
     <div className="space-y-4 pb-2 pt-2">
       {mine.length > 0 && (
-        <ul className="divide-y divide-neutral-200/70 rounded-xl bg-neutral-50">
+        <ul className="@container divide-y divide-neutral-200/70 rounded-xl bg-neutral-50">
           {mine.map((m) => {
             const on = tasks.filter((t) => m.linkedTaskIds.includes(t.id));
             return (
             <li key={m.id} className="px-3 py-2.5">
-              <div className="flex items-center gap-2">
-                <button className="flex min-w-0 flex-1 items-center gap-2 text-left text-[15px] hover:underline" onClick={() => openMaterial(m)}>
+              {/* 좁으면 제목은 윗줄 전체, 쪽·크기·옮기기·삭제는 아랫줄 */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <button className="flex min-w-0 flex-1 basis-full items-center gap-2 text-left text-[15px] hover:underline @[30rem]:basis-0" onClick={() => openMaterial(m)}>
                   <Icon name={m.type === "link" ? "link" : "file"} className="h-4 w-4 shrink-0 text-neutral-500" />
                   <span className="truncate">{m.title}</span>
                 </button>
-                <input className="h-7 w-24 shrink-0 rounded-md bg-transparent px-2 text-[13px] outline-none placeholder:text-neutral-400 hover:bg-white focus:bg-white focus:shadow-soft" placeholder={t("열 쪽 p.12")} aria-label={t("열 쪽")} value={m.pageRef ?? ""}
+                <input className="ml-4 h-7 w-24 shrink-0 @[30rem]:ml-0 rounded-md bg-transparent px-2 text-[13px] outline-none placeholder:text-neutral-400 hover:bg-white focus:bg-white focus:shadow-soft" placeholder={t("열 쪽 p.12")} aria-label={t("열 쪽")} value={m.pageRef ?? ""}
                   onChange={(e) => rename(m, { pageRef: e.target.value || undefined })} />
                 {m.size != null && <span className="w-12 shrink-0 text-right text-[13px] tabular-nums text-neutral-400">{(m.size / 1e6).toFixed(1)}MB</span>}
                 {subjects.length > 1 && (
@@ -116,7 +117,7 @@ export function MaterialBox({ subjectId, tasks }: { subjectId: string; tasks: Ta
                     {subjects.filter((s) => s.id !== subjectId).map((s) => <option key={s.id} value={s.id}>{s.shortName}</option>)}
                   </select>
                 )}
-                <button className={`${ui.icon} h-8 w-8 hover:text-red-600`} aria-label={t("{title} 삭제", { title: m.title })} onClick={() => { if (!confirm(t("'{title}' 자료를 지울까요?", { title: m.title }))) return; if (m.noteId) hideNote(m.noteId); removeMaterial(m.id); }}>
+                <button className={`${ui.icon} ml-auto h-8 w-8 hover:text-red-600 @[30rem]:ml-0`} aria-label={t("{title} 삭제", { title: m.title })} onClick={() => { if (!confirm(t("'{title}' 자료를 지울까요?", { title: m.title }))) return; if (m.noteId) hideNote(m.noteId); removeMaterial(m.id); }}>
                   <Icon name="trash" className="h-4 w-4" />
                 </button>
               </div>

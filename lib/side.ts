@@ -55,6 +55,8 @@ type Side = {
   pickSubject: (id: string) => void;
   push: (subjectId: string, m: ChatMsg) => void;
   clear: (subjectId: string) => void;
+  /** 메시지 하나 지우기. 질문을 지우면 그 질문의 답도 함께 (다음 질문부터 AI에게 보내지 않는다) */
+  dropMsg: (subjectId: string, index: number) => void;
 };
 
 export const useSide = create<Side>()(
@@ -103,6 +105,12 @@ export const useSide = create<Side>()(
       pickSubject: (chatSubject) => set({ chatSubject }),
       push: (id, m) => set((s) => ({ chats: { ...s.chats, [id]: [...(s.chats[id] ?? []), m] } })),
       clear: (id) => set((s) => ({ chats: { ...s.chats, [id]: [] } })),
+      dropMsg: (id, index) => set((s) => {
+        const list = s.chats[id] ?? [];
+        let end = index + 1;
+        if (list[index]?.role === "user") while (end < list.length && list[end].role === "assistant") end++;
+        return { chats: { ...s.chats, [id]: [...list.slice(0, index), ...list.slice(end)] } };
+      }),
     }),
     { name: "study-planner-chat", partialize: (s) => ({ last: s.last, pages: s.pages, chats: s.chats, chatSubject: s.chatSubject, chatBox: s.chatBox, sideW: s.sideW, memos: s.memos, wrong: s.wrong, retros: s.retros, daily: s.daily, theme: s.theme, planChat: s.planChat }) },
   ),

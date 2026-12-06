@@ -482,7 +482,13 @@ function Chat({ defaultSubject }: { defaultSubject?: string | null }) {
         )}
         <div className="space-y-3">
           {msgs.map((m, i) => (
-            <div key={i} data-q={m.role === "user" ? "" : undefined} className={`animate-rise ${m.role === "user" ? "flex justify-end" : ""}`}>
+            <div key={m.at + i} data-q={m.role === "user" ? "" : undefined} className={`animate-rise group/msg relative ${m.role === "user" ? "flex items-start justify-end gap-1" : "pr-5"}`}>
+              {/* 아주 작은 지우기: 마우스를 올리면 보인다. 질문을 지우면 답도 함께, 다음 질문부터 AI에게 보내지 않는다 */}
+              <button onClick={() => sid && useSide.getState().dropMsg(sid, i)} disabled={busy && i >= msgs.length - 1}
+                aria-label={m.role === "user" ? t("이 질문과 답 지우기") : t("이 답 지우기")} title={m.role === "user" ? t("이 질문과 답 지우기") : t("이 답 지우기")}
+                className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-neutral-400 opacity-0 transition-opacity hover:bg-neutral-200 hover:text-neutral-700 focus:opacity-100 group-hover/msg:opacity-100 disabled:hidden ${m.role === "user" ? "order-first mt-1.5" : "absolute right-0 top-0.5"}`}>
+                <Icon name="x" className="h-3 w-3" />
+              </button>
               <div className={m.quiz ? "w-full" : m.role === "user" ? "max-w-[85%] rounded-2xl rounded-br-md bg-accent-soft px-3.5 py-2 text-[14px] leading-relaxed text-neutral-900" : "text-[14.5px] leading-[1.7] text-neutral-800"}>
                 {m.images ? <p className="mb-1 flex items-center gap-1 text-[12px] text-neutral-500"><Icon name="image" className="h-3.5 w-3.5" />{t("이미지 {n}개", { n: m.images })}</p> : null}
                 {m.role === "user" ? <p className="whitespace-pre-wrap">{m.text}</p> : m.quiz ? <Quiz msg={m} subjectId={sid!} onCite={cite} /> : <>

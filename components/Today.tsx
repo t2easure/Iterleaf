@@ -196,7 +196,7 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
                 ? <button className={ui.secondary} onClick={() => setPicking(true)}>{t("오늘 할 공부 고르기")}</button>
                 : <button className={ui.primary} onClick={() => go("subjects")}><Icon name="plus" className="h-4 w-4" />{t("과목에 공부 항목 넣기")}</button>} />
           ) : (
-            <ul ref={listRef} className="-mx-3">
+            <ul ref={listRef} className="@container -mx-3">
               {allDone && (
                 <li className="mx-3 mb-2"><StateCard compact tone="success" title={t("오늘 계획한 공부를 모두 끝냈어요")} desc={t("수고했어요. 남은 시간은 복습이나 퀴즈로 채워도 좋아요.")} /></li>
               )}
@@ -221,7 +221,7 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
                         {r.task.kind !== "study" && <span>{KIND[r.task.kind]}</span>}
                         {isDone ? <span>{t("{h} 공부함", { h: fmtH(r.done) })}</span> : (
                           <>
-                            <span className="flex items-center gap-1.5">
+                            <span className="flex items-center gap-1.5 whitespace-nowrap">
                               <span className="h-1 w-12 overflow-hidden rounded-full bg-neutral-200"><span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${r.task.doneFraction * 100}%`, background: s.color }} /></span>
                               {t("진행률 {n}%", { n: Math.round(r.task.doneFraction * 100) })}
                             </span>
@@ -234,32 +234,32 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
                     </div>
                     {!isDone && (
                       <div className="flex items-center gap-0.5 self-center">
-                        <button className={`${ui.icon} ${isRunning ? "" : "opacity-0 group-hover:opacity-100 focus:opacity-100"}`}
+                        <button className={`${ui.icon} ${isRunning ? "" : "hidden @[30rem]:inline-flex opacity-0 group-hover:opacity-100 focus:opacity-100"}`}
                           onClick={() => (isRunning ? stopTimer(today) : startTimer(r.task.id, r.task.subjectId, today))}
                           aria-label={isRunning ? t("{title} 타이머 멈추기", { title: r.task.title }) : t("{title} 타이머 시작", { title: r.task.title })} title={isRunning ? t("멈추기") : t("시간 재기")}>
                           <PlayStop on={isRunning} className={`h-4 w-4 ${isRunning ? "text-accent" : ""}`} />
                         </button>
-                        <button className={`${ui.icon} ${r.pinnedHours ? "" : "opacity-0 group-hover:opacity-100 focus:opacity-100"}`}
+                        <button className={`${ui.icon} hidden @[30rem]:inline-flex opacity-0 group-hover:opacity-100 focus:opacity-100`}
                           onClick={() => (r.pinnedHours ? unpin(r.task.id, today) : setPinFor(r.task))} aria-pressed={r.pinnedHours > 0}
                           aria-label={r.pinnedHours ? t("고정 풀기") : t("오늘 일정에 고정")} title={r.pinnedHours ? t("고정 {h} · 눌러서 풀기", { h: fmtH(r.pinnedHours) }) : t("고정하기")}>
                           <Icon name="pin" className={`h-4 w-4 ${r.pinnedHours ? "fill-current text-accent" : ""}`} />
                         </button>
                       </div>
                     )}
-                    <button className={`${ui.icon} self-center opacity-0 group-hover:opacity-100 focus:opacity-100`} onClick={() => setRecordFor(r.task)} aria-label={t("{title} 공부 기록하기", { title: r.task.title })} title={t("공부 기록하기")}>
+                    <button className={`${ui.icon} self-center hidden @[30rem]:inline-flex opacity-0 group-hover:opacity-100 focus:opacity-100`} onClick={() => setRecordFor(r.task)} aria-label={t("{title} 공부 기록하기", { title: r.task.title })} title={t("공부 기록하기")}>
                       <Icon name="pencil" className="h-4 w-4" />
                     </button>
                     {isDone ? (
-                      <span className="w-[84px] self-center text-right text-[14px] font-semibold tabular-nums text-neutral-400">{fmtH(r.done)}</span>
+                      <span className="w-14 self-center @[30rem]:w-[84px] text-right text-[14px] font-semibold tabular-nums text-neutral-400">{fmtH(r.done)}</span>
                     ) : editH?.id === r.task.id ? (
                       <input autoFocus aria-label={t("{title} 오늘 공부 시간", { title: r.task.title })} value={editH.v} placeholder={t("예: 1.5, 90분")}
                         onChange={(e) => setEditH({ id: r.task.id, v: e.target.value })} onFocus={(e) => e.target.select()}
                         onBlur={() => setTodayHours(r, editH.v)}
                         onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur(); if (e.key === "Escape") setEditH(null); }}
-                        className={`${ui.input} h-8 w-[84px] self-center px-2 text-right text-[14px] font-semibold tabular-nums`} />
+                        className={`${ui.input} h-8 w-14 self-center @[30rem]:w-[84px] px-2 text-right text-[14px] font-semibold tabular-nums`} />
                     ) : (
                       <button onClick={() => setEditH({ id: r.task.id, v: String(r.planned) })} title={t("눌러서 오늘 공부 시간 바꾸기")}
-                        className="w-[84px] self-center rounded-lg py-1 text-right text-[14px] font-semibold tabular-nums text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-accent">
+                        className="w-14 self-center @[30rem]:w-[84px] rounded-lg py-1 text-right text-[14px] font-semibold tabular-nums text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-accent">
                         {fmtH(r.planned)}
                       </button>
                     )}

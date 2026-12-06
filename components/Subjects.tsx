@@ -209,11 +209,14 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
         </div>
       )}
       {suggestEst && !editing && canMakeNotes() && (
-        <div className="animate-rise mt-4 flex items-center gap-3 rounded-2xl bg-accent-soft py-3 pl-4 pr-2.5 text-[13.5px]">
+        <div className="animate-rise mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-accent-soft py-3 pl-4 pr-2.5 text-[13.5px]">
           <Icon name="sparkles" className="h-4 w-4 shrink-0 text-accent" />
-          <p className="flex-1">{t("새 자료가 들어왔어요. 공부 항목마다 볼 쪽과 걸릴 시간을 자료로 다시 계산할까요?")}</p>
-          <button className={ui.primary} onClick={() => { setSuggestEst(false); setEstOpen(true); }}>{t("계산하기")}</button>
-          <button className={ui.ghost} onClick={() => setSuggestEst(false)}>{t("나중에")}</button>
+          {/* 좁으면 버튼을 아랫줄로 (글이 낱말마다 꺾이지 않게) */}
+          <p className="min-w-0 flex-1 basis-[16rem]">{t("새 자료가 들어왔어요. 공부 항목마다 볼 쪽과 걸릴 시간을 자료로 다시 계산할까요?")}</p>
+          <span className="ml-auto flex shrink-0 gap-1">
+            <button className={ui.primary} onClick={() => { setSuggestEst(false); setEstOpen(true); }}>{t("계산하기")}</button>
+            <button className={ui.ghost} onClick={() => setSuggestEst(false)}>{t("나중에")}</button>
+          </span>
         </div>
       )}
       {showFiles && !editing && <div className="animate-fade mt-4 rounded-2xl bg-surface px-5 py-3"><MaterialBox subjectId={subject.id} tasks={st.list} /></div>}
