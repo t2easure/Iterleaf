@@ -5,7 +5,7 @@ import { addDays, seoulToday } from "./scheduler";
 import { nextReview } from "./review";
 
 // 오른쪽 패널: 자료 보기 · 질문하기. 대화 글은 과목별로 이 브라우저에 남긴다(이미지는 저장하지 않음).
-export type QuizQ = { q: string; choices: string[]; answer: number; why: string; page?: number; source?: string; picked?: number };
+export type QuizQ = { q: string; choices: string[]; answer: number; why: string; page?: number; source?: string; picked?: number; hint?: string }; // hint: 정답 없이 떠올릴 개념·공식
 export type ChatMsg = { role: "user" | "assistant"; text: string; images?: number; at: string; quiz?: QuizQ[]; mock?: { startedAt: number; endedAt?: number }; sheet?: boolean };
 export type Memo = { id: string; subjectId: string; materialId: string; page: number; text: string; at: string };
 export type Wrong = QuizQ & { id: string; subjectId: string; at: string; box?: number; due?: string }; // box·due: 간격 반복 (없으면 오늘 복습)
@@ -127,6 +127,11 @@ const bump = (d: Side["daily"], k: "reviews" | "quiz") => {
   const base = d.date === today ? d : { date: today, reviews: 0, quiz: 0 };
   return { ...base, [k]: base[k] + 1 };
 };
+/** 퀴즈 문제에 힌트를 붙여 둔다 (다시 열 때 또 묻지 않게) */
+export function setQuizHint(subjectId: string, msgAt: string, qi: number, hint: string) {
+  useSide.setState((s) => ({ chats: { ...s.chats, [subjectId]: (s.chats[subjectId] ?? []).map((m) => (m.at !== msgAt || !m.quiz ? m : { ...m, quiz: m.quiz.map((q, i) => (i === qi ? { ...q, hint } : q)) })) } }));
+}
+
 export function answerQuiz(subjectId: string, msgAt: string, qi: number, picked: number) {
   useSide.setState((s) => {
     const list = (s.chats[subjectId] ?? []).map((m) => {

@@ -8,7 +8,7 @@ import { PdfView } from "./PdfView";
 import { BrandLoader, Skeleton } from "./States";
 import { useAIName } from "@/lib/aiClient";
 import { useStore } from "@/lib/store";
-import { answerQuiz, useSide, type ChatMsg, type QuizQ } from "@/lib/side";
+import { answerQuiz, setQuizHint, useSide, type ChatMsg, type QuizQ } from "@/lib/side";
 import { chapterStats, mockRanges, rangeText } from "@/lib/review";
 import { fmtClock } from "@/lib/format";
 import { seoulToday } from "@/lib/scheduler";
@@ -843,6 +843,38 @@ function QuizCard({ msg, onOpen }: { msg: ChatMsg; onOpen: () => void }) {
   );
 }
 
+/** 힌트: 눌러서 펼친다. 문제에 힌트가 없으면(예전 퀴즈) 처음 펼칠 때 AI에게 정답 없이 개념·공식만 받아 붙여 둔다 */
+function Hint({ q, onHint }: { q: QuizQ; onHint: (h: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const toggle = async () => {
+    setOpen(!open);
+    if (open || q.hint || busy) return;
+    setBusy(true); setErr("");
+    try {
+      const prompt = ["시험 대비 객관식 문제야. 정답이나 정답 번호, 어느 보기가 맞는지는 절대 말하지 마.",
+        "이 문제를 풀 때 떠올려야 할 개념·공식·정의만 한두 줄로 알려 줘. 수식은 $...$ LaTeX로. 다른 말 없이 힌트만.",
+        `문제: ${q.q}`, `보기: ${q.choices.map((c, k) => `${k + 1}) ${c}`).join(" / ")}`].join("\n");
+      const r = await fetch("/api/claude", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt, materials: [] }) });
+      const j = await r.json();
+      if (!r.ok || !String(j.text ?? "").trim()) throw new Error(j.error || "");
+      onHint(String(j.text).trim());
+    } catch { setErr(t("힌트를 받지 못했어요. 다시 눌러 주세요.")); setOpen(false); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="mt-2">
+      <button onClick={toggle} aria-expanded={open} className="flex h-7 items-center gap-1 rounded-lg px-2 text-[12.5px] font-medium text-neutral-500 transition-colors hover:bg-paper hover:text-neutral-900">
+        <Icon name="sparkles" className="h-3.5 w-3.5" />{busy ? t("힌트 받는 중…") : t("힌트")}
+        <Icon name="chevronDown" className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && q.hint && <div className="animate-fade mt-1 rounded-xl bg-paper px-3 py-2 text-[13px] leading-relaxed text-neutral-700"><Md text={q.hint} /></div>}
+      {err && <p className="mt-1 text-[12px] text-[#b3452f]">{err}</p>}
+    </div>
+  );
+}
+
 /** 퀴즈 한 문제. 답한 문제만 다시 그려지게 따로 뗐다 */
 const QuizItem = memo(function QuizItem({ q, i, subjectId, at, onCite }: { q: QuizQ; i: number; subjectId: string; at: string; onCite: (page: number, line: string) => void }) {
   const answered = q.picked !== undefined;
@@ -864,6 +896,7 @@ const QuizItem = memo(function QuizItem({ q, i, subjectId, at, onCite }: { q: Qu
           );
         })}
       </div>
+      {!answered && <Hint q={q} onHint={(h) => setQuizHint(subjectId, at, i, h)} />}
       {answered && (
         <div className="animate-fade mt-2.5 text-[13px] leading-relaxed text-neutral-600">
           <Md text={q.why} />
