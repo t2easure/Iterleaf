@@ -19,8 +19,9 @@ export function AdjustButton({ schedule, today, onAddTasks }: { schedule: Schedu
   const [open, setOpen] = useState<Open>(null);
   const resting = availability.overrides[today]?.hours === 0;
   const items: { key: Exclude<Open, null | "menu"> | "chat"; icon: IconName; title: string; desc: string }[] = [
-    { key: "chat", icon: "chat", title: t("{ai}에게 말로 조정", { ai: aiName }), desc: t("공부한 내용이나 바꾸고 싶은 걸 말하면 바꿀 내용을 제안해요.") },
-    { key: "replan", icon: "sparkles", title: t("다시 짜기"), desc: t("지시사항을 적으면 {ai}가 시험까지 하루씩 새로 짜요.", { ai: aiName }) },
+    // 둘 다 AI에게 말로 시키지만 범위가 다르다: 대화로 일부만 고치기(제안을 골라 적용) / 전체를 한 번에 새로 짜기(바로 적용)
+    { key: "chat", icon: "chat", title: t("{ai}와 대화하며 일부만 고치기", { ai: aiName }), desc: t("공부한 내용이나 바꿀 점을 말하면 고칠 곳을 제안해요. 마음에 드는 제안만 골라 적용하고, 나머지 일정은 그대로예요.") },
+    { key: "replan", icon: "sparkles", title: t("전체 일정 새로 짜기"), desc: t("조건을 한 번 적으면 {ai}가 오늘부터 시험까지 모든 날을 새로 짜서 바로 적용해요. 되돌릴 수 있어요.", { ai: aiName }) },
     { key: "pick", icon: "check", title: t("오늘 할 공부 고르기"), desc: t("오늘 할 공부를 직접 넣거나 빼요.") },
     { key: "hours", icon: "clock", title: t("오늘 공부 시간 바꾸기"), desc: t("오늘 공부할 수 있는 시간을 바꾸거나 오늘은 쉬어요.") },
   ];
