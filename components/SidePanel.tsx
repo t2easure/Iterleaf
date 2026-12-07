@@ -878,18 +878,19 @@ function Hint({ q, onHint }: { q: QuizQ; onHint: (h: string) => void }) {
 /** 퀴즈 한 문제. 답한 문제만 다시 그려지게 따로 뗐다 */
 const QuizItem = memo(function QuizItem({ q, i, subjectId, at, onCite }: { q: QuizQ; i: number; subjectId: string; at: string; onCite: (page: number, line: string) => void }) {
   const answered = q.picked !== undefined;
+  const ox = q.choices.length === 2 && q.choices.join() === "O,X"; // OX 문제: 번호 없이 큰 O/X 두 칸
   return (
     <div style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }} className="animate-rise rounded-2xl bg-surface p-3.5">
       {/* 문제에 표·그림(코드 블록)이 있으면 그대로 그린다 */}
       <div className="mb-2 flex gap-1.5 text-[14px] font-semibold leading-snug [&_pre]:font-normal [&_table]:font-normal"><span className="shrink-0 text-accent">Q{i + 1}.</span><div className="min-w-0 flex-1"><Md text={q.q} /></div></div>
-      <div className="space-y-1.5">
+      <div className={ox ? "grid grid-cols-2 gap-1.5" : "space-y-1.5"}>
         {q.choices.map((c, ci) => {
           const isAns = ci === q.answer, isPick = ci === q.picked;
           const tone = !answered ? "bg-paper hover:shadow-[inset_0_0_0_1.5px_#6253dc]" : isAns ? "bg-[#e6f2ea] text-[#24603f] shadow-[inset_0_0_0_1.5px_#8cc3a3]" : isPick ? "bg-[#fbebe7] text-[#a8402c] shadow-[inset_0_0_0_1.5px_#eab0a2]" : "bg-paper opacity-60";
           return (
             <button key={ci} disabled={answered} onClick={() => answerQuiz(subjectId, at, i, ci)}
               className={`flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left text-[13.5px] transition-[background-color,box-shadow,opacity] duration-200 ${tone} ${answered && (isAns || isPick) ? "animate-pick" : ""}`}>
-              <span className="mt-px w-4 shrink-0 font-semibold tabular-nums opacity-60">{ci + 1}</span><span className="min-w-0 flex-1"><Md text={c} /></span>
+              {ox ? <span className="flex-1 text-center text-[18px] font-bold">{c}</span> : <><span className="mt-px w-4 shrink-0 font-semibold tabular-nums opacity-60">{ci + 1}</span><span className="min-w-0 flex-1"><Md text={c} /></span></>}
               {answered && isAns && <Icon name="check" className="animate-pop mt-0.5 h-4 w-4 shrink-0" />}
               {answered && isPick && !isAns && <Icon name="x" className="animate-pop mt-0.5 h-4 w-4 shrink-0" />}
             </button>
