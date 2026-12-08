@@ -153,9 +153,9 @@ export default function Records({ schedule, today }: { schedule: Schedule; today
         </section>
       </div>
 
-      <ActivityHeatmap today={today} />
-      <MonthHeatmap today={today} />
-      <RetroList />
+      <ActivityHeatmap today={today} logs={logs} />
+      <MonthHeatmap today={today} logs={logs} />
+      <RetroList sem={sem} />
 
       <section className="reveal">
         <h2 className={`${ui.h2} mb-3`}>{t("기록")}</h2>
@@ -214,8 +214,8 @@ const LEVELS = [{ h: 0, c: "transparent" }, { h: 0.01, c: mix(14) }, { h: 2, c: 
 const shade = (h: number) => [...LEVELS].reverse().find((l) => h >= l.h)!.c;
 const clockHM = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
 
-function MonthHeatmap({ today }: { today: string }) {
-  const { logs } = useStore();
+// logs: 위에서 고른 학기로 거른 기록 (전체면 모든 기록)
+function MonthHeatmap({ today, logs }: { today: string; logs: ProgressLog[] }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const byDay = new Map<string, number>();
   for (const l of logs) byDay.set(l.date, (byDay.get(l.date) ?? 0) + l.hoursSpent);
@@ -257,8 +257,8 @@ function MonthHeatmap({ today }: { today: string }) {
 }
 
 /** 학습 활동: 최근 26주를 한 칸에 하루씩 (GitHub 기여 그래프처럼). 연속 공부 일수도 함께 */
-function ActivityHeatmap({ today }: { today: string }) {
-  const { logs, tasks, subjects } = useStore();
+function ActivityHeatmap({ today, logs }: { today: string; logs: ProgressLog[] }) {
+  const { tasks, subjects } = useStore();
   // 폭에 맞춰 주 수를 정하고(칸 최소 14px + 간격 3px, 요일 칸 22px, 최대 1년) 칸은 남는 폭까지 늘려 가로를 채운다
   const box = useRef<HTMLElement>(null);
   const [WEEKS, setWeeks] = useState(26);

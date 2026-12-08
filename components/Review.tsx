@@ -5,7 +5,8 @@ import { useStore } from "@/lib/store";
 import { reviewAnswer, useSide } from "@/lib/side";
 import { suggestAvailability } from "@/lib/review";
 import { openMaterial } from "@/lib/files";
-import { fmtH, fmtMD } from "@/lib/format";
+import { fmtH, fmtMD, semesterOf } from "@/lib/format";
+import { examShare } from "@/lib/session";
 import { Dot, Icon, ui } from "./ui";
 import { Md } from "./SidePanel";
 import { t, isEn } from "@/lib/i18n";
@@ -83,8 +84,10 @@ export function ExamRetro({ today }: { today: string }) {
   const [feel, setFeel] = useState(0);
   const [note, setNote] = useState("");
   if (!s) return null;
-  const planned = tasks.filter((t) => t.subjectId === s.id).reduce((a, t) => a + t.estHours, 0);
-  const actual = logs.filter((l) => tasks.find((t) => t.id === l.taskId)?.subjectId === s.id).reduce((a, l) => a + l.hoursSpent, 0);
+  // 같은 과목의 앞 시험이 있으면 그 뒤에 남아 있던 분량과 그 뒤 기록만 센다
+  const share = examShare(s.id, tasks, s.pastExams?.at(-1));
+  const planned = share.planned;
+  const actual = logs.filter((l) => tasks.find((t) => t.id === l.taskId)?.subjectId === s.id && (!share.since || l.date > share.since)).reduce((a, l) => a + l.hoursSpent, 0);
   const save = () => useSide.setState((st) => ({ retros: [...st.retros, { subjectId: s.id, feel, note: note.trim(), planned, actual, at: new Date().toISOString() }] }));
   return (
     <section className="animate-rise rounded-2xl p-4" style={{ background: `color-mix(in srgb, ${s.color} 9%, var(--color-paper))` }}>
@@ -104,9 +107,10 @@ export function ExamRetro({ today }: { today: string }) {
   );
 }
 
-export function RetroList() {
-  const retros = useSide((s) => s.retros);
+export function RetroList({ sem }: { sem?: string }) {
   const subjects = useStore((s) => s.subjects);
+  const all = useSide((s) => s.retros);
+  const retros = sem ? all.filter((r) => { const s = subjects.find((x) => x.id === r.subjectId); return !!s && semesterOf(s) === sem; }) : all;
   if (!retros.length) return null;
   return (
     <section>
