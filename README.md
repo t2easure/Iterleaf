@@ -83,6 +83,7 @@ Tasks are placed within your daily available hours, earliest exam first, so each
 - **Library:** keep lecture files and links, and link the pages each task covers.
 - **Complete or delete in place:** click a task's circle to mark it done, or the trash icon to delete it. Your study log stays.
 - **Estimate from materials:** the AI reads your materials and estimates each task. It keeps running in the background, and uses your own pace once you have a log.
+- **Next exam and past semesters:** after a midterm, "Next exam" sets up the final in the same subject (files and logs stay). Archive finished subjects from the exam retro or the subject screen: they leave Today, the schedule and auto review, and stay browsable by semester under the "Past semesters" tab, where you can still ask questions.
 
 <p align="center"><img src="docs/screenshots/subjects-light-en.jpg" width="880" alt="Subjects"></p>
 
