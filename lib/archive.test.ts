@@ -50,4 +50,15 @@ describe("지난 학기 보관", () => {
     expect(k).toBe(planKey({ subjects: subjects.map((s) => ({ ...s, semester: "2026-2" })), tasks, availability, logs, pins: [], today }));
     expect(k).not.toBe(planKey({ subjects: [{ ...subjects[0], archivedAt: today }, subjects[1]], tasks, availability, logs, pins: [], today }));
   });
+  it("다음 시험 준비: 지난 시험을 남기고 새 시험일로 다시 배치한다", () => {
+    const past: Subject = { ...subjects[0], examDate: addDays(today, -2) };
+    useStore.setState({ subjects: [past, subjects[1]], tasks, logs, pins: [], availability, materials: [], timer: null, history: [] });
+    useStore.getState().nextExam("a", "기말고사", addDays(today, 9), "중간고사");
+    const a = useStore.getState().subjects.find((s) => s.id === "a")!;
+    expect(a).toMatchObject({ examName: "기말고사", examDate: addDays(today, 9), pastExams: [{ name: "중간고사", date: addDays(today, -2) }] });
+    expect(useStore.getState().tasks).toEqual(tasks);
+    expect(useStore.getState().logs).toEqual(logs);
+    const sch = buildSchedule({ ...useStore.getState(), today });
+    expect(sch.days.flatMap((d) => d.slots.map((x) => x.taskId))).toContain("a1");
+  });
 });

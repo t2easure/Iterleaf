@@ -8,6 +8,8 @@ export type Subject = {
   mainMaterialId?: string; // 주로 공부하는 자료 ('어디까지 했어요?'와 '이어서 공부하기'의 기준)
   semester?: string; // "2026-2"처럼. 처음엔 시험일로 정하고, 그 뒤엔 시험일을 바꿔도 그대로 (직접 고칠 수 있음)
   archivedAt?: string; // 지난 학기로 보관한 날. 없으면 현재 과목
+  examName?: string; // 지금 준비하는 시험 이름 (예: 기말고사). 없으면 이름 없이 "시험"
+  pastExams?: { name: string; date: string }[]; // 같은 과목에서 이미 본 시험 (자료·기록은 과목에 그대로)
 };
 
 export type Task = {

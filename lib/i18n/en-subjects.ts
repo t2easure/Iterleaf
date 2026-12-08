@@ -223,5 +223,14 @@ const en: Record<string, string> = {
   "지난 학기로 보관": "Archive",
   "남기고 지난 학기로 보관": "Save and archive",
   "전체 학기": "All semesters",
+  "{name} 준비를 시작했어요": "Started preparing for {name}",
+  "중간고사": "Midterm",
+  "기말고사": "Final",
+  "다음 시험 준비": "Next exam",
+  "{name} {date} · {h} 공부": "{name} {date} · studied {h}",
+  "자료·질문·공부 기록은 그대로 두고 시험일만 새로 정해요. 끝난 항목은 완료로 남고, 남은 항목과 새로 넣을 항목이 다음 시험 일정에 들어가요.": "Files, questions and logs stay; only the exam date changes. Finished items stay done, and remaining or new items go into the next exam's schedule.",
+  "끝난 시험": "Finished exam",
+  "다음 시험": "Next exam",
+  "시작": "Start",
 };
 export default en;

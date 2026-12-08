@@ -79,7 +79,7 @@ export function TodayReview({ today }: { today: string }) {
 export function ExamRetro({ today }: { today: string }) {
   const { subjects, tasks, logs, archiveSubjects } = useStore();
   const retros = useSide((s) => s.retros);
-  const s = subjects.find((x) => !x.archivedAt && x.examDate < today && x.examDate >= addDays(today, -3) && !retros.some((r) => r.subjectId === x.id));
+  const s = subjects.find((x) => !x.archivedAt && x.examDate < today && x.examDate >= addDays(today, -3) && !retros.some((r) => r.subjectId === x.id && r.at.slice(0, 10) >= x.examDate));
   const [feel, setFeel] = useState(0);
   const [note, setNote] = useState("");
   if (!s) return null;

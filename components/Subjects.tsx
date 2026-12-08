@@ -132,7 +132,11 @@ type Draft = Task & { est: string; pct: string };
 
 function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: Subject; isNew?: boolean; schedule: Schedule; today: string; onDone: (id?: string) => void }) {
   const listRef = useRef<HTMLUListElement>(null);
-  const { tasks, materials, saveSubject, removeSubject, archiveSubjects, restoreSubject } = useStore();
+  const { tasks, materials, logs, saveSubject, removeSubject, archiveSubjects, restoreSubject, nextExam } = useStore();
+  const [nx, setNx] = useState<{ prev: string; name: string; date: string } | null>(null); // 다음 시험 준비 입력
+  // 지난 시험마다 그 시험 전까지 공부한 시간 (앞 시험 다음 날부터)
+  const subjTasks = new Set(tasks.filter((x) => x.subjectId === subject.id).map((x) => x.id));
+  const pastRows = (subject.pastExams ?? []).map((e, i, a) => ({ ...e, h: logs.filter((l) => subjTasks.has(l.taskId) && l.date <= e.date && (i === 0 || l.date > a[i - 1].date)).reduce((x, l) => x + l.hoursSpent, 0) }));
   const [restoring, setRestoring] = useState<string | null>(null); // 다시 꺼낼 때 고를 새 시험일
   const [editing, setEditing] = useState(!!isNew);
   const [s, setS] = useState(subject);
@@ -230,7 +234,12 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
             <span className="mb-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold" style={{ ...tint(subject.color, 16), viewTransitionName: `subj-${subject.id}` }}><Dot color={subject.color} className="h-2 w-2" />{subject.shortName}</span>
             <h2 className="w-fit text-[26px] font-bold leading-tight tracking-[-0.03em] [view-transition-name:subj-title]">{subject.name}</h2>
             {subject.sample && <p className="animate-fade mt-2 w-fit rounded-lg bg-accent-soft px-2.5 py-1 text-[12.5px] text-accent-strong">{t("예시 과목이에요. '수정'을 눌러 내 과목으로 바꾸거나, 수정 화면에서 지워도 돼요.")}</p>}
-            <p className="mt-1.5 text-[14px] text-neutral-500">{t("{date} 시험", { date: fmtDayLong(subject.examDate) })} · <b className={subject.examDate === today ? "text-[#b3452f]" : "text-neutral-800"}>{subject.examDate < today ? t("시험 종료") : dday(today, subject.examDate)}</b>
+            {pastRows.length > 0 && (
+              <ol className="mt-2 space-y-0.5 text-[13px] text-neutral-500">
+                {pastRows.map((e) => <li key={e.date} className="flex items-center gap-1.5"><Icon name="check" className="h-3.5 w-3.5 text-neutral-400" />{t("{name} {date} · {h} 공부", { name: e.name, date: fmtMD(e.date), h: fmtH(Math.round(e.h * 2) / 2) })}</li>)}
+              </ol>
+            )}
+            <p className="mt-1.5 text-[14px] text-neutral-500">{subject.examName ? `${fmtDayLong(subject.examDate)} ${subject.examName}` : t("{date} 시험", { date: fmtDayLong(subject.examDate) })} · <b className={subject.examDate === today ? "text-[#b3452f]" : "text-neutral-800"}>{subject.examDate < today ? t("시험 종료") : dday(today, subject.examDate)}</b>
 </p>
           </div>
         )}
@@ -248,6 +257,9 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
               <button className={ui.secondary} onClick={() => setShowFiles(!showFiles)} aria-expanded={showFiles}><Icon name="folder" className="h-4 w-4" />{t("자료함")}{files ? ` ${files}` : ""}</button>
               <button className={ui.secondary} onClick={startEdit}><Icon name="pencil" className="h-4 w-4" />{t("수정")}</button>
               {!subject.archivedAt && subject.examDate < today && (
+                <button className={ui.secondary} onClick={() => setNx({ prev: subject.examName ?? t("중간고사"), name: t("기말고사"), date: addDays(today, 14) })}><Icon name="plus" className="h-4 w-4" />{t("다음 시험 준비")}</button>
+              )}
+              {!subject.archivedAt && subject.examDate < today && (
                 <button className={ui.ghost} onClick={() => archiveSubjects([subject.id])} title={t("자료·기록은 그대로 두고 오늘 할 일과 일정에서 빼요")}><Icon name="folder" className="h-4 w-4" />{t("지난 학기로 보관")}</button>
               )}
             </>
@@ -255,6 +267,16 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
         </div>
       </div>
 
+      {!editing && nx && (
+        <div className="mt-4 flex flex-wrap items-end gap-2 rounded-xl bg-surface px-3.5 py-3 text-[12.5px] text-neutral-600">
+          <p className="basis-full text-[13.5px]">{t("자료·질문·공부 기록은 그대로 두고 시험일만 새로 정해요. 끝난 항목은 완료로 남고, 남은 항목과 새로 넣을 항목이 다음 시험 일정에 들어가요.")}</p>
+          {!subject.examName && <label>{t("끝난 시험")}<input className={`${ui.input} mt-0.5 h-8 w-28`} value={nx.prev} onChange={(e) => setNx({ ...nx, prev: e.target.value })} /></label>}
+          <label>{t("다음 시험")}<input className={`${ui.input} mt-0.5 h-8 w-28`} value={nx.name} onChange={(e) => setNx({ ...nx, name: e.target.value })} /></label>
+          <label>{t("시험일")}<input type="date" min={addDays(today, 1)} className={`${ui.input} mt-0.5 h-8 w-40`} value={nx.date} onChange={(e) => setNx({ ...nx, date: e.target.value })} /></label>
+          <button className={ui.primary} disabled={!nx.name.trim() || !nx.prev.trim() || !(nx.date > today)} onClick={() => { nextExam(subject.id, nx.name.trim(), nx.date, nx.prev.trim()); setNx(null); }}>{t("시작")}</button>
+          <button className={ui.ghost} onClick={() => setNx(null)}>{t("취소")}</button>
+        </div>
+      )}
       {!editing && subject.archivedAt && (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-surface px-3.5 py-2.5 text-[13.5px] text-neutral-600">
           <span className="min-w-0 flex-1">{t("{sem}에 보관한 과목이에요. 자료·질문·퀴즈는 그대로 쓸 수 있고, 일정에는 들어가지 않아요.", { sem: semesterLabel(semesterOf(subject)) })}</span>

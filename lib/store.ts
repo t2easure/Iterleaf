@@ -61,6 +61,8 @@ type Store = Data & {
   /** 지난 학기로 보관 / 다시 꺼내기. 과목·자료·기록은 그대로 두고 표시만 바꾼다 */
   archiveSubjects: (ids: string[]) => void;
   restoreSubject: (id: string, examDate?: string) => void;
+  /** 같은 과목의 다음 시험으로 넘어간다: 지금 시험을 지난 시험 목록에 남기고 새 시험일로 바꾼다 (자료·기록·항목은 그대로) */
+  nextExam: (id: string, name: string, date: string, prevName: string) => void;
   saveSubject: (s: Subject, tasks: Task[], label?: string) => void;
   addLog: (l: ProgressLog, label?: string, quiet?: boolean) => void;
   updateLog: (id: string, patch: Pick<ProgressLog, "hoursSpent" | "fractionDelta" | "pagesDone" | "pageReached">) => void;
@@ -191,6 +193,13 @@ export const useStore = create<Store>()(
           subjects: get().subjects.map((x) => (set_.has(x.id) ? { ...x, semester: semesterOf(x), archivedAt: today } : x)),
         });
       },
+      nextExam: (id, name, date, prevName) =>
+        get().commit(tr("{name} 준비를 시작했어요", { name }), {
+          subjects: get().subjects.map((x) => (x.id !== id ? x : {
+            ...x, semester: semesterOf(x), examName: name, examDate: date,
+            pastExams: [...(x.pastExams ?? []), { name: prevName, date: x.examDate }],
+          })),
+        }),
       restoreSubject: (id, examDate) =>
         get().commit(tr("현재 과목으로 다시 꺼냈어요"), {
           subjects: get().subjects.map((x) => {
