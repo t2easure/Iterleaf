@@ -227,7 +227,7 @@ export function MoveSheet({ task, from, hours, today, schedule, onClose }: { tas
 /** 공부 항목 고르기 (다른 공부 기록하기 · 이 날 공부 추가하기) */
 export function TaskPicker({ title, today, onPick, onClose }: { title: string; today: string; onPick: (t: Task) => void; onClose: () => void }) {
   const { subjects, tasks } = useStore();
-  const open = subjects.filter((s) => s.examDate > today).sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const open = subjects.filter((s) => s.examDate > today && !s.archivedAt).sort((a, b) => a.examDate.localeCompare(b.examDate));
   return (
     <Sheet title={title} onClose={onClose}>
       <div className="space-y-4">
@@ -259,7 +259,7 @@ export function TaskPicker({ title, today, onPick, onClose }: { title: string; t
 export function TodayPicker({ today, schedule, onClose, onAddTasks }: { today: string; schedule: Schedule; onClose: () => void; onAddTasks?: () => void }) {
   const { subjects, tasks, pins, availability, commit } = useStore();
   const day = schedule.days.find((d) => d.date === today);
-  const open = subjects.filter((s) => s.examDate > today).sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const open = subjects.filter((s) => s.examDate > today && !s.archivedAt).sort((a, b) => a.examDate.localeCompare(b.examDate));
   const left = (id: string) => Math.max(0.5, Math.ceil((schedule.remaining[id] ?? 0) * 2 - 0.1) / 2);
   // 처음엔 지금 오늘 배정된 항목이 골라져 있다
   const [sel, setSel] = useState<Record<string, number>>(() => Object.fromEntries((day?.slots ?? []).map((s) => [s.taskId, s.hours])));

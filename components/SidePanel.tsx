@@ -180,7 +180,7 @@ function Viewer() {
     return (
       <div className="flex-1 overflow-y-auto px-4 pb-4">
         <p className="mb-3 mt-1 text-[13px] text-neutral-500">{t("열 자료를 고르세요. 과목 화면의 자료 버튼을 눌러도 여기 열려요.")}</p>
-        {subjects.map((s) => {
+        {subjects.filter((s) => !s.archivedAt).map((s) => { // 지난 학기 과목 자료는 과목 화면의 자료함에서 연다
           const ms = files.filter((m) => m.subjectId === s.id);
           if (!ms.length) return null;
           return (
@@ -422,7 +422,7 @@ function Chat({ defaultSubject, box: winBox }: { defaultSubject?: string | null;
           viewing: viewer && viewer.material.subjectId === subject.id ? { name: fileNameOf(viewer.material), page: viewer.page } : undefined,
           memos: st.memos.filter((m) => m.subjectId === subject.id).map((m) => ({ name: fileNameOf(materials.find((x) => x.id === m.materialId) ?? ({ title: "자료" } as Material)), page: m.page, text: m.text })),
           wrong: st.wrong.filter((w) => w.subjectId === subject.id).map(({ q, why, page }) => ({ q, why, page })),
-          others: override?.moved ? undefined : subjects.filter((s) => s.id !== subject.id).map((s) => ({ id: s.id, name: s.name })), // 한 번 옮긴 질문은 다시 옮기지 않는다
+          others: override?.moved ? undefined : subjects.filter((s) => s.id !== subject.id && !s.archivedAt).map((s) => ({ id: s.id, name: s.name })), // 한 번 옮긴 질문은 다시 옮기지 않는다
         }),
       });
       const j = await r.json();
@@ -488,7 +488,7 @@ function Chat({ defaultSubject, box: winBox }: { defaultSubject?: string | null;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2">
-        {subjects.map((s) => (
+        {subjects.filter((s) => !s.archivedAt || s.id === sid).map((s) => (
           <button key={s.id} onClick={() => pickSubject(s.id)} aria-pressed={s.id === sid}
             className={`flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium ${s.id === sid ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}`}>
             <Dot color={s.color} className="h-2 w-2" />{s.shortName}

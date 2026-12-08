@@ -67,7 +67,7 @@ export function ExamRail({ today, subjects }: { today: string; subjects: Subject
     ro.observe(box.current);
     return () => ro.disconnect();
   }, []);
-  const live = [...subjects].filter((s) => s.examDate >= today).sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const live = [...subjects].filter((s) => s.examDate >= today && !s.archivedAt).sort((a, b) => a.examDate.localeCompare(b.examDate));
   if (!live.length) return null;
   const end = live.at(-1)!.examDate;
   const days: string[] = [];

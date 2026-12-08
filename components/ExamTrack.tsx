@@ -20,7 +20,7 @@ export function ExamTrack({ schedule, today, go }: { schedule: Schedule; today: 
   const { subjects, tasks, logs, timer, startTimer, stopTimer } = useStore();
   const chats = useSide((s) => s.chats);
   const now = useNow(!!timer);
-  const live = [...subjects].filter((s) => s.examDate >= today).sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const live = [...subjects].filter((s) => s.examDate >= today && !s.archivedAt).sort((a, b) => a.examDate.localeCompare(b.examDate));
   if (!live.length) return null;
   const todaySec = (sid: string) =>
     logs.filter((l) => l.date === today && tasks.find((x) => x.id === l.taskId)?.subjectId === sid).reduce((a, l) => a + l.hoursSpent * 3600, 0)

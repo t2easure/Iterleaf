@@ -64,9 +64,9 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
   const allDone = goal > 0 && left === 0;
 
   const sorted = [...subjects].sort((a, b) => a.examDate.localeCompare(b.examDate));
-  const next = sorted.find((s) => s.examDate >= today);
+  const next = sorted.find((s) => s.examDate >= today && !s.archivedAt);
   // 위에 크게: 시험이 남은 과목마다 ▶ (추천 없이 고른 과목을 바로 잰다. 항목은 멈춘 뒤 고른다)
-  const open = sorted.filter((s) => s.examDate > today);
+  const open = sorted.filter((s) => s.examDate > today && !s.archivedAt);
   // 오늘 0시간이어도 이미 공부했으면 쉬는 날이 아니라 계획을 다 한 날이다
   const resting = availability.overrides[today]?.hours === 0 && !todayLogs.length && !timer;
   const week = [...Array(7)].map((_, i) => dayInfo(addDays(today, i), today, schedule, logs, tasks, subjects, availability));
@@ -192,7 +192,7 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
 
           {rows.length === 0 ? (
             <StateCard icon={resting ? "moon" : "today"} title={resting ? t("오늘은 푹 쉬어요") : t("오늘 배정된 공부가 없어요")} desc={t("필요하면 오늘 할 공부를 직접 골라 넣을 수 있어요.")}
-              action={tasks.some((t) => t.doneFraction < 1 && subjects.some((s) => s.id === t.subjectId && s.examDate > today))
+              action={tasks.some((t) => t.doneFraction < 1 && subjects.some((s) => s.id === t.subjectId && s.examDate > today && !s.archivedAt))
                 ? <button className={ui.secondary} onClick={() => setPicking(true)}>{t("오늘 할 공부 고르기")}</button>
                 : <button className={ui.primary} onClick={() => go("subjects")}><Icon name="plus" className="h-4 w-4" />{t("과목에 공부 항목 넣기")}</button>} />
           ) : (
@@ -211,7 +211,7 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
                     onDragOver={(e) => { if (!dragRow) return; e.preventDefault(); const b = e.currentTarget.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2; if (dropAt?.id !== r.task.id || dropAt.after !== after) setDropAt({ id: r.task.id, after }); }}
                     onDrop={(e) => { e.preventDefault(); if (dragRow && dropAt) reorderDay(today, moveId(rows.map((x) => x.task.id), dragRow, dropAt.id, dropAt.after)); setDragRow(null); setDropAt(null); }}
                     onDragEnd={() => { setDragRow(null); setDropAt(null); }}
-                    className={`animate-rise group flex cursor-grab items-start gap-1.5 rounded-xl px-1.5 py-2 transition-colors hover:bg-paper active:cursor-grabbing ${isRunning ? "bg-accent-soft/60" : ""} ${dragRow === r.task.id ? "opacity-40" : ""} ${dropAt?.id === r.task.id && dragRow !== r.task.id ? (dropAt.after ? "shadow-[inset_0_-2px_0_var(--color-accent)]" : "shadow-[inset_0_2px_0_var(--color-accent)]") : ""}`}>
+                    className={`animate-rise group relative flex cursor-grab items-start gap-1.5 rounded-xl px-1.5 py-2 transition-colors hover:bg-paper active:cursor-grabbing ${isRunning ? "bg-accent-soft/60" : ""} ${dragRow === r.task.id ? "opacity-40" : ""} ${dropAt?.id === r.task.id && dragRow !== r.task.id ? (dropAt.after ? "shadow-[inset_0_-2px_0_var(--color-accent)]" : "shadow-[inset_0_2px_0_var(--color-accent)]") : ""}`}>
                     <Check checked={isDone} disabled={busy === r.task.id} color={s.color} onClick={() => (isDone ? undo(r) : setChecking(r))}
                       label={isDone ? t("{title} 완료 취소", { title: r.task.title }) : t("{title} 오늘 분량 완료", { title: r.task.title })} />
                     <div className="min-w-0 flex-1 py-1">
@@ -232,25 +232,30 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
                       </div>
                       <MaterialLinks taskId={r.task.id} />
                     </div>
-                    {!isDone && (
-                      <div className="flex items-center gap-0.5 self-center">
-                        <button className={`${ui.icon} ${isRunning ? "" : "hidden @[30rem]:inline-flex opacity-0 group-hover:opacity-100 focus:opacity-100"}`}
-                          onClick={() => (isRunning ? stopTimer(today) : startTimer(r.task.id, r.task.subjectId, today))}
-                          aria-label={isRunning ? t("{title} 타이머 멈추기", { title: r.task.title }) : t("{title} 타이머 시작", { title: r.task.title })} title={isRunning ? t("멈추기") : t("시간 재기")}>
-                          <PlayStop on={isRunning} className={`h-4 w-4 ${isRunning ? "text-accent" : ""}`} />
+                    {isRunning && (
+                      <button className={`${ui.icon} self-center`} onClick={() => stopTimer(today)} aria-label={t("{title} 타이머 멈추기", { title: r.task.title })} title={t("멈추기")}>
+                        <PlayStop on className="h-4 w-4 text-accent" />
+                      </button>
+                    )}
+                    {/* 마우스를 올릴 때만 보이는 버튼은 자리를 차지하지 않게 시간 왼쪽에 겹쳐 띄운다 */}
+                    <div className={`absolute top-1/2 hidden -translate-y-1/2 items-center gap-0.5 rounded-lg bg-paper opacity-0 transition-opacity pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 @[30rem]:flex ${isRunning ? "right-[134px]" : "right-[96px]"}`}>
+                      {!isDone && !isRunning && (
+                        <button className={ui.icon} onClick={() => startTimer(r.task.id, r.task.subjectId, today)} aria-label={t("{title} 타이머 시작", { title: r.task.title })} title={t("시간 재기")}>
+                          <PlayStop on={false} className="h-4 w-4" />
                         </button>
-                        <button className={`${ui.icon} hidden @[30rem]:inline-flex opacity-0 group-hover:opacity-100 focus:opacity-100`}
-                          onClick={() => (r.pinnedHours ? unpin(r.task.id, today) : setPinFor(r.task))} aria-pressed={r.pinnedHours > 0}
+                      )}
+                      {!isDone && (
+                        <button className={ui.icon} onClick={() => (r.pinnedHours ? unpin(r.task.id, today) : setPinFor(r.task))} aria-pressed={r.pinnedHours > 0}
                           aria-label={r.pinnedHours ? t("고정 풀기") : t("오늘 일정에 고정")} title={r.pinnedHours ? t("고정 {h} · 눌러서 풀기", { h: fmtH(r.pinnedHours) }) : t("고정하기")}>
                           <Icon name="pin" className={`h-4 w-4 ${r.pinnedHours ? "fill-current text-accent" : ""}`} />
                         </button>
-                      </div>
-                    )}
-                    <button className={`${ui.icon} self-center hidden @[30rem]:inline-flex opacity-0 group-hover:opacity-100 focus:opacity-100`} onClick={() => setRecordFor(r.task)} aria-label={t("{title} 공부 기록하기", { title: r.task.title })} title={t("공부 기록하기")}>
-                      <Icon name="pencil" className="h-4 w-4" />
-                    </button>
+                      )}
+                      <button className={ui.icon} onClick={() => setRecordFor(r.task)} aria-label={t("{title} 공부 기록하기", { title: r.task.title })} title={t("공부 기록하기")}>
+                        <Icon name="pencil" className="h-4 w-4" />
+                      </button>
+                    </div>
                     {isDone ? (
-                      <span className="w-14 self-center @[30rem]:w-[84px] text-right text-[14px] font-semibold tabular-nums text-neutral-400">{fmtH(r.done)}</span>
+                      <span className="min-w-14 self-center whitespace-nowrap @[30rem]:min-w-[84px] text-right text-[14px] font-semibold tabular-nums text-neutral-400">{fmtH(r.done)}</span>
                     ) : editH?.id === r.task.id ? (
                       <input autoFocus aria-label={t("{title} 오늘 공부 시간", { title: r.task.title })} value={editH.v} placeholder={t("예: 1.5, 90분")}
                         onChange={(e) => setEditH({ id: r.task.id, v: e.target.value })} onFocus={(e) => e.target.select()}
@@ -259,7 +264,7 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
                         className={`${ui.input} h-8 w-14 self-center @[30rem]:w-[84px] px-2 text-right text-[14px] font-semibold tabular-nums`} />
                     ) : (
                       <button onClick={() => setEditH({ id: r.task.id, v: String(r.planned) })} title={t("눌러서 오늘 공부 시간 바꾸기")}
-                        className="w-14 self-center @[30rem]:w-[84px] rounded-lg py-1 text-right text-[14px] font-semibold tabular-nums text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-accent">
+                        className="min-w-14 self-center whitespace-nowrap @[30rem]:min-w-[84px] rounded-lg py-1 text-right text-[14px] font-semibold tabular-nums text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-accent">
                         {fmtH(r.planned)}
                       </button>
                     )}
@@ -388,7 +393,7 @@ function Continue({ today, rows }: { today: string; rows: Row[] }) {
   const { materials, subjects, timer, startTimer, commit } = useStore();
   const lastM = last && materials.find((x) => x.id === last.materialId);
   const s = lastM && subjects.find((x) => x.id === lastM.subjectId);
-  if (!last || !lastM || !s || s.examDate < today) return null;
+  if (!last || !lastM || !s || s.examDate < today || s.archivedAt) return null;
   const mine = materials.filter((x) => x.subjectId === s.id);
   const m = mine.find((x) => x.id === s.mainMaterialId) ?? lastM;
   const page = pages?.[m.id] ?? (m.id === last.materialId ? last.page : undefined);

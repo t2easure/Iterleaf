@@ -2,7 +2,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { del } from "idb-keyval";
 import type { Availability, Material, Pin, ProgressLog, Subject, Task } from "./types";
-import { hoursFor, type SavedPlan } from "./scheduler";
+import { hoursFor, seoulToday, type SavedPlan } from "./scheduler";
+import { semesterOf } from "./format";
 import { t as tr } from "./i18n";
 import { sampleData } from "./sample";
 import { EVENING, seedColorUpdate, seedPins, seedPractice, seedShortNames } from "./seed";
@@ -57,6 +58,9 @@ type Store = Data & {
   undo: () => void;
   upsertSubject: (s: Subject) => void;
   removeSubject: (id: string) => void;
+  /** 지난 학기로 보관 / 다시 꺼내기. 과목·자료·기록은 그대로 두고 표시만 바꾼다 */
+  archiveSubjects: (ids: string[]) => void;
+  restoreSubject: (id: string, examDate?: string) => void;
   saveSubject: (s: Subject, tasks: Task[], label?: string) => void;
   addLog: (l: ProgressLog, label?: string, quiet?: boolean) => void;
   updateLog: (id: string, patch: Pick<ProgressLog, "hoursSpent" | "fractionDelta" | "pagesDone" | "pageReached">) => void;
@@ -91,6 +95,7 @@ export function migrateData(d: any): Data {
     ...s,
     name: s.name === "RP (확률 및 랜덤과정)" ? "확률 및 랜덤과정" : s.name,
     shortName: s.shortName || seedShortNames[s.id] || s.name,
+    semester: semesterOf(s), // 처음 한 번 시험일로 정해 두면 시험일을 바꿔도 학기는 그대로
     color: seedColorUpdate[s.color?.toLowerCase()] ?? s.color,
   }));
   const overrides: Availability["overrides"] = {};
@@ -176,7 +181,24 @@ export const useStore = create<Store>()(
         if (!prev) return;
         set({ ...prev, history: get().history.slice(0, -1), lastChange: null });
       },
-      upsertSubject: (s) => get().commit(tr("과목을 저장했어요"), { subjects: upsert(get().subjects, s) }),
+      upsertSubject: (s) => get().commit(tr("과목을 저장했어요"), { subjects: upsert(get().subjects, { ...s, semester: semesterOf(s) }) }),
+      archiveSubjects: (ids) => {
+        const set_ = new Set(ids), today = seoulToday();
+        if (!ids.length) return;
+        const tm = get().timer;
+        if (tm && set_.has(tm.subjectId)) get().stopTimer(today); // 재던 시간은 기록으로 남기고 멈춘다
+        get().commit(ids.length > 1 ? tr("과목 {n}개를 지난 학기로 보관했어요", { n: ids.length }) : tr("지난 학기로 보관했어요"), {
+          subjects: get().subjects.map((x) => (set_.has(x.id) ? { ...x, semester: semesterOf(x), archivedAt: today } : x)),
+        });
+      },
+      restoreSubject: (id, examDate) =>
+        get().commit(tr("현재 과목으로 다시 꺼냈어요"), {
+          subjects: get().subjects.map((x) => {
+            if (x.id !== id) return x;
+            const { archivedAt: _a, ...rest } = x;
+            return { ...rest, semester: semesterOf(x), ...(examDate ? { examDate } : {}) };
+          }),
+        }),
       removeSubject: (id) => {
         const taskIds = new Set(get().tasks.filter((t) => t.subjectId === id).map((t) => t.id));
         get().materials.filter((m) => m.subjectId === id).forEach((m) => del(m.id));
@@ -195,7 +217,7 @@ export const useStore = create<Store>()(
         const keep = new Set(tasks.map((t) => t.id));
         const removed = new Set(get().tasks.filter((t) => t.subjectId === s.id && !keep.has(t.id)).map((t) => t.id));
         get().commit(label, {
-          subjects: upsert(get().subjects, s),
+          subjects: upsert(get().subjects, { ...s, semester: semesterOf(s) }),
           tasks: [...get().tasks.filter((t) => t.subjectId !== s.id), ...tasks.map((t, i) => ({ ...t, order: i }))],
           logs: annotate(get().logs, get().tasks, removed, s.shortName),
           pins: get().pins.filter((p) => !removed.has(p.taskId)),
@@ -248,7 +270,7 @@ export const useStore = create<Store>()(
     }),
     {
       name: "study-planner",
-      version: 5,
+      version: 6,
       partialize: ({ history: _h, lastChange: _c, ...rest }) => rest,
       // 손대지 않은 예시만 있는데 다른 언어로 만들어졌으면 지금 언어의 예시로 바꾼다 (고친 과목은 sample이 없어 그대로)
       merge: (persisted, current) => {
@@ -260,8 +282,9 @@ export const useStore = create<Store>()(
         return p;
       },
       migrate: (persisted, version) => {
-        if (version >= 5) return persisted as Store;
+        if (version >= 6) return persisted as Store;
         const p = persisted as Store;
+        if (version === 5) return { ...p, subjects: p.subjects.map((s) => ({ ...s, semester: semesterOf(s) })) }; // 6: 학기만 채운다
         return { ...p, ...migrateData(p) };
       },
     },

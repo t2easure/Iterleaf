@@ -4,7 +4,7 @@ import { StateCard } from "./States";
 import { RetroList } from "./Review";
 import { addDays, hoursFor, weekday, type Schedule } from "@/lib/scheduler";
 import { useStore } from "@/lib/store";
-import { fmtH, fmtMD, wdName } from "@/lib/format";
+import { fmtH, fmtMD, semesterLabel, semesterOf, wdName } from "@/lib/format";
 import type { ProgressLog, Task } from "@/lib/types";
 import { Dot, Icon, tint, ui } from "./ui";
 import { RecordSheet, TaskPicker } from "./sheets";
@@ -14,13 +14,16 @@ const WEEK = isEn ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", 
 const monthName = (y: number, m: number, month: "short" | "long") => new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(locale, { month, ...(month === "long" && { year: "numeric" }), timeZone: "UTC" });
 
 export default function Records({ schedule, today }: { schedule: Schedule; today: string }) {
-  const { logs, tasks, subjects, availability } = useStore();
+  const { logs: allLogs, tasks, subjects, availability } = useStore();
+  const [sem, setSem] = useState(""); // 학기 필터 (빈 값이면 전체 합산)
+  const sems = [...new Set(subjects.map((s) => semesterOf(s)))].sort().reverse();
   const [edit, setEdit] = useState<ProgressLog | null>(null);
   const [picking, setPicking] = useState(false);
   const [recordFor, setRecordFor] = useState<Task | null>(null);
   const task = (id: string) => tasks.find((t) => t.id === id);
   // 지운 공부 항목·과목의 기록도 남겨 둔 이름으로 보여 준다
   const subOf = (l: ProgressLog) => subjects.find((s) => s.id === task(l.taskId)?.subjectId) ?? subjects.find((s) => s.shortName === l.subjectName);
+  const logs = sem ? allLogs.filter((l) => { const s = subOf(l); return !!s && semesterOf(s) === sem; }) : allLogs;
   const titleOf = (l: ProgressLog) => task(l.taskId)?.title ?? l.taskTitle ?? t("삭제된 공부 항목");
   const sum = (xs: ProgressLog[]) => xs.reduce((a, l) => a + l.hoursSpent, 0);
   const total = sum(logs);
@@ -61,6 +64,12 @@ export default function Records({ schedule, today }: { schedule: Schedule; today
     <div className="mx-auto max-w-[1160px] space-y-10">
       <header className="flex flex-wrap items-end gap-x-12 gap-y-4">
         <h1 className={`${ui.h1} mr-auto`}>{t("공부 기록")}</h1>
+        {sems.length > 1 && (
+          <select className={`${ui.input} h-9 w-auto self-center`} value={sem} onChange={(e) => setSem(e.target.value)} aria-label={t("학기")}>
+            <option value="">{t("전체 학기")}</option>
+            {sems.map((x) => <option key={x} value={x}>{semesterLabel(x)}</option>)}
+          </select>
+        )}
         <dl className="flex gap-10">
           {[[t("오늘"), fmtH(todayH), true], [t("최근 7일"), fmtH(weekH)], [t("누적"), fmtH(total)]].map(([k, v, acc]) => (
             <div key={k as string}>

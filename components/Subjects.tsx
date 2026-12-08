@@ -8,7 +8,7 @@ import { useFlip } from "@/lib/flip";
 import { useEffect, useRef, useState } from "react";
 import { addDays, orderedTasks, type Schedule } from "@/lib/scheduler";
 import { uid, useStore } from "@/lib/store";
-import { dday, fmtDayLong, fmtH, fmtMD, KIND, wdName } from "@/lib/format";
+import { dday, fmtDayLong, fmtH, fmtMD, KIND, semesterLabel, semesterOf, wdName } from "@/lib/format";
 import type { Subject, Task } from "@/lib/types";
 import { Bar, CountUp, Dot, Drawer, Icon, Ring, tint, ui } from "./ui";
 import { MaterialBox } from "./Materials";
@@ -30,8 +30,19 @@ function stats(s: Subject, tasks: Task[], schedule: Schedule) {
 }
 
 export default function Subjects({ schedule, today, selected, onSelect }: { schedule: Schedule; today: string; selected: string | null; onSelect: (id: string) => void }) {
-  const { subjects, tasks } = useStore();
-  const sorted = [...subjects].sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const { subjects, tasks, logs, archiveSubjects } = useStore();
+  const sorted = subjects.filter((s) => !s.archivedAt).sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const past = subjects.filter((s) => s.archivedAt);
+  const [view, setView] = useState<"current" | "past">("current");
+  const [pastSel, setPastSel] = useState<string | null>(null);
+  // 학기별로 묶기 (최근 학기 먼저)
+  const groups = [...new Set(past.map((s) => semesterOf(s)))].sort().reverse().map((sem) => ({ sem, list: past.filter((s) => semesterOf(s) === sem).sort((a, b) => a.examDate.localeCompare(b.examDate)) }));
+  const subOfTask = new Map(tasks.map((x) => [x.id, x.subjectId]));
+  const hoursOf = (s: Subject) => logs.reduce((a, l) => a + ((subOfTask.get(l.taskId) ?? (l.subjectName === s.shortName ? s.id : "")) === s.id ? l.hoursSpent : 0), 0);
+  // 한 학기 시험이 모두 끝났으면 그 학기 과목을 한 번에 보관하는 줄 (팝업 없이 목록 아래 한 줄)
+  const endedSem = [...new Set(sorted.map((s) => semesterOf(s)))].find((sem) => sorted.filter((s) => semesterOf(s) === sem).every((s) => s.examDate < today));
+  const ended = endedSem ? sorted.filter((s) => semesterOf(s) === endedSem) : [];
+  const pastCur = past.find((s) => s.id === pastSel);
   const PALETTE = ["#cf7a6d", "#cfa258", "#5f9e85", "#6d8ec3", "#9a85c6", "#8a8f99"];
   const blank = (): Subject => ({ id: uid(), name: "", shortName: "", examDate: addDays(today, 14), color: PALETTE.find((c) => !subjects.some((s) => s.color === c)) ?? PALETTE[subjects.length % PALETTE.length] });
   const [draft, setDraft] = useState<Subject | null>(() => (subjects.length ? null : blank())); // 과목이 없으면 바로 추가 화면
@@ -41,10 +52,49 @@ export default function Subjects({ schedule, today, selected, onSelect }: { sche
     <div className="mx-auto max-w-[1080px] space-y-6">
       <header className="flex items-center gap-3">
         <h1 className={ui.h1}>{t("과목")}</h1>
-        <button className={`${ui.secondary} ml-auto`} onClick={() => setDraft(blank())}>
+        <button className={`${ui.secondary} ml-auto`} onClick={() => { setView("current"); setDraft(blank()); }}>
           <Icon name="plus" className="h-4 w-4" />{t("과목 추가")}
         </button>
       </header>
+      {past.length > 0 && (
+        <div className="flex w-fit gap-0.5 rounded-xl bg-surface p-1" role="tablist" aria-label={t("현재 과목과 지난 학기")}>
+          {(["current", "past"] as const).map((v) => (
+            <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
+              className={`h-8 rounded-lg px-3.5 text-[13.5px] font-semibold transition-colors ${view === v ? "bg-paper text-neutral-900 shadow-soft" : "text-neutral-500 hover:text-neutral-800"}`}>
+              {v === "current" ? t("현재 과목") : t("지난 학기 {n}", { n: past.length })}
+            </button>
+          ))}
+        </div>
+      )}
+      {view === "past" && past.length > 0 ? (
+        <>
+          <div className="space-y-2">
+            {groups.map((g, gi) => (
+              <details key={g.sem} open={gi === 0} className="group/sem rounded-2xl bg-surface px-4 py-2.5">
+                <summary className="flex cursor-pointer list-none items-center gap-2 py-1 text-[14px] font-bold">
+                  <Icon name="chevronRight" className="h-4 w-4 text-neutral-400 transition-transform group-open/sem:rotate-90" />
+                  {semesterLabel(g.sem)}<span className="text-[12.5px] font-medium text-neutral-400">{t("과목 {n}개", { n: g.list.length })}</span>
+                </summary>
+                <ul className="mt-1 divide-y divide-neutral-200/70">
+                  {g.list.map((s) => (
+                    <li key={s.id}>
+                      <button onClick={() => setPastSel(pastSel === s.id ? null : s.id)} aria-expanded={pastSel === s.id}
+                        className={`flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-left text-[14px] transition-colors hover:bg-paper ${pastSel === s.id ? "bg-paper" : ""}`}>
+                        <Dot color={s.color} className="h-2.5 w-2.5" />
+                        <span className="min-w-0 flex-1 truncate font-semibold">{s.name}</span>
+                        <span className="shrink-0 text-[12.5px] tabular-nums text-neutral-500">{t("{date} 시험", { date: fmtMD(s.examDate) })}</span>
+                        <span className="w-20 shrink-0 text-right text-[13px] font-semibold tabular-nums">{fmtH(Math.round(hoursOf(s) * 2) / 2)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
+          {pastCur && <SubjectDetail key={pastCur.id} subject={pastCur} schedule={schedule} today={today} onDone={() => setPastSel(null)} />}
+        </>
+      ) : (
+      <>
       {/* 과목 바꾸기: 사이드바와 겹치지 않게 작은 탭 한 줄 (사이드바가 숨는 좁은 화면에서도 쓸 수 있게) */}
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist" aria-label={t("과목")}>
         {sorted.map((s) => {
@@ -60,10 +110,20 @@ export default function Subjects({ schedule, today, selected, onSelect }: { sche
           );
         })}
       </div>
+      {ended.length > 0 && !draft && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-neutral-500">
+          {t("{sem} 시험이 모두 끝났어요.", { sem: semesterLabel(endedSem!) })}
+          <button className="font-semibold text-accent hover:underline" onClick={() => { if (confirm(t("{names}를 지난 학기로 보관할까요? 자료와 기록은 그대로 남고, 언제든 다시 꺼낼 수 있어요.", { names: ended.map((s) => s.shortName).join(", ") }))) { archiveSubjects(ended.map((s) => s.id)); setView("past"); } }}>
+            {t("과목 {n}개 지난 학기로 보관", { n: ended.length })}
+          </button>
+        </p>
+      )}
       <div>
         {draft ? <SubjectDetail key={draft.id} subject={draft} isNew schedule={schedule} today={today} onDone={(id) => { setDraft(null); if (id) onSelect(id); }} />
           : current && <SubjectDetail key={current.id} subject={current} schedule={schedule} today={today} onDone={() => {}} />}
       </div>
+      </>
+      )}
     </div>
   );
 }
@@ -72,7 +132,8 @@ type Draft = Task & { est: string; pct: string };
 
 function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: Subject; isNew?: boolean; schedule: Schedule; today: string; onDone: (id?: string) => void }) {
   const listRef = useRef<HTMLUListElement>(null);
-  const { tasks, materials, saveSubject, removeSubject } = useStore();
+  const { tasks, materials, saveSubject, removeSubject, archiveSubjects, restoreSubject } = useStore();
+  const [restoring, setRestoring] = useState<string | null>(null); // 다시 꺼낼 때 고를 새 시험일
   const [editing, setEditing] = useState(!!isNew);
   const [s, setS] = useState(subject);
   const [list, setList] = useState<Draft[]>([]);
@@ -157,10 +218,11 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
     <section className="animate-fade @container min-w-0">
       <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
         {editing ? (
-          <div className="grid flex-1 grid-cols-2 gap-2 @xl:grid-cols-[1fr_120px_150px_80px]">
+          <div className="grid flex-1 grid-cols-2 gap-2 @xl:grid-cols-[1fr_120px_150px_110px_80px]">
             <label className="text-[12px] text-neutral-500">{t("과목명")}<input className={`${ui.input} mt-0.5`} value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} placeholder={t("예: 데이터베이스")} /></label>
             <label className="text-[12px] text-neutral-500">{t("짧은 이름")}<input className={`${ui.input} mt-0.5`} value={s.shortName} onChange={(e) => setS({ ...s, shortName: e.target.value })} placeholder={t("예: 선대")} /></label>
             <label className="text-[12px] text-neutral-500">{t("시험일")}<input type="date" className={`${ui.input} mt-0.5`} value={s.examDate} onChange={(e) => setS({ ...s, examDate: e.target.value })} /></label>
+            <label className="text-[12px] text-neutral-500" title={t("예: 2026-2, 여름 계절학기")}>{t("학기")}<input className={`${ui.input} mt-0.5`} value={semesterOf(s)} onChange={(e) => setS({ ...s, semester: e.target.value })} /></label>
             <label className="text-[12px] text-neutral-500">{t("색상")}<input type="color" className="mt-0.5 h-9 w-full cursor-pointer rounded-lg bg-paper p-1 shadow-soft" value={s.color} onChange={(e) => setS({ ...s, color: e.target.value })} /></label>
           </div>
         ) : (
@@ -172,7 +234,7 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
 </p>
           </div>
         )}
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {editing ? (
             <>
               {!isNew && <button className={ui.danger} onClick={() => confirm(t("'{name}' 과목을 지울까요? 공부 기록은 남아요.", { name: subject.name })) && (removeSubject(subject.id), onDone())}>{t("과목 삭제")}</button>}
@@ -185,11 +247,29 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
               <button className={ui.secondary} onClick={() => setEstOpen(true)}>{t("자료로 시간 계산")}</button>
               <button className={ui.secondary} onClick={() => setShowFiles(!showFiles)} aria-expanded={showFiles}><Icon name="folder" className="h-4 w-4" />{t("자료함")}{files ? ` ${files}` : ""}</button>
               <button className={ui.secondary} onClick={startEdit}><Icon name="pencil" className="h-4 w-4" />{t("수정")}</button>
+              {!subject.archivedAt && subject.examDate < today && (
+                <button className={ui.ghost} onClick={() => archiveSubjects([subject.id])} title={t("자료·기록은 그대로 두고 오늘 할 일과 일정에서 빼요")}><Icon name="folder" className="h-4 w-4" />{t("지난 학기로 보관")}</button>
+              )}
             </>
           )}
         </div>
       </div>
 
+      {!editing && subject.archivedAt && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-surface px-3.5 py-2.5 text-[13.5px] text-neutral-600">
+          <span className="min-w-0 flex-1">{t("{sem}에 보관한 과목이에요. 자료·질문·퀴즈는 그대로 쓸 수 있고, 일정에는 들어가지 않아요.", { sem: semesterLabel(semesterOf(subject)) })}</span>
+          <button className={ui.ghost} onClick={() => useSide.setState({ chatSubject: subject.id, chatOpen: true })}><Icon name="chat" className="h-4 w-4" />{t("질문하기")}</button>
+          {restoring === null ? (
+            <button className={ui.secondary} onClick={() => (subject.examDate < today ? setRestoring(addDays(today, 14)) : restoreSubject(subject.id))}>{t("다시 꺼내기")}</button>
+          ) : (
+            <span className="flex flex-wrap items-center gap-1.5">
+              <label className="flex items-center gap-1 text-[12.5px]">{t("새 시험일")}<input type="date" min={addDays(today, 1)} className={`${ui.input} ml-1 h-8 w-40`} value={restoring} onChange={(e) => setRestoring(e.target.value)} /></label>
+              <button className={ui.primary} disabled={!restoring || restoring <= today} onClick={() => { restoreSubject(subject.id, restoring); onDone(); }}>{t("꺼내기")}</button>
+              <button className={ui.ghost} onClick={() => { restoreSubject(subject.id); onDone(); }}>{t("시험일 그대로")}</button>
+            </span>
+          )}
+        </div>
+      )}
       {!editing && (
         // 요약: 카드 없이 한 줄 (시험까지 D-day는 제목 아래와 탭에 이미 있어 뺀다)
         <dl className="mt-5 flex flex-wrap items-baseline gap-x-10 gap-y-3 border-y border-neutral-200/70 py-3.5">

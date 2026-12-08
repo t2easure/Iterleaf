@@ -50,7 +50,7 @@ export default function App() {
   const side = useSide(useShallow((s) => ({ wrong: s.wrong, memos: s.memos, panel: s.panel, sideW: s.sideW, planOpen: s.planOpen, planBusy: s.planBusy, planUnread: s.planUnread, chatOpen: s.chatOpen, show: s.show, toggleChat: s.toggleChat })));
   const aiName = useAIName((s) => s.name);
   useEffect(() => { if (canMakeNotes()) loadAIName(); }, []);
-  const upcoming = [...subjects].filter((s) => s.examDate >= today).sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const upcoming = [...subjects].filter((s) => s.examDate >= today && !s.archivedAt).sort((a, b) => a.examDate.localeCompare(b.examDate));
   const pickColor = (s?: { color: string }) => s?.color ?? "var(--color-accent)";
   const selSub = subjects.find((s) => s.id === subjectSel) ?? upcoming[0];
   // 색 번짐: 기본은 Iterleaf 보라. 과목 화면에서만 지금 보는 과목 색 (뜻이 분명할 때만 과목 색을 쓴다)
@@ -175,7 +175,7 @@ export default function App() {
     const m = st.materials.find((x) => x.id === t.pages!.materialId);
     setQuizOffer({ subjectId: t.subjectId, title: t.title, from: Math.min(from, log.pageReached), to: log.pageReached, material: m?.fileName || m?.title || "" });
   };
-  const sorted = [...subjects].sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const sorted = subjects.filter((s) => !s.archivedAt).sort((a, b) => a.examDate.localeCompare(b.examDate)); // 지난 학기로 보관한 과목은 사이드바에서 뺀다
 
   return (
     <div className={`min-h-dvh transition-[background-color] duration-[1200ms] lg:pl-[228px] ${side.panel ? "lg:pr-[calc(var(--side)+10px)]" : ""}`}

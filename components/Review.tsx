@@ -17,7 +17,11 @@ const FEELS = isEn ? ["Bombed", "Not great", "OK", "Good", "Nailed it"] : ["망�
 export function TodayReview({ today }: { today: string }) {
   const { subjects, materials } = useStore();
   // 열 때 정한 5개를 그대로 들고 간다 (맞혀서 졸업하면 오답 목록에서 빠지므로)
-  const [items] = useState(() => useSide.getState().wrong.filter((w) => !w.due || w.due <= today).slice(0, 5));
+  // 지난 학기로 보관한 과목의 오답은 저절로 다시 내지 않는다 (과목 질문하기에서 직접 복습은 그대로 됨)
+  const [items] = useState(() => {
+    const off = new Set(useStore.getState().subjects.filter((x) => x.archivedAt).map((x) => x.id));
+    return useSide.getState().wrong.filter((w) => (!w.due || w.due <= today) && !off.has(w.subjectId)).slice(0, 5);
+  });
   const ids = items.map((w) => w.id);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -73,9 +77,9 @@ export function TodayReview({ today }: { today: string }) {
 
 /** 시험이 끝난 과목: 어땠는지 한 줄과 예상·실제 시간을 남긴다 (다음 학기 시간 추정에 쓴다) */
 export function ExamRetro({ today }: { today: string }) {
-  const { subjects, tasks, logs } = useStore();
+  const { subjects, tasks, logs, archiveSubjects } = useStore();
   const retros = useSide((s) => s.retros);
-  const s = subjects.find((x) => x.examDate < today && x.examDate >= addDays(today, -3) && !retros.some((r) => r.subjectId === x.id));
+  const s = subjects.find((x) => !x.archivedAt && x.examDate < today && x.examDate >= addDays(today, -3) && !retros.some((r) => r.subjectId === x.id));
   const [feel, setFeel] = useState(0);
   const [note, setNote] = useState("");
   if (!s) return null;
@@ -92,7 +96,9 @@ export function ExamRetro({ today }: { today: string }) {
             className={`h-8 rounded-full px-3 text-[13px] font-medium transition-colors ${feel === k + 1 ? "bg-neutral-900 text-white" : "bg-paper text-neutral-600 shadow-soft hover:text-neutral-900"}`}>{x}</button>
         ))}
         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("한 줄 (다음엔 이렇게 하자)")} aria-label={t("시험 회고 한 줄")} className={`${ui.input} h-8 min-w-40 flex-1`} />
-        <button className={ui.primary} disabled={!feel} onClick={save}>{t("남기기")}</button>
+        <button className={ui.secondary} disabled={!feel} onClick={save}>{t("남기기")}</button>
+        {/* 중간고사 뒤 기말이 남았을 수 있어 보관은 고를 때만 */}
+        <button className={ui.primary} disabled={!feel} onClick={() => { save(); archiveSubjects([s.id]); }} title={t("자료·기록은 그대로 두고 오늘 할 일과 일정에서 빼요")}>{t("남기고 지난 학기로 보관")}</button>
       </div>
     </section>
   );

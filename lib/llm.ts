@@ -22,7 +22,7 @@ export function buildPrompt(p: {
   materials: Material[]; memo: string; oneShot?: boolean;
   chat?: { role: "user" | "assistant"; text: string }[]; // 앱 안 채팅: 지금까지의 대화 (마지막이 내가 방금 한 말)
 }) {
-  const subs = [...p.subjects].sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const subs = p.subjects.filter((s) => !s.archivedAt).sort((a, b) => a.examDate.localeCompare(b.examDate));
   const title = (id: string) => p.tasks.find((t) => t.id === id)?.title ?? id;
   const lines = [
     "너는 내 시험기간 공부 계획을 조정하는 조교야. 이 Project에 올린 필기본·정리 문서의 내용을 보고 판단해줘.",

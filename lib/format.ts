@@ -41,3 +41,15 @@ export function parseHours(s: string): number | null {
   if (h || m) return (h ? +h[1] : 0) + (m ? +m[1] / 60 : 0);
   return /^\d+(?:\.\d+)?$/.test(x) ? +x : null;
 }
+
+/** 시험일로 학기 추정: 3~8월 1학기, 9~12월 2학기, 1~2월은 전 해 2학기 ("2026-2") */
+export function semesterOf(s: { examDate: string; semester?: string }) {
+  if (s.semester) return s.semester;
+  const y = +s.examDate.slice(0, 4), m = +s.examDate.slice(5, 7);
+  return m >= 3 && m <= 8 ? `${y}-1` : `${m <= 2 ? y - 1 : y}-2`;
+}
+/** "2026-2" → "2026년 2학기". 직접 붙인 이름(계절학기 등)은 그대로 */
+export function semesterLabel(sem: string) {
+  const m = /^(\d{4})-([12])$/.exec(sem);
+  return m ? t("{y}년 {n}학기", { y: m[1], n: m[2] }) : sem;
+}

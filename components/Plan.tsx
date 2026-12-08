@@ -252,7 +252,7 @@ function Calendar({ dates, info, schedule, today, range, vis, onOpen }: {
 /** 세로: 과목, 가로: 날짜. 칸 = 그날 그 과목에 배정된 시간 */
 function Timeline({ dates, info, today, vis, onOpen }: { dates: string[]; info: Map<string, DayInfo>; today: string; vis: (s: string) => boolean; onOpen: (d: string) => void }) {
   const { subjects } = useStore();
-  const rows = [...subjects].sort((a, b) => a.examDate.localeCompare(b.examDate)).filter((s) => vis(s.id) && s.examDate >= today);
+  const rows = [...subjects].sort((a, b) => a.examDate.localeCompare(b.examDate)).filter((s) => vis(s.id) && s.examDate >= today && !s.archivedAt);
   return (
     <section className="overflow-x-auto rounded-2xl bg-paper p-2 shadow-soft">
       <table className="w-full border-collapse text-sm">

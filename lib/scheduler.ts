@@ -31,7 +31,7 @@ export function planKey(i: Omit<ScheduleInput, "baseline" | "locked">) {
   const json = JSON.stringify([
     RULES,
     i.today,
-    i.subjects.map((s) => [s.id, s.examDate]),
+    i.subjects.map((s) => (s.archivedAt ? [s.id, s.examDate, 1] : [s.id, s.examDate])), // 보관하지 않은 과목은 예전 지문 그대로 (저장한 일정 유지)
     i.tasks.map((t) => [t.id, t.subjectId, t.estHours, t.doneFraction, t.order, t.kind]),
     i.availability,
     (i.pins ?? []).map((p) => [p.taskId, p.date, p.hours]),
@@ -326,13 +326,13 @@ export function buildSchedule(input: ScheduleInput): Schedule {
   for (const [sid, h] of Object.entries(input.extraReview ?? {})) {
     const s = subjects.find((x) => x.id === sid);
     const rv = orderedTasks(tasks, sid).filter((t) => t.kind === "review" && t.doneFraction < 1).at(-1);
-    if (!s || s.examDate <= today || !rv || !(h > 0)) continue;
+    if (!s || s.archivedAt || s.examDate <= today || !rv || !(h > 0)) continue;
     remaining[rv.id] += h;
     extraNotes.push(tr("{sub} 오답·메모가 쌓여 '{title}'에 {h}시간을 더 넣었어요.", { sub: s.shortName, title: rv.title, h }));
   }
 
-  // 시험이 오늘이거나 지난 과목은 더 배치하지 않는다
-  const subs = subjects.filter((s) => s.examDate > today).sort((a, b) => a.examDate.localeCompare(b.examDate));
+  // 시험이 오늘이거나 지난 과목, 지난 학기로 보관한 과목은 더 배치하지 않는다
+  const subs = subjects.filter((s) => s.examDate > today && !s.archivedAt).sort((a, b) => a.examDate.localeCompare(b.examDate));
   const lastExam = subs.at(-1)?.examDate ?? today;
   const dates: string[] = [];
   for (let d = today; d <= lastExam; d = addDays(d, 1)) dates.push(d);
@@ -381,6 +381,7 @@ export function buildSchedule(input: ScheduleInput): Schedule {
     const task = tasks.find((x) => x.id === p.taskId);
     const sub = subjects.find((x) => x.id === task?.subjectId);
     const what = task ? `${sub?.shortName ?? ""} '${task.title}'` : tr("없는 공부 항목");
+    if (sub?.archivedAt) continue; // 보관한 과목의 고정은 지우지 않고 쉬게 둔다 (복원하면 다시 쓰임)
     if (!task || !sub) { pinConflicts.push(tr("{date} 고정: 공부 항목을 찾을 수 없어 넣지 않았어요.", { date: md(p.date) })); continue; }
     if (p.date >= sub.examDate) { pinConflicts.push(tr("{date} {what} 고정: {sub} 시험({exam}) 당일이나 그 뒤라 넣지 않았어요.", { date: md(p.date), what, sub: sub.shortName, exam: md(sub.examDate) })); continue; }
     if (!(p.hours > 0) || !Number.isFinite(p.hours)) { pinConflicts.push(tr("{date} {what} 고정: 시간이 올바르지 않아 넣지 않았어요.", { date: md(p.date), what })); continue; }

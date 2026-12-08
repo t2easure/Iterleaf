@@ -38,7 +38,7 @@ export function TimerPanel({ schedule, today }: { schedule: Schedule; today: str
   const subOfLog = (taskId: string) => tasks.find((t) => t.id === taskId)?.subjectId;
   const secBy = (sid: string) => todayLogs.filter((l) => subOfLog(l.taskId) === sid).reduce((a, l) => a + l.hoursSpent * 3600, 0) + (timer?.subjectId === sid ? running : 0);
   const total = todayLogs.reduce((a, l) => a + l.hoursSpent * 3600, 0) + running;
-  const open = [...subjects].filter((s) => s.examDate > today).sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const open = [...subjects].filter((s) => s.examDate > today && !s.archivedAt).sort((a, b) => a.examDate.localeCompare(b.examDate));
   const runTask = timer && tasks.find((t) => t.id === timer.taskId);
 
   return (
