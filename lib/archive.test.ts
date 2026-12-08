@@ -62,3 +62,32 @@ describe("지난 학기 보관", () => {
     expect(sch.days.flatMap((d) => d.slots.map((x) => x.taskId))).toContain("a1");
   });
 });
+
+describe("다음 시험 준비도·회고는 앞 시험 몫을 섞지 않는다", () => {
+  it("넘어갈 때의 진행률을 빼고, 그 뒤 퀴즈만 센다", async () => {
+    const { readiness, examShare } = await import("./session");
+    const prevDate = addDays(today, -3);
+    const ts: Task[] = [
+      { id: "m1", subjectId: "a", title: "중간 범위", estHours: 4, doneFraction: 1, order: 0, kind: "study" },
+      { id: "f1", subjectId: "a", title: "기말 범위", estHours: 4, doneFraction: 0.5, order: 1, kind: "study" },
+    ];
+    const prev = { date: prevDate, base: { m1: 1, f1: 0 } };
+    const old = new Date(Date.now() - 6 * 864e5).toISOString(), now = new Date().toISOString();
+    const chats = { a: [
+      { at: old, quiz: [0, 1, 2, 3].map(() => ({ answer: 0, picked: 0 })) }, // 중간고사 때 4문제 다 맞힘
+      { at: now, quiz: [0, 1, 2].map(() => ({ answer: 0, picked: 1 })) }, // 기말 범위 3문제 다 틀림
+    ] };
+    expect(examShare("a", ts, prev)).toMatchObject({ planned: 4, progress: 0.5 });
+    const r = readiness("a", ts, chats, prev);
+    expect(r.progress).toBe(0.5);
+    expect(r.acc).toBe(0);
+    expect(r.answered).toBe(3);
+    // 앞 시험이 없으면 예전과 같이 전체
+    expect(readiness("a", ts, chats).progress).toBe(0.75);
+  });
+  it("다음 시험으로 넘어가면 그때 항목별 진행률을 남긴다", () => {
+    useStore.setState({ subjects: [{ ...subjects[0], examDate: addDays(today, -1) }], tasks: [{ ...tasks[0], doneFraction: 0.8 }], logs: [], pins: [], timer: null, history: [] });
+    useStore.getState().nextExam("a", "기말고사", addDays(today, 9), "중간고사");
+    expect(useStore.getState().subjects[0].pastExams?.[0].base).toEqual({ a1: 0.8 });
+  });
+});

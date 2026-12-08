@@ -197,7 +197,7 @@ export const useStore = create<Store>()(
         get().commit(tr("{name} 준비를 시작했어요", { name }), {
           subjects: get().subjects.map((x) => (x.id !== id ? x : {
             ...x, semester: semesterOf(x), examName: name, examDate: date,
-            pastExams: [...(x.pastExams ?? []), { name: prevName, date: x.examDate }],
+            pastExams: [...(x.pastExams ?? []), { name: prevName, date: x.examDate, base: Object.fromEntries(get().tasks.filter((t) => t.subjectId === id).map((t) => [t.id, t.doneFraction])) }],
           })),
         }),
       restoreSubject: (id, examDate) =>

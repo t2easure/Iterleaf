@@ -93,7 +93,7 @@ export function ExamRail({ today, subjects }: { today: string; subjects: Subject
         <span className="absolute left-1/2 top-[32px] -translate-x-1/2 whitespace-nowrap text-[11.5px] font-bold text-accent">{t("오늘")}</span>
       </span>
       {live.map((s, k) => {
-        const r = readiness(s.id, tasks, chats).score;
+        const r = readiness(s.id, tasks, chats, s.pastExams?.at(-1)).score;
         const C = 2 * Math.PI * 13;
         const n = Math.round((Date.parse(s.examDate) - Date.parse(today)) / 864e5);
         return (

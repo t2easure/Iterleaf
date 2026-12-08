@@ -173,7 +173,7 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
   useFlip(listRef, st.list.map((t) => t.id).join()); // 순서 바꾸기·추가·삭제가 미끄러지듯
   const files = materials.filter((m) => m.subjectId === subject.id).length;
   const chats = useSide((x) => x.chats);
-  const rd = readiness(subject.id, tasks, chats);
+  const rd = readiness(subject.id, tasks, chats, subject.pastExams?.at(-1)); // 앞 시험 몫은 빼고 지금 시험만
   // 단원(공부 항목)별 퀴즈 정답률: 문제의 근거 쪽이 항목의 쪽 범위에 들면 그 항목 몫
   const ch = chapterStats(tasks.filter((t) => t.subjectId === subject.id), materials, (chats[subject.id] ?? []).flatMap((m) => m.quiz ?? []));
   const weak = Object.entries(ch).filter(([, v]) => v.total >= 2 && v.right / v.total < 0.6).sort((a, b) => a[1].right / a[1].total - b[1].right / b[1].total);

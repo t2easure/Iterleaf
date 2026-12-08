@@ -1,4 +1,5 @@
 import type { Material, ProgressLog, Task } from "./types";
+import { seoulToday } from "./scheduler";
 
 /** 공부 항목의 자료: 쪽 범위로 연결된 자료 → 항목에 연결된 첫 자료 */
 export function materialFor(task: Task, materials: Material[]) {
@@ -13,16 +14,23 @@ export function resumePage(task: Task, logs: Pick<ProgressLog, "id" | "taskId" |
   return Math.min(task.pages.end, Math.max(task.pages.start, Math.max(...reached)));
 }
 
-type QuizMsg = { quiz?: { answer: number; picked?: number }[] };
+type QuizMsg = { at?: string; quiz?: { answer: number; picked?: number }[] };
+type Prev = { date: string; base?: Record<string, number> };
+/** 지금 시험 몫만 세기: 앞 시험(prev)이 있으면 그때 끝나 있던 진행률을 빼고, 그 뒤 날짜의 퀴즈·기록만 쓴다 */
+export function examShare(subjectId: string, tasks: Task[], prev?: Prev) {
+  const list = tasks.filter((t) => t.subjectId === subjectId);
+  const base = (id: string) => Math.min(1, prev?.base?.[id] ?? 0);
+  const planned = list.reduce((a, t) => a + t.estHours * (1 - base(t.id)), 0); // 이번 시험에 남아 있던 분량
+  const done = list.reduce((a, t) => a + t.estHours * Math.max(0, t.doneFraction - base(t.id)), 0);
+  return { list, planned, progress: planned ? done / planned : 0, since: prev?.date };
+}
 /**
  * 시험 준비도(0~1): 공부 진행률에 퀴즈 정답률을 섞는다.
  * 답한 문제가 3개 미만이면 진행률만 쓴다. 최근 답한 20문제 기준.
  */
-export function readiness(subjectId: string, tasks: Task[], chats: Record<string, QuizMsg[]>) {
-  const list = tasks.filter((t) => t.subjectId === subjectId);
-  const est = list.reduce((a, t) => a + t.estHours, 0);
-  const progress = est ? list.reduce((a, t) => a + t.estHours * t.doneFraction, 0) / est : 0;
-  const answered = (chats[subjectId] ?? []).flatMap((m) => m.quiz ?? []).filter((q) => q.picked !== undefined).slice(-20);
+export function readiness(subjectId: string, tasks: Task[], chats: Record<string, QuizMsg[]>, prev?: Prev) {
+  const { progress, since } = examShare(subjectId, tasks, prev);
+  const answered = (chats[subjectId] ?? []).filter((m) => !since || (!!m.at && seoulToday(Date.parse(m.at)) > since)).flatMap((m) => m.quiz ?? []).filter((q) => q.picked !== undefined).slice(-20);
   const acc = answered.length >= 3 ? answered.filter((q) => q.picked === q.answer).length / answered.length : null;
   return { progress, acc, answered: answered.length, score: acc == null ? progress : 0.65 * progress + 0.35 * acc };
 }

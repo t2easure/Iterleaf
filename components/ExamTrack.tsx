@@ -37,7 +37,7 @@ export function ExamTrack({ schedule, today, go }: { schedule: Schedule; today: 
           <span className="text-[12.5px] font-semibold text-accent">{t("오늘")} · {fmtMD(today)} {wdName(today)}</span>
         </li>
         {live.map((s, k) => {
-          const r = readiness(s.id, tasks, chats).score;
+          const r = readiness(s.id, tasks, chats, s.pastExams?.at(-1)).score;
           const left = orderedTasks(tasks, s.id).reduce((a, x) => a + (schedule.remaining[x.id] ?? 0), 0);
           const n = daysBetween(today, s.examDate);
           const gap = daysBetween(k ? live[k - 1].examDate : today, s.examDate);
