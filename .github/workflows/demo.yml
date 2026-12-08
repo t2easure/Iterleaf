@@ -25,6 +25,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm test # 테스트가 하나라도 실패하면 여기서 멈춰 배포하지 않는다
       - run: npm run build:html
       - run: mkdir -p site && cp share/study-planner.html site/index.html
       - uses: actions/upload-pages-artifact@v3
