@@ -8,6 +8,7 @@ export type Subject = {
   mainMaterialId?: string; // 주로 공부하는 자료 ('어디까지 했어요?'와 '이어서 공부하기'의 기준)
   semester?: string; // "2026-2"처럼. 처음엔 시험일로 정하고, 그 뒤엔 시험일을 바꿔도 그대로 (직접 고칠 수 있음)
   archivedAt?: string; // 지난 학기로 보관한 날. 없으면 현재 과목
+  examDone?: string; // 시험 당일에 '시험 끝났어요'를 누른 날짜. 시험일과 같으면 그날 남은 공부를 더 넣지 않는다
   examName?: string; // 지금 준비하는 시험 이름 (예: 기말고사). 없으면 이름 없이 "시험"
   pastExams?: { name: string; date: string; base?: Record<string, number> }[]; // 같은 과목에서 이미 본 시험. base: 넘어갈 때 항목별 진행률 (다음 시험 준비도·회고는 그 뒤만 센다)
 };

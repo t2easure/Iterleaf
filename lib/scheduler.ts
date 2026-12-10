@@ -31,7 +31,8 @@ export function planKey(i: Omit<ScheduleInput, "baseline" | "locked">) {
   const json = JSON.stringify([
     RULES,
     i.today,
-    i.subjects.map((s) => (s.archivedAt ? [s.id, s.examDate, 1] : [s.id, s.examDate])), // 보관하지 않은 과목은 예전 지문 그대로 (저장한 일정 유지)
+    // 보관하지 않은 과목은 예전 지문 그대로 (저장한 일정 유지). 시험 당일엔 그 과목을 오늘에 넣으므로 지문을 바꿔 새로 짠다
+    i.subjects.map((s) => (s.archivedAt ? [s.id, s.examDate, 1] : s.examDate === i.today ? [s.id, s.examDate, s.examDone === i.today ? 3 : 2] : [s.id, s.examDate])),
     i.tasks.map((t) => [t.id, t.subjectId, t.estHours, t.doneFraction, t.order, t.kind]),
     i.availability,
     (i.pins ?? []).map((p) => [p.taskId, p.date, p.hours]),
@@ -70,6 +71,9 @@ export const daysBetween = (a: string, b: string) =>
 export const DAY_START_HOUR = 5;
 // 이 컴퓨터의 시간대 기준 오늘 (이름은 예전 그대로: 처음엔 서울 고정이었다)
 export const seoulToday = (now = Date.now()) => new Intl.DateTimeFormat("en-CA").format(new Date(now - DAY_START_HOUR * 3600_000));
+
+/** 아직 공부할 수 있는 과목: 시험 전이거나, 시험 당일인데 아직 시험을 보지 않았다 (시험이 오후면 오전에 공부한다) */
+export const canStudy = (s: Subject, today: string) => !s.archivedAt && (s.examDate > today || (s.examDate === today && s.examDone !== today));
 
 export const hoursFor = (a: Availability, d: string) =>
   a.overrides[d]?.hours ?? (isWeekend(d) ? a.weekend : a.weekday);
@@ -326,13 +330,14 @@ export function buildSchedule(input: ScheduleInput): Schedule {
   for (const [sid, h] of Object.entries(input.extraReview ?? {})) {
     const s = subjects.find((x) => x.id === sid);
     const rv = orderedTasks(tasks, sid).filter((t) => t.kind === "review" && t.doneFraction < 1).at(-1);
-    if (!s || s.archivedAt || s.examDate <= today || !rv || !(h > 0)) continue;
+    if (!s || !canStudy(s, today) || !rv || !(h > 0)) continue;
     remaining[rv.id] += h;
     extraNotes.push(tr("{sub} 오답·메모가 쌓여 '{title}'에 {h}시간을 더 넣었어요.", { sub: s.shortName, title: rv.title, h }));
   }
 
-  // 시험이 오늘이거나 지난 과목, 지난 학기로 보관한 과목은 더 배치하지 않는다
-  const subs = subjects.filter((s) => s.examDate > today && !s.archivedAt).sort((a, b) => a.examDate.localeCompare(b.examDate));
+  // 시험이 지난 과목, 지난 학기로 보관한 과목은 더 배치하지 않는다.
+  // 시험이 오늘인 과목은 '시험 끝났어요'를 누르기 전까지 오늘에만 넣는다 (앞날의 시험 당일에는 미리 넣지 않는다)
+  const subs = subjects.filter((s) => canStudy(s, today)).sort((a, b) => a.examDate.localeCompare(b.examDate));
   const lastExam = subs.at(-1)?.examDate ?? today;
   const dates: string[] = [];
   for (let d = today; d <= lastExam; d = addDays(d, 1)) dates.push(d);
@@ -362,7 +367,7 @@ export function buildSchedule(input: ScheduleInput): Schedule {
     tSub: flat.map((t) => subs.findIndex((s) => s.id === t.subjectId)),
     tKind: flat.map((t) => t.kind),
     subTasks: list.map((l) => l.map((t) => tIndex.get(t.id)!)),
-    ex: subs.map((s) => idx.get(s.examDate)!),
+    ex: subs.map((s) => idx.get(s.examDate)! + (s.examDate === today ? 1 : 0)), // 오늘이 시험이면 오늘까지
     need: flat.map((t) => units(remaining[t.id])),
     x: dates.map(() => flat.map(() => 0)),
     pin: dates.map(() => flat.map(() => 0)),
@@ -383,7 +388,7 @@ export function buildSchedule(input: ScheduleInput): Schedule {
     const what = task ? `${sub?.shortName ?? ""} '${task.title}'` : tr("없는 공부 항목");
     if (sub?.archivedAt) continue; // 보관한 과목의 고정은 지우지 않고 쉬게 둔다 (복원하면 다시 쓰임)
     if (!task || !sub) { pinConflicts.push(tr("{date} 고정: 공부 항목을 찾을 수 없어 넣지 않았어요.", { date: md(p.date) })); continue; }
-    if (p.date >= sub.examDate) { pinConflicts.push(tr("{date} {what} 고정: {sub} 시험({exam}) 당일이나 그 뒤라 넣지 않았어요.", { date: md(p.date), what, sub: sub.shortName, exam: md(sub.examDate) })); continue; }
+    if (p.date >= sub.examDate && !(p.date === today && canStudy(sub, today))) { pinConflicts.push(tr("{date} {what} 고정: {sub} 시험({exam}) 당일이나 그 뒤라 넣지 않았어요.", { date: md(p.date), what, sub: sub.shortName, exam: md(sub.examDate) })); continue; }
     if (!(p.hours > 0) || !Number.isFinite(p.hours)) { pinConflicts.push(tr("{date} {what} 고정: 시간이 올바르지 않아 넣지 않았어요.", { date: md(p.date), what })); continue; }
     if (seen.has(p.date + p.taskId)) { pinConflicts.push(tr("{date} {what} 고정이 두 번 있어 하나만 넣었어요.", { date: md(p.date), what })); continue; }
     seen.add(p.date + p.taskId);
@@ -554,7 +559,7 @@ export function validateSchedule(s: Pick<Schedule, "days" | "remaining">, input:
     for (const x of d.slots) {
       const t = task.get(x.taskId);
       if (!t || t.subjectId !== x.subjectId) out.push(tr("{date} 알 수 없는 공부 항목 {id}", { date: d.date, id: x.taskId }));
-      if (!(d.date < (exam.get(x.subjectId) ?? ""))) out.push(tr("{date} {name}: 시험 당일·이후 배치", { date: d.date, name: nm(x.taskId) }));
+      if (!(d.date < (exam.get(x.subjectId) ?? "")) && !(d.date === input.today && exam.get(x.subjectId) === d.date)) out.push(tr("{date} {name}: 시험 당일·이후 배치", { date: d.date, name: nm(x.taskId) }));
       if (x.hours <= 0 || (x.hours * 2) % 1) out.push(tr("{date} {name}: 30분 단위가 아님", { date: d.date, name: nm(x.taskId) }));
       placed.set(x.taskId, (placed.get(x.taskId) ?? 0) + x.hours);
     }
@@ -580,7 +585,7 @@ export function pinWarnings(input: ScheduleInput, pin: Pin): string[] {
   const sub = input.subjects.find((s) => s.id === task?.subjectId);
   const short = (id: string) => input.subjects.find((s) => s.id === id)?.shortName ?? id;
   if (!task || !sub) return [tr("공부 항목을 찾을 수 없어요.")];
-  if (pin.date >= sub.examDate) return [tr("{sub} 시험이 끝난 뒤라 넣을 수 없어요.", { sub: sub.shortName })];
+  if (pin.date >= sub.examDate && !(pin.date === input.today && canStudy(sub, input.today))) return [tr("{sub} 시험이 끝난 뒤라 넣을 수 없어요.", { sub: sub.shortName })];
   if (pin.date < input.today) return [tr("지난 날짜에는 넣을 수 없어요.")];
   const others = (input.pins ?? []).filter((p) => !(p.taskId === pin.taskId && p.date === pin.date));
   const before = buildSchedule({ ...input, pins: others });

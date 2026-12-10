@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { StateCard } from "./States";
 import { ExamRetro, PatternHint, TodayReview } from "./Review";
-import { addDays, extraForRemaining, hoursFor, orderedTasks, type Schedule } from "@/lib/scheduler";
+import { addDays, canStudy, extraForRemaining, hoursFor, orderedTasks, type Schedule } from "@/lib/scheduler";
 import { byDayOrder, moveId, uid, useStore } from "@/lib/store";
 import { parseHours, dday, fmtClock, fmtDay, fmtDayLong, fmtH, fmtMD, KIND, wdName, fmtShort } from "@/lib/format";
 import type { Task } from "@/lib/types";
@@ -66,7 +66,7 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
   const sorted = [...subjects].sort((a, b) => a.examDate.localeCompare(b.examDate));
   const next = sorted.find((s) => s.examDate >= today && !s.archivedAt);
   // 위에 크게: 시험이 남은 과목마다 ▶ (추천 없이 고른 과목을 바로 잰다. 항목은 멈춘 뒤 고른다)
-  const open = sorted.filter((s) => s.examDate > today && !s.archivedAt);
+  const open = sorted.filter((s) => canStudy(s, today));
   // 오늘 0시간이어도 이미 공부했으면 쉬는 날이 아니라 계획을 다 한 날이다
   const resting = availability.overrides[today]?.hours === 0 && !todayLogs.length && !timer;
   const week = [...Array(7)].map((_, i) => dayInfo(addDays(today, i), today, schedule, logs, tasks, subjects, availability));
@@ -192,7 +192,7 @@ export default function Dashboard({ schedule, today, go }: { schedule: Schedule;
 
           {rows.length === 0 ? (
             <StateCard icon={resting ? "moon" : "today"} title={resting ? t("오늘은 푹 쉬어요") : t("오늘 배정된 공부가 없어요")} desc={t("필요하면 오늘 할 공부를 직접 골라 넣을 수 있어요.")}
-              action={tasks.some((t) => t.doneFraction < 1 && subjects.some((s) => s.id === t.subjectId && s.examDate > today && !s.archivedAt))
+              action={tasks.some((t) => t.doneFraction < 1 && subjects.some((s) => s.id === t.subjectId && canStudy(s, today)))
                 ? <button className={ui.secondary} onClick={() => setPicking(true)}>{t("오늘 할 공부 고르기")}</button>
                 : <button className={ui.primary} onClick={() => go("subjects")}><Icon name="plus" className="h-4 w-4" />{t("과목에 공부 항목 넣기")}</button>} />
           ) : (

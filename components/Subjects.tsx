@@ -6,7 +6,7 @@ import { canMakeNotes } from "@/lib/notes";
 import { useSide } from "@/lib/side";
 import { useFlip } from "@/lib/flip";
 import { useEffect, useRef, useState } from "react";
-import { addDays, orderedTasks, type Schedule } from "@/lib/scheduler";
+import { addDays, canStudy, orderedTasks, type Schedule } from "@/lib/scheduler";
 import { uid, useStore } from "@/lib/store";
 import { dday, fmtDayLong, fmtH, fmtMD, KIND, semesterLabel, semesterOf, wdName } from "@/lib/format";
 import type { Subject, Task } from "@/lib/types";
@@ -182,7 +182,7 @@ function SubjectDetail({ subject, isNew, schedule, today, onDone }: { subject: S
   const prevPdf = useRef(pdfCount);
   const [suggestEst, setSuggestEst] = useState(false);
   useEffect(() => { if (pdfCount > prevPdf.current) setSuggestEst(true); prevPdf.current = pdfCount; }, [pdfCount]);
-  const over = subject.examDate <= today;
+  const over = !canStudy(subject, today);
 
   const startEdit = () => {
     setS(subject);

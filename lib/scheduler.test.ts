@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, buildSchedule, extraForRemaining, movedHours, remainingHours, units, orderedTasks, pinWarnings, scheduleMetrics, speedFactors, type Schedule, type ScheduleInput } from "./scheduler";
+import { addDays, buildSchedule, extraForRemaining, movedHours, remainingHours, units, orderedTasks, pinWarnings, planKey, scheduleMetrics, validateSchedule, speedFactors, type Schedule, type ScheduleInput } from "./scheduler";
 import type { Task } from "./types";
 import { seedAvailability, seedPins, seedSubjects, seedTasks } from "./seed";
 
@@ -115,6 +115,20 @@ describe("seed 일정 (12/2 기준)", () => {
     const halves = s.days.flatMap((d) => d.slots).filter((x) => x.hours === 0.5 && !x.pinnedHours).length;
     expect(halves).toBeLessThanOrEqual(2);
     expect(scheduleMetrics(s, base).splits).toBeLessThanOrEqual(8);
+  });
+
+  it("시험 당일이 오늘이면 남은 공부를 오늘에 넣고, 시험이 끝났다고 하면 뺀다", () => {
+    // 실제로 있었던 일: 오후 3시 시험이라 오전에 공부하려는데 당일 아침에 그 과목이 오늘 할 일에서 통째로 빠졌다
+    const day = seedSubjects[0].examDate, sid = seedSubjects[0].id;
+    const input = { ...base, today: day, pins: [], logs: [] };
+    const on = (x: ReturnType<typeof buildSchedule>) => x.days[0].slots.filter((y) => y.subjectId === sid).reduce((a, y) => a + y.hours, 0);
+    const open = buildSchedule(input);
+    expect(on(open)).toBeGreaterThan(0);
+    expect(open.days.slice(1).flatMap((d) => d.slots).every((y) => y.subjectId !== sid)).toBe(true);
+    expect(validateSchedule(open, input)).toEqual([]);
+    const done = { ...input, subjects: seedSubjects.map((x) => (x.id === sid ? { ...x, examDone: day } : x)) };
+    expect(on(buildSchedule(done))).toBe(0);
+    expect(planKey(done)).not.toBe(planKey(input));
   });
 
   it("시험 당일 저녁에는 그 시험 과목을 넣지 않는다", () => {

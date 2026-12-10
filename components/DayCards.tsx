@@ -1,7 +1,7 @@
 "use client";
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState } from "react";
-import { addDays } from "@/lib/scheduler";
+import { addDays, canStudy } from "@/lib/scheduler";
 import { useStore } from "@/lib/store";
 import { useSide } from "@/lib/side";
 import { openMaterial } from "@/lib/files";
@@ -60,7 +60,9 @@ export function Briefing({ today, goal, firstTitles }: { today: string; goal: nu
 export function ExamEve({ subjects, today }: { subjects: Subject[]; today: string }) {
   const { wrong, memos } = useSide(useShallow((s) => ({ wrong: s.wrong, memos: s.memos })));
   const materials = useStore((s) => s.materials);
-  const soon = subjects.filter((s) => s.examDate === today || s.examDate === addDays(today, 1));
+  const soon = subjects.filter((s) => !s.archivedAt && (s.examDate === today || s.examDate === addDays(today, 1)));
+  // 시험 시각은 모르므로 직접 알려 준다: 누르면 이 과목의 남은 공부를 오늘 할 일에서 빼고 다른 과목으로 다시 짠다
+  const finish = (s: Subject) => useStore.getState().commit(t("{name} 시험을 마쳤어요", { name: s.shortName }), { subjects: useStore.getState().subjects.map((x) => (x.id === s.id ? { ...x, examDone: today } : x)) });
   if (!soon.length) return null;
   return (
     <div className="space-y-2">
@@ -77,6 +79,7 @@ export function ExamEve({ subjects, today }: { subjects: Subject[]; today: strin
               }}>{w.length ? t("틀린 문제 {n}개 다시 풀기", { n: w.length }) : t("질문 창 열기")}</button>
               <button className={ui.ghost} onClick={() => useSide.setState({ chatSubject: s.id, chatOpen: true, pendingAsk: { subjectId: s.id, mode: "mock", text: "" } })}>{t("모의고사")}</button>
               <button className={ui.ghost} onClick={() => useSide.setState({ chatSubject: s.id, chatOpen: true, pendingAsk: { subjectId: s.id, mode: "sheet", text: "" } })}>{t("한 장 요약")}</button>
+              {s.examDate === today && canStudy(s, today) && <button className={ui.ghost} onClick={() => finish(s)} title={t("남은 공부를 오늘 할 일에서 빼요")}>{t("시험 끝났어요")}</button>}
               {m.slice(0, 6).map((x) => {
                 const mat = materials.find((y) => y.id === x.materialId);
                 return mat && <button key={x.id} title={x.text} onClick={() => openMaterial(mat, x.page)} className="h-8 rounded-lg bg-paper px-2.5 text-[12.5px] font-medium shadow-soft hover:shadow-[inset_0_0_0_1.5px_#6253dc]">p.{x.page} {x.text.slice(0, 14)}{x.text.length > 14 ? "…" : ""}</button>;
