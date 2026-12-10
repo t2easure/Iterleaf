@@ -9,7 +9,7 @@ import { BrandLoader, Skeleton } from "./States";
 import { useAIName } from "@/lib/aiClient";
 import { useStore } from "@/lib/store";
 import { answerQuiz, setQuizHint, useSide, type ChatMsg, type QuizQ } from "@/lib/side";
-import { chapterStats, mockRanges, rangeText } from "@/lib/review";
+import { chapterStats, mockRanges, normName, rangeText } from "@/lib/review";
 import { fmtClock } from "@/lib/format";
 import { seoulToday } from "@/lib/scheduler";
 import { loadBlob, openMaterial } from "@/lib/files";
@@ -365,10 +365,9 @@ function Chat({ defaultSubject, box: winBox }: { defaultSubject?: string | null;
   };
   const files = materials.filter((m) => m.subjectId === sid && m.type === "file");
   // 답변 속 "p.23"을 누르면: 같은 줄에 이름이 나온 자료 → 보고 있는 자료 → 과목 첫 자료 순으로 그 쪽을 연다
-  const norm = (x: string) => x.toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[\s_\-()]/g, "");
   const citeNow = (page: number, line: string) => {
-    const l = norm(line);
-    const m = files.find((f) => l.includes(norm(f.fileName || f.title)) || l.includes(norm(f.title)))
+    const l = normName(line);
+    const m = files.find((f) => l.includes(normName(f.fileName || f.title)) || l.includes(normName(f.title)))
       ?? (viewer?.material.subjectId === sid ? viewer.material : files[0]);
     if (m) openMaterial(m, page);
   };
@@ -915,7 +914,7 @@ function Quiz({ msg, subjectId, onCite }: { msg: ChatMsg; subjectId: string; onC
   const right = done.filter((q) => q.picked === q.answer).length;
   const { tasks, materials } = useStore();
   const ended = msg.mock?.endedAt;
-  const stats = ended ? chapterStats(tasks, materials, qs) : {};
+  const stats = ended ? chapterStats(tasks.filter((t) => t.subjectId === subjectId), materials, qs) : {}; // 이 과목 항목만 (다른 과목과 쪽 번호가 겹친다)
   const missedPages = [...new Set(qs.filter((q) => q.picked !== undefined && q.picked !== q.answer && q.page).map((q) => q.page!))].sort((a, b) => a - b);
   return (
     <div className="space-y-3">

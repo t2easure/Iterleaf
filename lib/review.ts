@@ -12,14 +12,21 @@ export function nextReview(box: number, correct: boolean, today: string): { box:
 
 // ---------- 단원별 정답률: 퀴즈 근거 쪽이 어느 공부 항목 범위에 드는지 ----------
 type Q = { answer: number; picked?: number; page?: number; source?: string };
-const norm = (x: string) => x.toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[\s_\-()]/g, "");
+/** 파일 이름 비교용. 맥에서 올린 파일 이름은 한글이 자모로 풀려(NFD) 있고 AI 답은 합쳐진 글자(NFC)라, 먼저 같은 형태로 맞춘다 */
+export const normName = (x: string) => x.normalize("NFC").toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[\s_\-()]/g, "");
+/** tasks는 한 과목의 공부 항목만 넘긴다 (다른 과목과 쪽 번호가 겹치면 엉뚱한 항목에 모인다) */
 export function chapterStats(tasks: Task[], materials: Material[], qs: Q[]) {
   const out: Record<string, { right: number; total: number }> = {};
+  const subs = new Set(tasks.map((t) => t.subjectId));
+  const mats = materials.filter((m) => subs.has(m.subjectId)); // 이름이 비슷한 다른 과목 자료에 걸리지 않게
+  const oneDoc = new Set(tasks.filter((t) => t.pages).map((t) => t.pages!.materialId)).size <= 1;
   for (const q of qs) {
     if (q.picked === undefined || !q.page) continue;
-    // 출처 파일이 있으면 그 자료의 범위만, 없으면 쪽이 맞는 첫 항목
-    const src = q.source ? materials.find((m) => norm(q.source!).includes(norm(m.fileName || m.title)) || norm(m.fileName || m.title).includes(norm(q.source!))) : undefined;
-    const t = tasks.find((t) => t.pages && (!src || t.pages.materialId === src.id) && q.page! >= t.pages.start && q.page! <= t.pages.end);
+    const src = q.source ? mats.find((m) => normName(q.source!).includes(normName(m.fileName || m.title)) || normName(m.fileName || m.title).includes(normName(q.source!))) : undefined;
+    // 출처 자료를 찾았으면 그 자료의 범위만. 못 찾았으면 쪽 범위가 걸린 자료가 하나뿐일 때만 쪽 번호로 짐작한다
+    // 범위가 겹치면(단원 항목과 '전체 2회독') 가장 좁은 범위 = 그 단원
+    const t = tasks.filter((t) => t.pages && (src ? t.pages.materialId === src.id : oneDoc) && q.page! >= t.pages.start && q.page! <= t.pages.end)
+      .sort((x, y) => (x.pages!.end - x.pages!.start) - (y.pages!.end - y.pages!.start))[0];
     if (!t) continue;
     const s = (out[t.id] ??= { right: 0, total: 0 });
     s.total++;
